@@ -1,0 +1,698 @@
+Despliegue en sql-ad-2026.database.windows.net/sql-ad-2026-adrian - Sun Nov 22 10:18:20 HPS 2026
+=== 00_drop_all.sql
+
+(8 rows affected)
+Script 00 completado: base de datos limpia.
+=== 01_schemas_tables.sql
+Script 01 completado: esquemas, secuencias y tablas creados.
+=== 02_indexes.sql
+Script 02 completado: índices creados.
+=== 03_views_functions.sql
+Script 03 completado: funciones y vistas creadas.
+=== 04_triggers.sql
+Script 04 completado: triggers de auditoría y outbox creados.
+=== 05_stored_procedures.sql
+Script 05 completado: procedimientos almacenados creados.
+=== 06_seed_data.sql
+usuario_id personal_id rol
+---------- ----------- ---
+1 NULL ADMIN
+usuario_id personal_id rol
+---------- ----------- ---
+2 1 MEDICO
+usuario_id personal_id rol
+---------- ----------- ---
+3 2 MEDICO
+usuario_id personal_id rol
+---------- ----------- ---
+4 3 MEDICO
+usuario_id personal_id rol
+---------- ----------- ---
+5 4 MEDICO
+usuario_id personal_id rol
+---------- ----------- ---
+6 5 MEDICO
+usuario_id personal_id rol
+---------- ----------- ---
+7 1 LABORATORISTA
+usuario_id personal_id rol
+---------- ----------- ---
+8 2 LABORATORISTA
+usuario_id personal_id rol
+---------- ----------- ---
+9 3 LABORATORISTA
+usuario_id personal_id rol
+---------- ----------- ---
+10 4 LABORATORISTA
+usuario_id paciente_id
+---------- -----------
+11 1
+usuario_id paciente_id
+---------- -----------
+12 2
+usuario_id paciente_id
+---------- -----------
+13 3
+usuario_id paciente_id
+---------- -----------
+14 4
+usuario_id paciente_id
+---------- -----------
+15 5
+usuario_id paciente_id
+---------- -----------
+16 6
+usuario_id paciente_id
+---------- -----------
+17 7
+usuario_id paciente_id
+---------- -----------
+18 8
+usuario_id paciente_id
+---------- -----------
+19 9
+usuario_id paciente_id
+---------- -----------
+20 10
+usuario_id paciente_id
+---------- -----------
+21 11
+usuario_id paciente_id
+---------- -----------
+22 12
+usuario_id paciente_id
+---------- -----------
+23 13
+usuario_id paciente_id
+---------- -----------
+24 14
+usuario_id paciente_id
+---------- -----------
+25 15
+usuario_id paciente_id
+---------- -----------
+26 16
+usuario_id paciente_id
+---------- -----------
+27 17
+usuario_id paciente_id
+---------- -----------
+28 18
+usuario_id paciente_id
+---------- -----------
+29 19
+usuario_id paciente_id
+---------- -----------
+30 20
+usuario_id paciente_id
+---------- -----------
+31 21
+usuario_id paciente_id
+---------- -----------
+32 22
+usuario_id paciente_id
+---------- -----------
+33 23
+usuario_id paciente_id
+---------- -----------
+34 24
+usuario_id paciente_id
+---------- -----------
+35 25
+franjas_creadas
+---------------
+440
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+36 CIT-000036 RESERVADA 2026-11-23 07:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+37 CIT-000037 RESERVADA 2026-11-23 08:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+38 CIT-000038 RESERVADA 2026-11-23 10:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+39 CIT-000039 RESERVADA 2026-11-23 11:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+40 CIT-000040 RESERVADA 2026-11-23 15:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+41 CIT-000041 RESERVADA 2026-11-23 16:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+42 CIT-000042 RESERVADA 2026-11-24 08:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+43 CIT-000043 RESERVADA 2026-11-24 09:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+44 CIT-000044 RESERVADA 2026-11-24 11:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+45 CIT-000045 RESERVADA 2026-11-24 14:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+46 CIT-000046 RESERVADA 2026-11-24 16:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+47 CIT-000047 RESERVADA 2026-11-25 07:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+48 CIT-000048 RESERVADA 2026-11-25 09:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+49 CIT-000049 RESERVADA 2026-11-25 10:30:00
+cita_id codigo estado
+------- ------ ------
+49 CIT-000049 CANCELADA
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+50 CIT-000050 RESERVADA 2026-11-25 14:00:00
+cita_id codigo estado
+------- ------ ------
+50 CIT-000050 CANCELADA
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+51 CIT-000051 RESERVADA 2026-11-25 15:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+52 CIT-000052 RESERVADA 2026-11-26 07:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+53 CIT-000053 RESERVADA 2026-11-26 08:30:00
+solicitud_id codigo total estado
+------------ ------ ----- ------
+1 SOL-000001 11.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+2 SOL-000002 18.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+3 SOL-000003 5.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+4 SOL-000004 20.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+5 SOL-000005 24.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+6 SOL-000006 15.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+7 SOL-000007 18.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+8 SOL-000008 12.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+9 SOL-000009 10.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+10 SOL-000010 37.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+11 SOL-000011 11.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+12 SOL-000012 18.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+13 SOL-000013 5.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+14 SOL-000014 20.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+15 SOL-000015 24.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+16 SOL-000016 15.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+17 SOL-000017 18.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+18 SOL-000018 12.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+19 SOL-000019 10.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+20 SOL-000020 37.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+21 SOL-000021 11.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+22 SOL-000022 18.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+23 SOL-000023 5.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+24 SOL-000024 20.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+25 SOL-000025 24.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+26 SOL-000026 15.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+27 SOL-000027 18.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+28 SOL-000028 12.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+29 SOL-000029 19.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+30 SOL-000030 11.00 PENDIENTE_PAGO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+1 PAG-000001 PENDIENTE 11.00 USD 2026-11-22 15:49:30 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 1 APROBADO
+resultado pago_id estado
+--------- ------- ------
+DUPLICADO 1 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+2 PAG-000002 PENDIENTE 18.00 USD 2026-11-22 15:49:30 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 2 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+3 PAG-000003 PENDIENTE 5.00 USD 2026-11-22 15:49:30 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 3 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+4 PAG-000004 PENDIENTE 20.00 USD 2026-11-22 15:49:30 NULL 0
+Pago sin confirmar (pendiente): PAG-000004
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+5 PAG-000005 PENDIENTE 24.00 USD 2026-11-22 15:49:30 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 5 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+6 PAG-000006 PENDIENTE 15.00 USD 2026-11-22 15:49:30 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 6 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+7 PAG-000007 PENDIENTE 18.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 7 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+8 PAG-000008 PENDIENTE 12.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 8 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+9 PAG-000009 PENDIENTE 10.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 9 RECHAZADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+10 PAG-000010 PENDIENTE 10.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 10 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+11 PAG-000011 PENDIENTE 37.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 11 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+12 PAG-000012 PENDIENTE 11.00 USD 2026-11-22 15:14:31 NULL 0
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+13 PAG-000013 PENDIENTE 18.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 13 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+14 PAG-000014 PENDIENTE 5.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 14 RECHAZADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+15 PAG-000015 PENDIENTE 20.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 15 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+16 PAG-000016 PENDIENTE 24.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 16 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+17 PAG-000017 PENDIENTE 15.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 17 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+18 PAG-000018 PENDIENTE 18.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 18 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+19 PAG-000019 PENDIENTE 12.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 19 RECHAZADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+20 PAG-000020 PENDIENTE 12.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 20 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+21 PAG-000021 PENDIENTE 10.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 21 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+22 PAG-000022 PENDIENTE 37.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 22 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+23 PAG-000023 PENDIENTE 11.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 23 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+24 PAG-000024 PENDIENTE 18.00 USD 2026-11-22 15:14:31 NULL 0
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+25 PAG-000025 PENDIENTE 5.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 25 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+26 PAG-000026 PENDIENTE 20.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 26 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+27 PAG-000027 PENDIENTE 24.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 27 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+28 PAG-000028 PENDIENTE 15.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 28 RECHAZADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+29 PAG-000029 PENDIENTE 18.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 29 RECHAZADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+30 PAG-000030 PENDIENTE 18.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 30 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+31 PAG-000031 PENDIENTE 12.00 USD 2026-11-22 15:49:31 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 31 APROBADO
+pagos_expirados
+---------------
+2
+detalle_id codigo_muestra
+---------- --------------
+1 MUE-0000001
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+1 BORRADOR 0
+resultado_id estado
+------------ ------
+1 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+3 MUE-0000002
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+2 BORRADOR 0
+resultado_id estado
+------------ ------
+2 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+5 MUE-0000003
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+3 BORRADOR 0
+resultado_id estado
+------------ ------
+3 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+9 MUE-0000004
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+4 BORRADOR 0
+resultado_id estado
+------------ ------
+4 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+11 MUE-0000005
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+5 BORRADOR 0
+resultado_id estado
+------------ ------
+5 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+13 MUE-0000006
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+6 BORRADOR 0
+resultado_id estado
+------------ ------
+6 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+16 MUE-0000007
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+7 BORRADOR 6
+resultado_id estado
+------------ ------
+7 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+18 MUE-0000008
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+8 BORRADOR 0
+detalle_id codigo_muestra
+---------- --------------
+22 MUE-0000009
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+9 BORRADOR 0
+resultado_id estado
+------------ ------
+9 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+25 MUE-0000010
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+10 BORRADOR 0
+resultado_id estado
+------------ ------
+10 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+28 MUE-0000011
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+11 BORRADOR 1
+resultado_id estado
+------------ ------
+11 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+32 MUE-0000012
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+12 BORRADOR 4
+resultado_id estado
+------------ ------
+12 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+33 MUE-0000013
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+13 BORRADOR 0
+resultado_id estado
+------------ ------
+13 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+35 MUE-0000014
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+14 BORRADOR 0
+resultado_id estado
+------------ ------
+14 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+37 MUE-0000015
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+15 BORRADOR 0
+resultado_id estado
+------------ ------
+15 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+39 MUE-0000016
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+16 BORRADOR 0
+resultado_id estado
+------------ ------
+16 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+43 MUE-0000017
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+17 BORRADOR 0
+resultado_id estado
+------------ ------
+17 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+47 MUE-0000018
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+18 BORRADOR 0
+resultado_id estado
+------------ ------
+18 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+51 MUE-0000019
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+19 BORRADOR 0
+resultado_id estado
+------------ ------
+19 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+52 MUE-0000020
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+20 BORRADOR 1
+resultado_id estado
+------------ ------
+20 PUBLICADO
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+1 BORRADOR 0
+resultado_id estado
+------------ ------
+1 CORREGIDO
+observacion_id
+--------------
+1
+tratamiento_id
+--------------
+1
+observacion_id
+--------------
+2
+tratamiento_id
+--------------
+2
+observacion_id
+--------------
+3
+tratamiento_id
+--------------
+3
+observacion_id
+--------------
+4
+tratamiento_id
+--------------
+4
+usuario_id intentos_fallidos bloqueado_hasta
+---------- ----------------- ---------------
+11 0 NULL
+usuario_id intentos_fallidos bloqueado_hasta
+---------- ----------------- ---------------
+12 1 NULL
+usuario_id intentos_fallidos bloqueado_hasta
+---------- ----------------- ---------------
+1 0 NULL
+usuario_id intentos_fallidos bloqueado_hasta
+---------- ----------------- ---------------
+tabla filas
+----- -----
+usuarios 35
+pacientes 27
+medicos 5
+laboratoristas 4
+tipos_examen 23
+parametros_examen 43
+franjas_horarias 440
+citas 53
+solicitudes_examen 30
+solicitud_detalle 57
+pagos 31
+pago_eventos 77
+resultados 20
+resultado_valores 65
+observaciones 4
+tratamientos 4
+notificaciones 72
+auditoria_cambios 485
+sync_outbox 355
+Script 06 completado: datos de prueba cargados.

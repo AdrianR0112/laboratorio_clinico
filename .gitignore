@@ -1,0 +1,17 @@
+# Secretos: nunca versionar
+.env
+*.env
+!.env.example
+
+# Configuración local de herramientas
+.claude/
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+
+# Flutter
+flutter_app/build/
+flutter_app/.dart_tool/

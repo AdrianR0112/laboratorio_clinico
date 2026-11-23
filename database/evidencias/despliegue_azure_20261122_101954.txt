@@ -1,0 +1,475 @@
+Despliegue en sql-ad-2026.database.windows.net/sql-ad-2026-adrian - Sun Nov 22 10:19:54 HPS 2026
+=== 07_consultas_evidencia.sql
+nombre direccion telefono horario_texto
+------ --------- -------- -------------
+Laboratorio Cl¡nico BioAndes (ficticio) Av. Los Chasquis y R¡o Payamino, Ambato - Ecuador 032000000 Lunes a viernes 07:00-12:00 y 14:00-17:00; s bados 08:00-12:00
+
+(1 rows affected)
+categoria codigo nombre precio tipo_muestra requiere_ayuno tiempo_entrega_horas parametros
+--------- ------ ------ ------ ------------ -------------- -------------------- ----------
+Bioqu¡mica BIO-004 µcido £rico 4.00 Sangre 1 24 1
+Bioqu¡mica BIO-007 Electrolitos (Na, K, Cl) 12.00 Sangre 0 24 3
+Bioqu¡mica BIO-001 Glucosa en ayunas 3.00 Sangre 1 12 1
+Bioqu¡mica BIO-005 Hemoglobina glicosilada (HbA1c) 12.00 Sangre 0 48 1
+Bioqu¡mica BIO-006 Perfil hep tico 18.00 Sangre 1 24 4
+Bioqu¡mica BIO-002 Perfil lip¡dico 15.00 Sangre 1 24 4
+Bioqu¡mica BIO-003 Urea y creatinina 7.00 Sangre 0 24 2
+Coprolog¡a COP-001 Coproparasitario 5.00 Heces 0 24 2
+Hematolog¡a HEM-001 Biometr¡a hem tica completa 8.00 Sangre 0 24 5
+Hematolog¡a HEM-004 Grupo sangu¡neo y factor Rh 5.00 Sangre 0 4 1
+Hematolog¡a HEM-003 Tiempo de protrombina (TP/INR) 6.00 Sangre 0 24 2
+Hematolog¡a HEM-002 Velocidad de sedimentaci¢n globular 4.00 Sangre 0 24 1
+Hormonas HOR-001 Hormona estimulante de tiroides (TSH) 12.00 Sangre 0 48 1
+Hormonas HOR-002 T4 libre 12.00 Sangre 0 48 1
+Hormonas HOR-003 Vitamina D 25-OH 25.00 Sangre 0 72 1
+Inmunolog¡a INM-004 Ant¡geno prost tico espec¡fico (PSA) 15.00 Sangre 0 48 1
+Inmunolog¡a INM-001 Prote¡na C reactiva (PCR) 8.00 Sangre 0 24 1
+Inmunolog¡a INM-003 VDRL 6.00 Sangre 0 24 1
+Inmunolog¡a INM-002 VIH 1/2 prueba r pida 10.00 Sangre 0 4 1
+Microbiolog¡a MIC-002 Ant¡geno SARS-CoV-2 15.00 Hisopado 0 2 1
+Microbiolog¡a MIC-001 Urocultivo 15.00 Orina 0 72 1
+Uroan lisis URO-001 Elemental y microsc¢pico de orina (EMO) 5.00 Orina 0 12 6
+Uroan lisis URO-002 Prueba de embarazo en orina (hCG) 5.00 Orina 0 2 1
+
+(23 rows affected)
+franja_id fecha hora_inicio hora_fin capacidad ocupados cupos_libres estado
+--------- ----- ----------- -------- --------- -------- ------------ ------
+4 2026-11-23 07:00:00 07:30:00 3 1 2 DISPONIBLE
+59 2026-11-23 07:30:00 08:00:00 3 0 3 DISPONIBLE
+114 2026-11-23 08:00:00 08:30:00 3 0 3 DISPONIBLE
+169 2026-11-23 08:30:00 09:00:00 3 1 2 DISPONIBLE
+224 2026-11-23 09:00:00 09:30:00 3 0 3 DISPONIBLE
+279 2026-11-23 09:30:00 10:00:00 3 0 3 DISPONIBLE
+334 2026-11-23 10:00:00 10:30:00 3 1 2 DISPONIBLE
+364 2026-11-23 10:30:00 11:00:00 3 0 3 DISPONIBLE
+394 2026-11-23 11:00:00 11:30:00 3 0 3 DISPONIBLE
+419 2026-11-23 11:30:00 12:00:00 3 1 2 DISPONIBLE
+29 2026-11-23 14:00:00 14:30:00 2 0 2 DISPONIBLE
+84 2026-11-23 14:30:00 15:00:00 2 0 2 DISPONIBLE
+139 2026-11-23 15:00:00 15:30:00 2 1 1 DISPONIBLE
+194 2026-11-23 15:30:00 16:00:00 2 0 2 DISPONIBLE
+249 2026-11-23 16:00:00 16:30:00 2 0 2 DISPONIBLE
+304 2026-11-23 16:30:00 17:00:00 2 1 1 DISPONIBLE
+9 2026-11-24 07:00:00 07:30:00 3 0 3 DISPONIBLE
+64 2026-11-24 07:30:00 08:00:00 3 0 3 DISPONIBLE
+119 2026-11-24 08:00:00 08:30:00 3 1 2 DISPONIBLE
+174 2026-11-24 08:30:00 09:00:00 3 0 3 DISPONIBLE
+
+(20 rows affected)
+codigo fecha hora_inicio estado canal motivo
+------ ----- ----------- ------ ----- ------
+CIT-000051 2026-11-25 15:30:00 RESERVADA WEB_FLUTTER Ex menes de rutina
+CIT-000036 2026-11-23 07:00:00 RESERVADA WEB_FLUTTER Ex menes de rutina
+CIT-000026 2026-11-14 11:30:00 ATENDIDA WEB_FLUTTER Control de laboratorio
+CIT-000001 2026-11-02 07:00:00 ATENDIDA VENTANILLA Control de laboratorio
+
+(4 rows affected)
+estado total
+------ -----
+ATENDIDA 28
+RESERVADA 16
+CANCELADA 5
+NO_ASISTIO 4
+
+(4 rows affected)
+fecha citas_activas cap_media
+----- ------------- ---------
+2026-11-02 3 2
+2026-11-03 2 2
+2026-11-04 2 2
+2026-11-05 2 2
+2026-11-06 2 2
+2026-11-07 1 2
+2026-11-09 2 2
+2026-11-10 3 2
+2026-11-11 1 2
+2026-11-12 2 2
+2026-11-13 2 2
+2026-11-14 2 2
+2026-11-16 2 2
+2026-11-17 1 2
+2026-11-18 2 2
+2026-11-19 3 2
+2026-11-23 6 2
+2026-11-24 5 2
+2026-11-25 3 2
+2026-11-26 2 2
+
+(20 rows affected)
+solicitud_id codigo estado prioridad total created_at paciente_id cedula paciente medico_solicitante total_examenes examenes_completados ultimo_estado_pago
+------------ ------ ------ --------- ----- ---------- ----------- ------ -------- ------------------ -------------- -------------------- ------------------
+1 SOL-000001 EN_PROCESO URGENTE 11.00 2026-11-22 15:19:29 1 1850000001 Juan Moreno Castro Carlos P‚rez Salazar 2 1 APROBADO
+2 SOL-000002 EN_PROCESO NORMAL 18.00 2026-11-22 15:19:29 2 1850000002 Gabriela R¡os Ben¡tez Luc¡a Andrade Torres 2 1 APROBADO
+3 SOL-000003 COMPLETADA NORMAL 5.00 2026-11-22 15:19:29 3 1850000003 Luis Herrera Quispe Fernando Cevallos Ruiz 1 1 APROBADO
+4 SOL-000004 PENDIENTE_PAGO NORMAL 20.00 2026-11-22 15:19:29 4 1850000004 Carolina V squez Le¢n Mar¡a Paredes Lozada 3 0 PENDIENTE
+5 SOL-000005 EN_PROCESO NORMAL 24.00 2026-11-22 15:19:29 6 1850000006 Valeria Pazmi¤o Ortega Jorge Naranjo Vega 2 1 APROBADO
+6 SOL-000006 EN_PROCESO NORMAL 15.00 2026-11-22 15:19:29 7 1850000007 Andr‚s Lema Tixe Carlos P‚rez Salazar 2 1 APROBADO
+7 SOL-000007 COMPLETADA URGENTE 18.00 2026-11-22 15:19:29 8 1850000008 Daniela Freire Acosta Luc¡a Andrade Torres 1 1 APROBADO
+8 SOL-000008 PAGADA NORMAL 12.00 2026-11-22 15:19:29 9 1850000009 Ricardo Mayorga Silva Fernando Cevallos Ruiz 2 0 APROBADO
+9 SOL-000009 EN_PROCESO NORMAL 10.00 2026-11-22 15:19:29 11 1850000011 Sebasti n Toapanta Guam n Mar¡a Paredes Lozada 2 1 APROBADO
+10 SOL-000010 EN_PROCESO NORMAL 37.00 2026-11-22 15:19:29 12 1850000012 Natalia Cisneros Y‚pez Jorge Naranjo Vega 2 0 APROBADO
+11 SOL-000011 PENDIENTE_PAGO NORMAL 11.00 2026-11-22 15:19:29 13 1850000013 Mateo Altamirano Paz Carlos P‚rez Salazar 2 0 EXPIRADO
+12 SOL-000012 EN_PROCESO NORMAL 18.00 2026-11-22 15:19:29 14 1850000014 Camila Proa¤o Bravo Luc¡a Andrade Torres 2 1 APROBADO
+13 SOL-000013 PENDIENTE_PAGO URGENTE 5.00 2026-11-22 15:19:29 16 1850000016 Isabel Carrillo G¢mez Fernando Cevallos Ruiz 1 0 RECHAZADO
+14 SOL-000014 EN_PROCESO NORMAL 20.00 2026-11-22 15:19:29 17 1850000017 Fabi n Ruales Tapia Mar¡a Paredes Lozada 3 1 APROBADO
+15 SOL-000015 EN_PROCESO NORMAL 24.00 2026-11-22 15:19:29 18 1850000018 M¢nica Escobar Viteri Jorge Naranjo Vega 2 1 APROBADO
+16 SOL-000016 PAGADA NORMAL 15.00 2026-11-22 15:19:29 19 1850000019 Tom s Zambrano Loor Carlos P‚rez Salazar 2 0 APROBADO
+17 SOL-000017 COMPLETADA NORMAL 18.00 2026-11-22 15:19:29 21 1850000021 Kevin Chiluisa Pilla Luc¡a Andrade Torres 1 1 APROBADO
+18 SOL-000018 EN_PROCESO NORMAL 12.00 2026-11-22 15:19:29 22 1850000022 Ver¢nica Salinas Ponce Fernando Cevallos Ruiz 2 1 APROBADO
+19 SOL-000019 EN_PROCESO URGENTE 10.00 2026-11-22 15:19:29 23 1850000023 Iv n Guerrero Saltos Mar¡a Paredes Lozada 2 1 APROBADO
+20 SOL-000020 EN_PROCESO NORMAL 37.00 2026-11-22 15:19:29 24 1850000024 Patricia Montalvo Arias Jorge Naranjo Vega 2 1 APROBADO
+21 SOL-000021 EN_PROCESO NORMAL 11.00 2026-11-22 15:19:29 1 1850000001 Juan Moreno Castro Carlos P‚rez Salazar 2 1 APROBADO
+22 SOL-000022 PENDIENTE_PAGO NORMAL 18.00 2026-11-22 15:19:29 2 1850000002 Gabriela R¡os Ben¡tez Luc¡a Andrade Torres 2 0 EXPIRADO
+23 SOL-000023 COMPLETADA NORMAL 5.00 2026-11-22 15:19:29 3 1850000003 Luis Herrera Quispe Fernando Cevallos Ruiz 1 1 APROBADO
+24 SOL-000024 PAGADA NORMAL 20.00 2026-11-22 15:19:29 4 1850000004 Carolina V squez Le¢n Mar¡a Paredes Lozada 3 0 APROBADO
+25 SOL-000025 EN_PROCESO URGENTE 24.00 2026-11-22 15:19:30 6 1850000006 Valeria Pazmi¤o Ortega Jorge Naranjo Vega 2 1 APROBADO
+26 SOL-000026 PENDIENTE_PAGO NORMAL 15.00 2026-11-22 15:19:30 7 1850000007 Andr‚s Lema Tixe Carlos P‚rez Salazar 2 0 RECHAZADO
+27 SOL-000027 COMPLETADA NORMAL 18.00 2026-11-22 15:19:30 8 1850000008 Daniela Freire Acosta Luc¡a Andrade Torres 1 1 APROBADO
+28 SOL-000028 EN_PROCESO NORMAL 12.00 2026-11-22 15:19:30 9 1850000009 Ricardo Mayorga Silva Fernando Cevallos Ruiz 2 1 APROBADO
+29 SOL-000029 PENDIENTE_PAGO NORMAL 19.00 2026-11-22 15:19:30 26 1850000026 Rosa Llerena Chicaiza Luc¡a Andrade Torres 2 0 NULL
+30 SOL-000030 PENDIENTE_PAGO NORMAL 11.00 2026-11-22 15:19:30 27 1850000027 V¡ctor Coello Andrango   2 0 NULL
+
+(30 rows affected)
+metodo estado cantidad monto_total
+------ ------ -------- -----------
+MERCADOPAGO_TEST APROBADO 4 34.00
+MERCADOPAGO_TEST RECHAZADO 2 17.00
+PAYPAL_SANDBOX APROBADO 4 72.00
+PAYPAL_SANDBOX RECHAZADO 1 18.00
+QR APROBADO 8 186.00
+STRIPE_TEST APROBADO 4 52.00
+STRIPE_TEST EXPIRADO 2 29.00
+STRIPE_TEST RECHAZADO 1 15.00
+TRANSFERENCIA APROBADO 3 50.00
+TRANSFERENCIA PENDIENTE 1 20.00
+TRANSFERENCIA RECHAZADO 1 10.00
+
+(11 rows affected)
+codigo estado motivo_rechazo estado_anterior estado_nuevo origen evento_externo_id created_at
+------ ------ -------------- --------------- ------------ ------ ----------------- ----------
+PAG-000009 RECHAZADO Tarjeta declinada (tarjeta de prueba 4000000000000002) NULL PENDIENTE API NULL 2026-11-22 15:19:31
+PAG-000009 RECHAZADO Tarjeta declinada (tarjeta de prueba 4000000000000002) PENDIENTE RECHAZADO WEBHOOK evt_seed_9_rej 2026-11-22 15:19:31
+PAG-000012 EXPIRADO Pago no confirmado dentro del tiempo l¡mite NULL PENDIENTE API NULL 2026-11-22 15:19:31
+PAG-000012 EXPIRADO Pago no confirmado dentro del tiempo l¡mite PENDIENTE EXPIRADO JOB NULL 2026-11-22 15:19:31
+PAG-000014 RECHAZADO Fondos insuficientes NULL PENDIENTE API NULL 2026-11-22 15:19:31
+PAG-000014 RECHAZADO Fondos insuficientes PENDIENTE PROCESANDO API NULL 2026-11-22 15:19:31
+PAG-000014 RECHAZADO Fondos insuficientes PROCESANDO RECHAZADO WEBHOOK evt_seed_14_rej 2026-11-22 15:19:31
+PAG-000019 RECHAZADO Tarjeta declinada (tarjeta de prueba 4000000000000002) NULL PENDIENTE API NULL 2026-11-22 15:19:31
+PAG-000019 RECHAZADO Tarjeta declinada (tarjeta de prueba 4000000000000002) PENDIENTE PROCESANDO API NULL 2026-11-22 15:19:31
+PAG-000019 RECHAZADO Tarjeta declinada (tarjeta de prueba 4000000000000002) PROCESANDO RECHAZADO WEBHOOK evt_seed_19_rej 2026-11-22 15:19:31
+PAG-000024 EXPIRADO Pago no confirmado dentro del tiempo l¡mite NULL PENDIENTE API NULL 2026-11-22 15:19:31
+PAG-000024 EXPIRADO Pago no confirmado dentro del tiempo l¡mite PENDIENTE EXPIRADO JOB NULL 2026-11-22 15:19:31
+PAG-000028 RECHAZADO Fondos insuficientes NULL PENDIENTE API NULL 2026-11-22 15:19:31
+PAG-000028 RECHAZADO Fondos insuficientes PENDIENTE PROCESANDO API NULL 2026-11-22 15:19:31
+PAG-000028 RECHAZADO Fondos insuficientes PROCESANDO RECHAZADO WEBHOOK evt_seed_28_rej 2026-11-22 15:19:31
+PAG-000029 RECHAZADO Tarjeta declinada (tarjeta de prueba 4000000000000002) NULL PENDIENTE API NULL 2026-11-22 15:19:31
+PAG-000029 RECHAZADO Tarjeta declinada (tarjeta de prueba 4000000000000002) PENDIENTE PROCESANDO API NULL 2026-11-22 15:19:31
+PAG-000029 RECHAZADO Tarjeta declinada (tarjeta de prueba 4000000000000002) PROCESANDO RECHAZADO WEBHOOK evt_seed_29_rej 2026-11-22 15:19:31
+
+(18 rows affected)
+codigo intentos secuencia
+------ -------- ---------
+SOL-000009 2 PAG-000009:RECHAZADO -> PAG-000010:APROBADO
+SOL-000018 2 PAG-000019:RECHAZADO -> PAG-000020:APROBADO
+SOL-000027 2 PAG-000029:RECHAZADO -> PAG-000030:APROBADO
+
+(3 rows affected)
+solicitud_codigo examen parametro valor_numerico valor_texto unidad valor_min valor_max referencia_texto fuera_rango estado_resultado version
+---------------- ------ --------- -------------- ----------- ------ --------- --------- ---------------- ----------- ---------------- -------
+SOL-000001 Biometr¡a hem tica completa Eritrocitos 4.3000 NULL x10^6/uL 4.2000 6.1000 NULL 0 CORREGIDO 2
+SOL-000001 Biometr¡a hem tica completa Hematocrito 36.1000 NULL % 36.0000 52.0000 NULL 0 CORREGIDO 2
+SOL-000001 Biometr¡a hem tica completa Hemoglobina 12.1000 NULL g/dL 12.0000 17.5000 NULL 0 CORREGIDO 2
+SOL-000001 Biometr¡a hem tica completa Leucocitos 4.6000 NULL x10^3/uL 4.5000 11.0000 NULL 0 CORREGIDO 2
+SOL-000001 Biometr¡a hem tica completa Plaquetas 150.1000 NULL x10^3/uL 150.0000 450.0000 NULL 0 CORREGIDO 2
+SOL-000021 Biometr¡a hem tica completa Eritrocitos 5.1500 NULL x10^6/uL 4.2000 6.1000 NULL 0 PUBLICADO 1
+SOL-000021 Biometr¡a hem tica completa Hematocrito 44.0000 NULL % 36.0000 52.0000 NULL 0 PUBLICADO 1
+SOL-000021 Biometr¡a hem tica completa Hemoglobina 14.7500 NULL g/dL 12.0000 17.5000 NULL 0 PUBLICADO 1
+SOL-000021 Biometr¡a hem tica completa Leucocitos 7.7500 NULL x10^3/uL 4.5000 11.0000 NULL 0 PUBLICADO 1
+SOL-000021 Biometr¡a hem tica completa Plaquetas 300.0000 NULL x10^3/uL 150.0000 450.0000 NULL 0 PUBLICADO 1
+
+(10 rows affected)
+paciente cedula examen parametro valor_numerico valor_min valor_max
+-------- ------ ------ --------- -------------- --------- ---------
+Kevin Chiluisa Pilla 1850000021 Perfil hep tico Bilirrubina total 2.5000 .1000 1.2000
+Kevin Chiluisa Pilla 1850000021 Perfil hep tico Fosfatasa alcalina 184.7500 44.0000 147.0000
+Kevin Chiluisa Pilla 1850000021 Perfil hep tico TGO (AST) 51.0000 5.0000 40.0000
+Kevin Chiluisa Pilla 1850000021 Perfil hep tico TGP (ALT) 71.0000 7.0000 56.0000
+M¢nica Escobar Viteri 1850000018 Hormona estimulante de tiroides (TSH) TSH 6.0000 .4000 4.0000
+Ricardo Mayorga Silva 1850000009 Velocidad de sedimentaci¢n globular VSG 26.0000 .0000 20.0000
+Sebasti n Toapanta Guam n 1850000011 Elemental y microsc¢pico de orina (EMO) Bacterias NULL NULL NULL
+Sebasti n Toapanta Guam n 1850000011 Elemental y microsc¢pico de orina (EMO) Densidad 2.2900 1.0050 1.0300
+Sebasti n Toapanta Guam n 1850000011 Elemental y microsc¢pico de orina (EMO) Glucosa en orina NULL NULL NULL
+Sebasti n Toapanta Guam n 1850000011 Elemental y microsc¢pico de orina (EMO) Leucocitos por campo 7.2500 .0000 5.0000
+Sebasti n Toapanta Guam n 1850000011 Elemental y microsc¢pico de orina (EMO) pH 11.0000 5.0000 8.0000
+Sebasti n Toapanta Guam n 1850000011 Elemental y microsc¢pico de orina (EMO) Prote¡nas NULL NULL NULL
+
+(12 rows affected)
+resultado_id solicitud examen fecha_resultado laboratorista
+------------ --------- ------ --------------- -------------
+8 SOL-000010 Electrolitos (Na, K, Cl) 2026-11-22 15:19:32 Esteban Ortiz Barrera
+
+(1 rows affected)
+cita fecha_cita estado_cita solicitud estado_solicitud total pago estado_pago metodo examen estado_examen estado_resultado conclusion diagnostico estado_tratamiento
+---- ---------- ----------- --------- ---------------- ----- ---- ----------- ------ ------ ------------- ---------------- ---------- ----------- ------------------
+CIT-000011 2026-11-06 ATENDIDA SOL-000009 EN_PROCESO 10.00 PAG-000010 APROBADO QR Coproparasitario PENDIENTE NULL NULL Diabetes mellitus tipo 2 no controlada FINALIZADO
+CIT-000011 2026-11-06 ATENDIDA SOL-000009 EN_PROCESO 10.00 PAG-000010 APROBADO QR Elemental y microsc¢pico de orina (EMO) COMPLETADO PUBLICADO Valores fuera del rango de referencia. Se sugiere control con el m‚dico tratante. Diabetes mellitus tipo 2 no controlada FINALIZADO
+
+(2 rows affected)
+tratamiento_id estado diagnostico cie10 fecha_inicio fecha_fin paciente_id cedula paciente medico_id medico especialidad total_indicaciones ultima_evolucion
+-------------- ------ ----------- ----- ------------ --------- ----------- ------ -------- --------- ------ ------------ ------------------ ----------------
+1 FINALIZADO Diabetes mellitus tipo 2 no controlada E11.9 2026-11-22 2026-11-22 11 1850000011 Sebasti n Toapanta Guam n 4 Mar¡a Paredes Lozada Cardiolog¡a 1 ALTA
+2 ACTIVO Hipercolesterolemia E78.0 2026-11-22 NULL 18 1850000018 M¢nica Escobar Viteri 5 Jorge Naranjo Vega Ginecolog¡a 1 ESTABLE
+3 ACTIVO Infecci¢n de v¡as urinarias N39.0 2026-11-22 NULL 21 1850000021 Kevin Chiluisa Pilla 2 Luc¡a Andrade Torres Medicina Interna 2 ESTABLE
+4 FINALIZADO Hipotiroidismo subcl¡nico E03.9 2026-11-22 2026-11-22 9 1850000009 Ricardo Mayorga Silva 3 Fernando Cevallos Ruiz Endocrinolog¡a 1 ALTA
+
+(4 rows affected)
+tratamiento medicamento dosis frecuencia duracion_dias via
+----------- ----------- ----- ---------- ------------- ---
+1 Metformina 850 mg Cada 12 horas 90 ORAL
+2 Atorvastatina 20 mg Cada noche 90 ORAL
+3 Nitrofuranto¡na 100 mg Cada 6 horas 7 ORAL
+3 Paracetamol 500 mg Cada 8 horas si hay dolor 3 ORAL
+4 Levotiroxina 50 mcg Cada ma¤ana en ayunas 60 ORAL
+
+(5 rows affected)
+laboratorista area muestras_tomadas resultados_registrados resultados_validados
+------------- ---- ---------------- ---------------------- --------------------
+Diana S nchez Esp¡n Hematolog¡a 5 5 0
+Esteban Ortiz Barrera Microbiolog¡a 5 5 0
+Pablo Guevara N£¤ez Bioqu¡mica 5 5 0
+Sof¡a Mena Castillo Inmunolog¡a 5 5 0
+
+(4 rows affected)
+codigo nombre veces_solicitado ingreso_bruto
+------ ------ ---------------- -------------
+BIO-001 Glucosa en ayunas 9 27.00
+URO-001 Elemental y microsc¢pico de orina (EMO) 8 40.00
+HEM-001 Biometr¡a hem tica completa 7 56.00
+HEM-002 Velocidad de sedimentaci¢n globular 3 12.00
+BIO-005 Hemoglobina glicosilada (HbA1c) 3 36.00
+BIO-006 Perfil hep tico 3 54.00
+BIO-002 Perfil lip¡dico 3 45.00
+BIO-003 Urea y creatinina 3 21.00
+INM-001 Prote¡na C reactiva (PCR) 3 24.00
+HOR-001 Hormona estimulante de tiroides (TSH) 3 36.00
+HOR-002 T4 libre 3 36.00
+HOR-003 Vitamina D 25-OH 2 50.00
+COP-001 Coproparasitario 2 10.00
+BIO-007 Electrolitos (Na, K, Cl) 2 24.00
+HEM-004 Grupo sangu¡neo y factor Rh 1 5.00
+BIO-004 µcido £rico 1 4.00
+INM-004 Ant¡geno prost tico espec¡fico (PSA) 1 15.00
+
+(17 rows affected)
+pacientes_activos citas_hoy citas_pendientes solicitudes_en_proceso resultados_por_validar resultados_publicados ingresos_totales pagos_fallidos tratamientos_activos notificaciones_pendientes eventos_sin_replicar
+----------------- --------- ---------------- ---------------------- ---------------------- --------------------- ---------------- -------------- -------------------- ------------------------- --------------------
+27 0 16 18 1 19 394.00 7 2 0 355
+
+(1 rows affected)
+usuario_id email roles nombre_completo activo ultimo_acceso
+---------- ----- ----- --------------- ------ -------------
+1 admin@bioandes.test ADMIN admin@bioandes.test 1 2026-11-22 15:19:35
+2 medico1@bioandes.test MEDICO Carlos P‚rez Salazar 1 NULL
+3 medico2@bioandes.test MEDICO Luc¡a Andrade Torres 1 NULL
+4 medico3@bioandes.test MEDICO Fernando Cevallos Ruiz 1 NULL
+5 medico4@bioandes.test MEDICO Mar¡a Paredes Lozada 1 NULL
+6 medico5@bioandes.test MEDICO Jorge Naranjo Vega 1 NULL
+7 laboratorista1@bioandes.test LABORATORISTA Diana S nchez Esp¡n 1 NULL
+8 laboratorista2@bioandes.test LABORATORISTA Pablo Guevara N£¤ez 1 NULL
+9 laboratorista3@bioandes.test LABORATORISTA Sof¡a Mena Castillo 1 NULL
+10 laboratorista4@bioandes.test LABORATORISTA Esteban Ortiz Barrera 1 NULL
+11 paciente01@correo.test PACIENTE Juan Moreno Castro 1 2026-11-22 15:19:35
+12 paciente02@correo.test PACIENTE Gabriela R¡os Ben¡tez 1 NULL
+13 paciente03@correo.test PACIENTE Luis Herrera Quispe 1 NULL
+14 paciente04@correo.test PACIENTE Carolina V squez Le¢n 1 NULL
+15 paciente05@correo.test PACIENTE Diego Ch vez Robalino 1 NULL
+16 paciente06@correo.test PACIENTE Valeria Pazmi¤o Ortega 1 NULL
+17 paciente07@correo.test PACIENTE Andr‚s Lema Tixe 1 NULL
+18 paciente08@correo.test PACIENTE Daniela Freire Acosta 1 NULL
+19 paciente09@correo.test PACIENTE Ricardo Mayorga Silva 1 NULL
+20 paciente10@correo.test PACIENTE Paola J come Villalba 1 NULL
+21 paciente11@correo.test PACIENTE Sebasti n Toapanta Guam n 1 NULL
+22 paciente12@correo.test PACIENTE Natalia Cisneros Y‚pez 1 NULL
+23 paciente13@correo.test PACIENTE Mateo Altamirano Paz 1 NULL
+24 paciente14@correo.test PACIENTE Camila Proa¤o Bravo 1 NULL
+25 paciente15@correo.test PACIENTE H‚ctor Sarango Lude¤a 1 NULL
+26 paciente16@correo.test PACIENTE Isabel Carrillo G¢mez 1 NULL
+27 paciente17@correo.test PACIENTE Fabi n Ruales Tapia 1 NULL
+28 paciente18@correo.test PACIENTE M¢nica Escobar Viteri 1 NULL
+29 paciente19@correo.test PACIENTE Tom s Zambrano Loor 1 NULL
+30 paciente20@correo.test PACIENTE Elena Bustos Rivadeneira 1 NULL
+31 paciente21@correo.test PACIENTE Kevin Chiluisa Pilla 1 NULL
+32 paciente22@correo.test PACIENTE Ver¢nica Salinas Ponce 1 NULL
+33 paciente23@correo.test PACIENTE Iv n Guerrero Saltos 1 NULL
+34 paciente24@correo.test PACIENTE Patricia Montalvo Arias 1 NULL
+35 paciente25@correo.test PACIENTE µlvaro Endara Cruz 1 NULL
+
+(35 rows affected)
+rol permisos lista
+--- -------- -----
+ADMIN 32 citas:crear, citas:ver_propias, citas:cancelar, citas:ver_todas, citas:gestionar, pagos:crear, pagos:ver_propios, pagos:ver_todos, pagos:confirmar_manual, examenes:catalogo, solicitudes:crear, solicitudes:ver_todas, muestras:registrar, resultados:registrar, resultados:validar, resultados:ver_propios, resultados:ver_todos, resultados:descargar_pdf, observaciones:registrar, tratamientos:registrar, tratamientos:ver_propios, tratamientos:ver_todos, seguimientos:registrar, pacientes:ver, pacientes:gestionar, usuarios:gestionar, roles:gestionar, reportes:generar, auditoria:ver, replicacion:monitorear, notificaciones:ver, laboratorio:info_editar
+LABORATORISTA 12 citas:ver_todas, citas:gestionar, pagos:ver_todos, pagos:confirmar_manual, solicitudes:crear, solicitudes:ver_todas, muestras:registrar, resultados:registrar, resultados:validar, resultados:ver_todos, resultados:descargar_pdf, pacientes:ver
+MEDICO 10 citas:ver_todas, solicitudes:crear, solicitudes:ver_todas, resultados:ver_todos, resultados:descargar_pdf, observaciones:registrar, tratamientos:registrar, tratamientos:ver_todos, seguimientos:registrar, pacientes:ver
+PACIENTE 8 citas:crear, citas:ver_propias, citas:cancelar, pagos:crear, pagos:ver_propios, resultados:ver_propios, resultados:descargar_pdf, tratamientos:ver_propios
+
+(4 rows affected)
+email exito motivo ip created_at
+----- ----- ------ -- ----------
+noexiste@correo.test 0 Usuario inexistente 10.0.0.13 2026-11-22 15:19:35
+admin@bioandes.test 1 NULL 10.0.0.12 2026-11-22 15:19:35
+paciente02@correo.test 0 Contrase¤a incorrecta 10.0.0.11 2026-11-22 15:19:35
+paciente01@correo.test 1 NULL 10.0.0.10 2026-11-22 15:19:35
+
+(4 rows affected)
+id accion usuario_app instancia_api estado_antes estado_despues created_at
+-- ------ ----------- ------------- ------------ -------------- ----------
+236 I seed seed_script NULL PENDIENTE 2026-11-22 15:19:29.966
+237 U seed seed_script PENDIENTE PROCESANDO 2026-11-22 15:19:30.066
+238 U seed seed_script PROCESANDO APROBADO 2026-11-22 15:19:30.297
+
+(3 rows affected)
+tabla accion cambios
+----- ------ -------
+agenda.citas I 53
+agenda.citas U 2
+clinica.pacientes I 27
+clinica.tratamientos I 4
+clinica.tratamientos U 2
+laboratorio.resultado_valores D 5
+laboratorio.resultado_valores I 70
+laboratorio.resultados I 20
+laboratorio.resultados U 21
+laboratorio.solicitudes_examen I 30
+laboratorio.solicitudes_examen U 78
+laboratorio.tipos_examen I 23
+pagos.pagos I 31
+pagos.pagos U 46
+seguridad.usuario_roles I 35
+seguridad.usuarios I 35
+seguridad.usuarios U 3
+
+(17 rows affected)
+entidad estado_supabase estado_mongo eventos
+------- --------------- ------------ -------
+CITA PENDIENTE PENDIENTE 55
+INFO_LAB PENDIENTE PENDIENTE 1
+PACIENTE PENDIENTE PENDIENTE 27
+PAGO NO_APLICA PENDIENTE 77
+RESULTADO PENDIENTE PENDIENTE 25
+SOLICITUD NO_APLICA PENDIENTE 108
+TIPO_EXAMEN PENDIENTE PENDIENTE 46
+TRATAMIENTO PENDIENTE PENDIENTE 16
+
+(8 rows affected)
+destino sincronizados pendientes con_error fallidos pendiente_mas_antiguo ultima_sincronizacion lag_promedio_ms
+------- ------------- ---------- --------- -------- --------------------- --------------------- ---------------
+SUPABASE 0 170 0 0 2026-11-22 15:19:27.405 NULL NULL
+MONGO 0 355 0 0 2026-11-22 15:19:27.405 NULL NULL
+
+(2 rows affected)
+destino ultimo_id ultima_ejecucion
+------- --------- ----------------
+MONGO 0 NULL
+MONGO_AUDITORIA 0 NULL
+SUPABASE 0 NULL
+
+(3 rows affected)
+id destino instancia_worker inicio fin leidos exitosos fallidos desde_outbox_id hasta_outbox_id estado mensaje
+-- ------- ---------------- ------ --- ------ -------- -------- --------------- --------------- ------ -------
+
+(0 rows affected)
+id entidad entidad_id version_origen payload
+-- ------- ---------- -------------- -------
+350 RESULTADO 20 15537 {"id_origen":20,"version_origen":15537,"solicitud_id":28,"solicitud_codigo":"SOL-000028","paciente_id":9,"paciente_cedula":"1850000009","paciente_nombre":"Ricardo Mayorga Silva","tipo_examen_id":2,"examen_codigo":"HEM-002","examen_nombre":"Velocidad de sed
+
+(1 rows affected)
+entidad registros max_version
+------- --------- -----------
+CITA 53 15226
+INFO_LAB 1 14581
+PACIENTE 27 14688
+RESULTADO 19 15539
+TIPO_EXAMEN 23 14606
+TRATAMIENTO 4 15567
+
+(6 rows affected)
+codigo estado total
+------ ------ -----
+CITA_CONFIRMADA FALLIDA 18
+PAGO_APROBADO FALLIDA 23
+PAGO_RECHAZADO FALLIDA 7
+RESULTADO_DISPONIBLE FALLIDA 20
+TRATAMIENTO_ASIGNADO FALLIDA 4
+
+(5 rows affected)
+id ocupados citas_activas
+-- -------- -------------
+
+(0 rows affected)
+id capacidad citas_activas
+-- --------- -------------
+
+(0 rows affected)
+id total calculado
+-- ----- ---------
+
+(0 rows affected)
+id codigo estado
+-- ------ ------
+
+(0 rows affected)
+solicitud_id  
+------------ -
+
+(0 rows affected)
+id
+--
+
+(0 rows affected)
+id
+--
+
+(0 rows affected)
+=== 09_usuarios_permisos_db.sql
+principal type_desc state_desc permission_name class_desc objeto
+--------- --------- ---------- --------------- ---------- ------
+reporte_ro SQL_USER GRANT CONNECT DATABASE sql-ad-2026-adrian
+reporte_ro SQL_USER DENY SELECT OBJECT_OR_COLUMN seguridad.usuarios
+reporte_ro SQL_USER DENY SELECT OBJECT_OR_COLUMN seguridad.refresh_tokens
+rol_api DATABASE_ROLE DENY EXECUTE OBJECT_OR_COLUMN agenda.sp_reservar_cita_sin_control
+rol_api DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN dbo.sp_health_check
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA seguridad
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA clinica
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA laboratorio
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA agenda
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA pagos
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA notificaciones
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA auditoria
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA notificaciones
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA pagos
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA agenda
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA laboratorio
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA clinica
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN auditoria.auditoria_cambios
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN auditoria.log_eventos
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN auditoria.accesos
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN seguridad.roles
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN auditoria.health_status
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN seguridad.permisos
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN seguridad.rol_permisos
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN seguridad.vw_usuarios_roles
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN replicacion.vw_estado_replicacion
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN dbo.vw_dashboard_admin
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN replicacion.sync_ejecuciones
+rol_api DATABASE_ROLE DENY SELECT OBJECT_OR_COLUMN seguridad.refresh_tokens
+rol_api DATABASE_ROLE DENY SELECT OBJECT_OR_COLUMN seguridad.usuarios
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN notificaciones.sp_obtener_pendientes
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN notificaciones.sp_marcar_enviada
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN notificaciones.sp_marcar_fallida
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN dbo.sp_health_check
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN auditoria.sp_registrar_log
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN auditoria.sp_registrar_health
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE SCHEMA replicacion
+rol_sync_worker DATABASE_ROLE GRANT SELECT SCHEMA replicacion
+
+(38 rows affected)

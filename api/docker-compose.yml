@@ -1,0 +1,26 @@
+name: laboratorio
+
+services:
+  api:
+    build: .
+    image: laboratorio-api:1.0
+    container_name: laboratorio-api
+    env_file: .env
+    environment:
+      INSTANCE_NAME: api1
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  worker:
+    image: laboratorio-api:1.0
+    container_name: laboratorio-worker
+    env_file: .env
+    environment:
+      WORKER_NAME: worker1
+    command: ["python", "-m", "worker.main"]
+    depends_on:
+      - api
+    restart: unless-stopped
+    healthcheck:
+      disable: true

@@ -1,0 +1,83 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/api.dart';
+import '../../core/ui.dart';
+import '../comun/dialogos.dart';
+
+class CitasPage extends StatefulWidget {
+  const CitasPage({super.key});
+
+  @override
+  State<CitasPage> createState() => _CitasPageState();
+}
+
+class _CitasPageState extends State<CitasPage> {
+  late Future<List<Json>> _futuro = Api.i.items('/api/citas');
+
+  void _recargar() => setState(() => _futuro = Api.i.items('/api/citas'));
+
+  /// Cancelación con control optimista: se obtiene el ETag vigente y se envía en If-Match.
+  Future<void> _cancelar(Json c) async {
+    final motivo = await dialogoTexto(context, 'Cancelar cita ${c['codigo']}', 'Motivo de la cancelación');
+    if (motivo == null || !mounted) return;
+    await ejecutar(context, () async {
+      final r = await Api.i.getR<Map>('/api/citas/${c['cita_id']}');
+      await Api.i.post('/api/citas/${c['cita_id']}/cancelar', cuerpo: {'motivo': motivo}, ifMatch: r.etag);
+    }, exito: 'Cita cancelada; el horario quedó libre.');
+    _recargar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Estructura(
+      titulo: 'Mis citas',
+      acciones: [IconButton(onPressed: _recargar, icon: const Icon(Icons.refresh))],
+      fab: FloatingActionButton.extended(
+          onPressed: () => context.go('/paciente/reservar'), icon: const Icon(Icons.add), label: const Text('Nueva cita')),
+      child: Cargador<List<Json>>(
+        future: _futuro,
+        onReintentar: _recargar,
+        esVacio: (l) => l.isEmpty,
+        vacio: 'No tiene citas registradas.',
+        builder: (c, citas) => ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: citas.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 8),
+          itemBuilder: (c, i) {
+            final x = citas[i];
+            final activa = ['RESERVADA', 'CONFIRMADA'].contains(x['estado']);
+            return Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(children: [
+                  const Icon(Icons.event, size: 32),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${fecha(x['fecha'])} · ${hora(x['hora_inicio'])} – ${hora(x['hora_fin'])}',
+                          style: Theme.of(c).textTheme.titleMedium),
+                      Text('${x['codigo']}${x['motivo'] != null ? ' · ${x['motivo']}' : ''}'),
+                    ]),
+                  ),
+                  EstadoChip(x['estado']),
+                  if (activa) ...[
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: () async {
+                        final s = await dialogoNuevaSolicitud(context, citaId: x['cita_id'] as int);
+                        if (s != null && context.mounted) context.go('/paciente/solicitudes/${s['solicitud_id']}');
+                      },
+                      child: const Text('Solicitar exámenes'),
+                    ),
+                    IconButton(tooltip: 'Cancelar cita', onPressed: () => _cancelar(x), icon: const Icon(Icons.event_busy)),
+                  ],
+                ]),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

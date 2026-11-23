@@ -1,0 +1,47 @@
+Despliegue en sql-ad-2026.database.windows.net/sql-ad-2026-adrian - Sun Nov 22 10:21:25 HPS 2026
+=== 05_stored_procedures.sql
+Script 05 completado: procedimientos almacenados creados.
+=== 09_usuarios_permisos_db.sql
+principal type_desc state_desc permission_name class_desc objeto
+--------- --------- ---------- --------------- ---------- ------
+reporte_ro SQL_USER GRANT CONNECT DATABASE sql-ad-2026-adrian
+reporte_ro SQL_USER DENY SELECT OBJECT_OR_COLUMN seguridad.usuarios
+reporte_ro SQL_USER DENY SELECT OBJECT_OR_COLUMN seguridad.refresh_tokens
+rol_api DATABASE_ROLE DENY EXECUTE OBJECT_OR_COLUMN agenda.sp_reservar_cita_sin_control
+rol_api DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN dbo.sp_health_check
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA seguridad
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA clinica
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA laboratorio
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA agenda
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA pagos
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA notificaciones
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA auditoria
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA notificaciones
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA pagos
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA agenda
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA laboratorio
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA clinica
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN auditoria.auditoria_cambios
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN auditoria.log_eventos
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN auditoria.accesos
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN seguridad.roles
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN auditoria.health_status
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN seguridad.permisos
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN seguridad.rol_permisos
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN seguridad.vw_usuarios_roles
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN replicacion.vw_estado_replicacion
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN dbo.vw_dashboard_admin
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN replicacion.sync_ejecuciones
+rol_api DATABASE_ROLE DENY SELECT OBJECT_OR_COLUMN seguridad.refresh_tokens
+rol_api DATABASE_ROLE DENY SELECT OBJECT_OR_COLUMN seguridad.usuarios
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN notificaciones.sp_obtener_pendientes
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN notificaciones.sp_marcar_enviada
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN notificaciones.sp_marcar_fallida
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN pagos.sp_expirar_pagos_pendientes
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN auditoria.sp_registrar_log
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN auditoria.sp_registrar_health
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN dbo.sp_health_check
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE SCHEMA replicacion
+rol_sync_worker DATABASE_ROLE GRANT SELECT SCHEMA replicacion
+
+(39 rows affected)
