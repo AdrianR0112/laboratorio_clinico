@@ -1,0 +1,21 @@
+Operaciones del WSDL: ['ConsultarResultados', 'ConsultarEstadoSolicitud', 'ConsultarDisponibilidad']
+
+ConsultarResultados(1850000001) -> origen AZURE_SQL, 3 resultado(s)
+  SOL-000001 | Biometría hemática completa | CORREGIDO
+      Eritrocitos: 4.3 x10^6/uL [4.2 - 6.1]
+      Hematocrito: 36.1 % [36 - 52]
+      Hemoglobina: 12.1 g/dL [12 - 17.5]
+      Leucocitos: 4.6 x10^3/uL [4.5 - 11]
+      Plaquetas: 150.1 x10^3/uL [150 - 450]
+  SOL-000021 | Biometría hemática completa | PUBLICADO
+      Eritrocitos: 5.15 x10^6/uL [4.2 - 6.1]
+      Hematocrito: 44 % [36 - 52]
+      Hemoglobina: 14.75 g/dL [12 - 17.5]
+      Leucocitos: 7.75 x10^3/uL [4.5 - 11]
+      Plaquetas: 300 x10^3/uL [150 - 450]
+  SOL-000001 | Glucosa en ayunas | PUBLICADO
+      Glucosa: 128 mg/dL [70 - 100]  <-- FUERA DE RANGO
+
+ConsultarEstadoSolicitud(SOL-000001) -> COMPLETADA, pago APROBADO, 2/2 exámenes, total $11.00
+
+ConsultarDisponibilidad(2026-11-29) -> 0 franjas con cupo

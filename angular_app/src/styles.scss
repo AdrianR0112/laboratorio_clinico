@@ -1,0 +1,38 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (primary: mat.$azure-palette, tertiary: mat.$blue-palette),
+    typography: Roboto,
+    density: -1,
+  ));
+}
+
+html, body { height: 100%; margin: 0; }
+body { font-family: Roboto, 'Helvetica Neue', sans-serif; background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); }
+
+h2 { margin: 0 0 12px; font-weight: 500; }
+h3 { margin: 0 0 8px; font-weight: 500; }
+a { color: var(--mat-sys-primary); }
+.sub { color: var(--mat-sys-on-surface-variant); font-size: 13px; }
+.titulo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.titulo h2, .titulo h3 { margin: 0; flex: 1; }
+.acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.vacio { text-align: center; color: var(--mat-sys-on-surface-variant); padding: 24px !important; }
+.urgente { color: var(--mat-sys-error); }
+
+.tabla { width: 100%; border-collapse: collapse; background: var(--mat-sys-surface-container-lowest); border-radius: 8px; overflow: hidden; }
+.tabla th { text-align: left; font-weight: 500; font-size: 13px; color: var(--mat-sys-on-surface-variant); background: var(--mat-sys-surface-container); }
+.tabla th, .tabla td { padding: 8px 12px; border-bottom: 1px solid var(--mat-sys-outline-variant); vertical-align: middle; }
+.tabla tr.clic { cursor: pointer; }
+.tabla tr.clic:hover { background: var(--mat-sys-surface-container-high); }
+.tabla small { color: var(--mat-sys-on-surface-variant); }
+
+.estado { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.estado.verde { background: #e3f4e8; color: #1e6b34; }
+.estado.rojo { background: #fde8e8; color: #a3221c; }
+.estado.ambar { background: #fff1db; color: #8a4b00; }
+.estado.azul { background: #e5effb; color: #1f4e79; }
+
+.snack-error { --mat-snack-bar-container-color: #a3221c; --mat-snack-bar-supporting-text-color: #fff; }

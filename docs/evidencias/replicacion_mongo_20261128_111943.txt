@@ -1,0 +1,47 @@
+Consistencia Azure SQL -> MongoDB Atlas (20261128_111943)
+== Azure SQL
+entidad|eventos_ok
+-------|----------
+CITA|93
+INFO_LAB|1
+PACIENTE|29
+PAGO|99
+RESULTADO|35
+SOLICITUD|126
+TIPO_EXAMEN|46
+TRATAMIENTO|28
+estado_mongo|n
+------------|-
+OK|457
+auditoria_total|max_id
+---------------|------
+623|623
+resultados
+----------
+25
+pagos
+-----
+38
+destino|ultimo_id|ultima_ejecucion
+-------|---------|----------------
+MONGO|457|2026-11-28 16:19:29.941
+MONGO_AUDITORIA|623|2026-11-28 16:19:35.493
+SUPABASE|457|2026-11-28 15:56:22.969
+destino|lag_promedio_ms
+-------|---------------
+SUPABASE|430802396
+MONGO|462040388
+== MongoDB Atlas
+CITA         93
+INFO_LAB     1
+PACIENTE     29
+PAGO         99
+RESULTADO    35
+SOLICITUD    126
+TIPO_EXAMEN  46
+TRATAMIENTO  28
+eventos_replicados total: 457
+auditoria total: 623  max auditoria_id: 623
+resultados_documentos: 25  pagos_trazabilidad: 38
+sync_trazabilidad (lotes): 3
+ejemplo documento: {"estado":"PUBLICADO","examen_nombre":"Elemental y microscópico de orina (EMO)","paciente_cedula":"1850000011","valores":[{"parametro":"pH","valor_numerico":11,"fuera_rango":true},{"parametro":"Densidad","valor_numerico":2.29,"fuera_rango":true},{"parametro":"Proteínas","valor_numerico":null,"fuera_rango":true},{"parametro":"Glucosa en orina","valor_numerico":null,"fuera_rango":true},{"parametro":"Leucocitos por campo","valor_numerico":7.25,"fuera_rango":true},{"parametro":"Bacterias","valor_numerico":null,"fuera_rango":true}],"version_origen":15481}

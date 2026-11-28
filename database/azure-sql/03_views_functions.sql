@@ -321,7 +321,7 @@ SELECT 'SUPABASE' AS destino,
        MIN(CASE WHEN estado_supabase IN ('PENDIENTE','ERROR') THEN created_at END)   AS pendiente_mas_antiguo,
        MAX(sync_supabase_en)                                                         AS ultima_sincronizacion,
        AVG(CASE WHEN sync_supabase_en IS NOT NULL
-                THEN DATEDIFF(MILLISECOND, created_at, sync_supabase_en) END)        AS lag_promedio_ms
+                THEN CAST(DATEDIFF_BIG(MILLISECOND, created_at, sync_supabase_en) AS BIGINT) END)        AS lag_promedio_ms
 FROM replicacion.sync_outbox
 UNION ALL
 SELECT 'MONGO',
@@ -332,7 +332,7 @@ SELECT 'MONGO',
        MIN(CASE WHEN estado_mongo IN ('PENDIENTE','ERROR') THEN created_at END),
        MAX(sync_mongo_en),
        AVG(CASE WHEN sync_mongo_en IS NOT NULL
-                THEN DATEDIFF(MILLISECOND, created_at, sync_mongo_en) END)
+                THEN CAST(DATEDIFF_BIG(MILLISECOND, created_at, sync_mongo_en) AS BIGINT) END)
 FROM replicacion.sync_outbox;
 GO
 

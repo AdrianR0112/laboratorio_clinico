@@ -31,6 +31,8 @@ CFG = {k: os.getenv(k, "") for k in ("DB_SERVER", "DB_DATABASE", "DB_DRIVER", "S
                                       "MONGO_DB", "RESEND_API_KEY", "MAIL_FROM")}
 CFG.update(DB_USER=os.getenv("WORKER_DB_USER", os.getenv("DB_USER", "")),
            DB_PASS=os.getenv("WORKER_DB_PASS", os.getenv("DB_PASS", "")),
+           # El worker escribe en Supabase con el rol sync_writer (la API usa api_contingencia, solo lectura)
+           SUPABASE_DSN=os.getenv("WORKER_SUPABASE_DSN") or CFG["SUPABASE_DSN"],
            DB_DRIVER=CFG["DB_DRIVER"] or "ODBC Driver 18 for SQL Server",
            MONGO_DB=CFG["MONGO_DB"] or "laboratorio_clinico",
            INSTANCE_NAME=os.getenv("WORKER_NAME", f"worker@{socket.gethostname()}"),

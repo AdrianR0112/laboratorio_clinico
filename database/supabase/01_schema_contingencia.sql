@@ -19,7 +19,7 @@ SET search_path = contingencia, public;
 
 -- Conversión de fechas de Azure SQL (UTC sin zona) a timestamptz
 CREATE OR REPLACE FUNCTION contingencia.ts_utc(p TEXT)
-RETURNS TIMESTAMPTZ LANGUAGE sql STABLE AS
+RETURNS TIMESTAMPTZ LANGUAGE sql STABLE SET search_path = '' AS
 $$ SELECT CASE WHEN p IS NULL OR p = '' THEN NULL ELSE (p::timestamp AT TIME ZONE 'UTC') END $$;
 
 -- ---------------------------------------------------------------------
@@ -398,7 +398,7 @@ UNION ALL SELECT 'INFO_LAB',    COUNT(*), MAX(version_origen), MAX(sincronizado_
 CREATE OR REPLACE FUNCTION contingencia.fn_resultados_por_paciente(p_paciente_id INTEGER)
 RETURNS TABLE (resultado_id INTEGER, solicitud_codigo VARCHAR, examen_nombre TEXT, estado VARCHAR,
                fecha_resultado TIMESTAMPTZ, conclusion TEXT, valores JSONB, observaciones JSONB)
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE SET search_path = '' AS $$
     SELECT r.id_origen, r.solicitud_codigo, r.examen_nombre, r.estado, r.fecha_resultado, r.conclusion,
            COALESCE((SELECT jsonb_agg(to_jsonb(v) - 'resultado_id' ORDER BY v.orden)
                      FROM contingencia.resultado_valores_r v WHERE v.resultado_id = r.id_origen), '[]'::jsonb),
@@ -411,7 +411,7 @@ $$;
 CREATE OR REPLACE FUNCTION contingencia.fn_resultados_por_cedula(p_cedula VARCHAR)
 RETURNS TABLE (resultado_id INTEGER, solicitud_codigo VARCHAR, examen_nombre TEXT, estado VARCHAR,
                fecha_resultado TIMESTAMPTZ, conclusion TEXT, valores JSONB, observaciones JSONB)
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE SET search_path = '' AS $$
     SELECT f.*
     FROM (SELECT DISTINCT r.paciente_id FROM contingencia.resultados_r r WHERE r.paciente_cedula = p_cedula) p
     CROSS JOIN LATERAL contingencia.fn_resultados_por_paciente(p.paciente_id) f;

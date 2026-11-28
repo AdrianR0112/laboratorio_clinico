@@ -1,0 +1,2649 @@
+{
+  "info": {
+    "description": "Servicios REST de citas, pagos, exámenes/resultados, tratamientos y notificaciones. Autenticación JWT (Bearer).",
+    "title": "API Laboratorio Clínico Distribuido",
+    "version": "1.0.0"
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "Error code"
+          },
+          "status": {
+            "type": "string",
+            "description": "Error name"
+          },
+          "message": {
+            "type": "string",
+            "description": "Error message"
+          },
+          "errors": {
+            "type": "object",
+            "description": "Errors",
+            "additionalProperties": {}
+          }
+        },
+        "additionalProperties": false
+      },
+      "PaginationMetadata": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "total_pages": {
+            "type": "integer"
+          },
+          "first_page": {
+            "type": "integer"
+          },
+          "last_page": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "previous_page": {
+            "type": "integer"
+          },
+          "next_page": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Registro": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 150
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "cedula": {
+            "type": "string"
+          },
+          "nombres": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "apellidos": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "fecha_nacimiento": {
+            "type": "string",
+            "format": "date"
+          },
+          "sexo": {
+            "type": "string",
+            "enum": [
+              "M",
+              "F",
+              "O"
+            ]
+          },
+          "telefono": {
+            "type": "string",
+            "default": null,
+            "pattern": "^0\\d{8,9}$",
+            "nullable": true
+          },
+          "direccion": {
+            "type": "string",
+            "default": null,
+            "maxLength": 250,
+            "nullable": true
+          },
+          "tipo_sangre": {
+            "type": "string",
+            "default": null,
+            "enum": [
+              "A+",
+              "A-",
+              "B+",
+              "B-",
+              "AB+",
+              "AB-",
+              "O+",
+              "O-",
+              null
+            ],
+            "nullable": true
+          },
+          "alergias": {
+            "type": "string",
+            "default": null,
+            "maxLength": 500,
+            "nullable": true
+          },
+          "contacto_emergencia": {
+            "type": "string",
+            "default": null,
+            "maxLength": 150,
+            "nullable": true
+          }
+        },
+        "required": [
+          "apellidos",
+          "cedula",
+          "email",
+          "fecha_nacimiento",
+          "nombres",
+          "password",
+          "sexo"
+        ],
+        "additionalProperties": false
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "Password": {
+        "type": "object",
+        "properties": {
+          "actual": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "nueva": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "actual",
+          "nueva"
+        ],
+        "additionalProperties": false
+      },
+      "Personal": {
+        "type": "object",
+        "properties": {
+          "rol": {
+            "type": "string",
+            "enum": [
+              "MEDICO",
+              "LABORATORISTA",
+              "ADMIN"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 150
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "cedula": {
+            "type": "string"
+          },
+          "nombres": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "apellidos": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "telefono": {
+            "type": "string",
+            "default": null,
+            "pattern": "^0\\d{8,9}$",
+            "nullable": true
+          },
+          "especialidad_id": {
+            "type": "integer",
+            "default": null,
+            "minimum": 1,
+            "nullable": true
+          },
+          "registro_profesional": {
+            "type": "string",
+            "default": null,
+            "minLength": 3,
+            "maxLength": 30,
+            "nullable": true
+          },
+          "area": {
+            "type": "string",
+            "default": null,
+            "maxLength": 80,
+            "nullable": true
+          }
+        },
+        "required": [
+          "apellidos",
+          "cedula",
+          "email",
+          "nombres",
+          "password",
+          "rol"
+        ],
+        "additionalProperties": false
+      },
+      "Roles": {
+        "type": "object",
+        "properties": {
+          "agregar": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "PACIENTE",
+                "LABORATORISTA",
+                "MEDICO",
+                "ADMIN"
+              ]
+            }
+          },
+          "quitar": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "PACIENTE",
+                "LABORATORISTA",
+                "MEDICO",
+                "ADMIN"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "EstadoUsuario": {
+        "type": "object",
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "activo"
+        ],
+        "additionalProperties": false
+      },
+      "GenerarFranjas": {
+        "type": "object",
+        "properties": {
+          "desde": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "desde",
+          "hasta"
+        ],
+        "additionalProperties": false
+      },
+      "Reserva": {
+        "type": "object",
+        "properties": {
+          "franja_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "motivo": {
+            "type": "string",
+            "default": null,
+            "maxLength": 300,
+            "nullable": true
+          },
+          "paciente_id": {
+            "type": "integer",
+            "default": null,
+            "minimum": 1,
+            "description": "Solo personal (reserva en ventanilla).",
+            "nullable": true
+          }
+        },
+        "required": [
+          "franja_id"
+        ],
+        "additionalProperties": false
+      },
+      "CancelarCita": {
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string",
+            "default": null,
+            "maxLength": 300,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "EstadoCita": {
+        "type": "object",
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "CONFIRMADA",
+              "ATENDIDA",
+              "NO_ASISTIO"
+            ]
+          }
+        },
+        "required": [
+          "estado"
+        ],
+        "additionalProperties": false
+      },
+      "Solicitud": {
+        "type": "object",
+        "properties": {
+          "examenes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "paciente_id": {
+            "type": "integer",
+            "default": null,
+            "minimum": 1,
+            "nullable": true
+          },
+          "cita_id": {
+            "type": "integer",
+            "default": null,
+            "minimum": 1,
+            "nullable": true
+          },
+          "prioridad": {
+            "type": "string",
+            "default": "NORMAL",
+            "enum": [
+              "NORMAL",
+              "URGENTE"
+            ]
+          },
+          "descuento": {
+            "type": "number",
+            "default": 0.0,
+            "minimum": 0.0
+          },
+          "observaciones": {
+            "type": "string",
+            "default": null,
+            "maxLength": 500,
+            "nullable": true
+          }
+        },
+        "required": [
+          "examenes"
+        ],
+        "additionalProperties": false
+      },
+      "Motivo": {
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "motivo"
+        ],
+        "additionalProperties": false
+      },
+      "Valor": {
+        "type": "object",
+        "properties": {
+          "parametro_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "valor_numerico": {
+            "type": "number",
+            "default": null,
+            "minimum": -99999999.0,
+            "maximum": 99999999.0,
+            "nullable": true
+          },
+          "valor_texto": {
+            "type": "string",
+            "default": null,
+            "maxLength": 200,
+            "nullable": true
+          }
+        },
+        "required": [
+          "parametro_id"
+        ],
+        "additionalProperties": false
+      },
+      "Resultado": {
+        "type": "object",
+        "properties": {
+          "detalle_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "valores": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/Valor"
+            }
+          },
+          "conclusion": {
+            "type": "string",
+            "default": null,
+            "maxLength": 1000,
+            "nullable": true
+          },
+          "es_correccion": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "detalle_id",
+          "valores"
+        ],
+        "additionalProperties": false
+      },
+      "Observacion": {
+        "type": "object",
+        "properties": {
+          "observacion": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "observacion"
+        ],
+        "additionalProperties": false
+      },
+      "Pago": {
+        "type": "object",
+        "properties": {
+          "solicitud_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "metodo": {
+            "type": "string",
+            "enum": [
+              "STRIPE_TEST",
+              "PAYPAL_SANDBOX",
+              "MERCADOPAGO_TEST",
+              "TRANSFERENCIA",
+              "QR",
+              "EFECTIVO"
+            ]
+          }
+        },
+        "required": [
+          "metodo",
+          "solicitud_id"
+        ],
+        "additionalProperties": false
+      },
+      "SimularPago": {
+        "type": "object",
+        "properties": {
+          "resultado": {
+            "type": "string",
+            "default": null,
+            "enum": [
+              "APROBADO",
+              "RECHAZADO",
+              null
+            ],
+            "nullable": true
+          },
+          "tarjeta_prueba": {
+            "type": "string",
+            "default": null,
+            "pattern": "^\\d{16}$",
+            "description": "Tarjetas de prueba: 4242424242424242 aprueba, 4000000000000002 rechaza, 4000000000009995 fondos insuficientes.",
+            "nullable": true
+          },
+          "motivo": {
+            "type": "string",
+            "default": null,
+            "maxLength": 300,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConfirmarManual": {
+        "type": "object",
+        "properties": {
+          "aprobado": {
+            "type": "boolean"
+          },
+          "comprobante": {
+            "type": "string",
+            "default": null,
+            "maxLength": 120,
+            "nullable": true
+          },
+          "motivo": {
+            "type": "string",
+            "default": null,
+            "maxLength": 300,
+            "nullable": true
+          }
+        },
+        "required": [
+          "aprobado"
+        ],
+        "additionalProperties": false
+      },
+      "Indicacion": {
+        "type": "object",
+        "properties": {
+          "medicamento": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "dosis": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "frecuencia": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "duracion_dias": {
+            "type": "integer",
+            "default": null,
+            "minimum": 1,
+            "maximum": 365,
+            "nullable": true
+          },
+          "via": {
+            "type": "string",
+            "default": "ORAL",
+            "enum": [
+              "ORAL",
+              "INTRAVENOSA",
+              "INTRAMUSCULAR",
+              "SUBCUTANEA",
+              "TOPICA",
+              "INHALATORIA",
+              "OTRA"
+            ]
+          },
+          "indicaciones": {
+            "type": "string",
+            "default": null,
+            "maxLength": 500,
+            "nullable": true
+          }
+        },
+        "required": [
+          "dosis",
+          "frecuencia",
+          "medicamento"
+        ],
+        "additionalProperties": false
+      },
+      "Tratamiento": {
+        "type": "object",
+        "properties": {
+          "paciente_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "solicitud_id": {
+            "type": "integer",
+            "default": null,
+            "minimum": 1,
+            "nullable": true
+          },
+          "diagnostico": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "cie10": {
+            "type": "string",
+            "default": null,
+            "pattern": "^[A-Z]\\d{2}(\\.\\d{1,2})?$",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "default": null,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "fecha_inicio": {
+            "type": "string",
+            "format": "date",
+            "default": null,
+            "nullable": true
+          },
+          "fecha_fin": {
+            "type": "string",
+            "format": "date",
+            "default": null,
+            "nullable": true
+          },
+          "indicaciones": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/Indicacion"
+            }
+          }
+        },
+        "required": [
+          "diagnostico",
+          "paciente_id"
+        ],
+        "additionalProperties": false
+      },
+      "Seguimiento": {
+        "type": "object",
+        "properties": {
+          "nota": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 2000
+          },
+          "evolucion": {
+            "type": "string",
+            "enum": [
+              "MEJORA",
+              "ESTABLE",
+              "EMPEORA",
+              "ALTA"
+            ]
+          },
+          "nuevo_estado": {
+            "type": "string",
+            "default": null,
+            "enum": [
+              "ACTIVO",
+              "FINALIZADO",
+              "SUSPENDIDO",
+              null
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "evolucion",
+          "nota"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "DEFAULT_ERROR": {
+        "description": "Default error response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "UNPROCESSABLE_ENTITY": {
+        "description": "Unprocessable Entity",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Liveness: la instancia responde (usado por el health probe del balanceador).",
+        "tags": [
+          "salud"
+        ],
+        "security": []
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Readiness: estado de Azure SQL y Supabase, y modo actual (AZURE / CONTINGENCIA).",
+        "tags": [
+          "salud"
+        ],
+        "security": []
+      }
+    },
+    "/api/auth/registro": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Registro"
+              }
+            }
+          }
+        },
+        "summary": "Registro de paciente desde el portal (crea usuario + rol PACIENTE + ficha del paciente).",
+        "tags": [
+          "auth"
+        ],
+        "security": []
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          }
+        },
+        "summary": "Inicia sesión. Bloquea la cuenta 15 min tras 5 intentos fallidos.",
+        "tags": [
+          "auth"
+        ],
+        "security": []
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Renueva el access token con el refresh token (rotación: el refresh usado se revoca).",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Cierra sesión revocando el refresh token (enviar el refresh token como Bearer).",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Perfil del usuario autenticado.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/password": {
+      "put": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Password"
+              }
+            }
+          }
+        },
+        "summary": "Cambia la contraseña (invalida todas las sesiones de refresh).",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/usuarios/personal": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Personal"
+              }
+            }
+          }
+        },
+        "summary": "Crea un médico, laboratorista o administrador.",
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/usuarios": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "rol",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "enum": [
+                "PACIENTE",
+                "LABORATORISTA",
+                "MEDICO",
+                "ADMIN",
+                null
+              ],
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "buscar",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "maxLength": 100,
+              "nullable": true
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Lista usuarios con sus roles (sin datos sensibles).",
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/usuarios/{usuario_id}": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "usuario_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/usuarios/{usuario_id}/roles": {
+      "put": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Roles"
+              }
+            }
+          }
+        },
+        "summary": "Agrega o quita roles a un usuario.",
+        "tags": [
+          "usuarios"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "usuario_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/usuarios/{usuario_id}/estado": {
+      "patch": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstadoUsuario"
+              }
+            }
+          }
+        },
+        "summary": "Activa o desactiva una cuenta (desactivar revoca sus sesiones).",
+        "tags": [
+          "usuarios"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "usuario_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/usuarios/catalogos": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Roles, permisos y especialidades (para formularios del sistema transaccional).",
+        "tags": [
+          "usuarios"
+        ]
+      }
+    },
+    "/api/publico/laboratorio": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Datos del laboratorio: dirección, horario, contacto.",
+        "tags": [
+          "publico"
+        ],
+        "security": []
+      }
+    },
+    "/api/publico/examenes": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Catálogo de exámenes activos con precio y preparación.",
+        "tags": [
+          "publico"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "categoria",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "buscar",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/publico/examenes/{examen_id}": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Detalle de un examen con sus parámetros y rangos de referencia.",
+        "tags": [
+          "publico"
+        ],
+        "security": []
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "examen_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/publico/categorias": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "tags": [
+          "publico"
+        ],
+        "security": []
+      }
+    },
+    "/api/pacientes": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "buscar",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cédula o parte del nombre/apellido"
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "tags": [
+          "pacientes"
+        ]
+      }
+    },
+    "/api/pacientes/{paciente_id}": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "tags": [
+          "pacientes"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "paciente_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/citas/franjas": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "desde",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "hasta",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Franjas horarias con cupo disponible (público). Por defecto: hoy + 14 días.",
+        "tags": [
+          "citas"
+        ],
+        "security": []
+      }
+    },
+    "/api/citas/franjas/generar": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerarFranjas"
+              }
+            }
+          }
+        },
+        "summary": "Genera franjas a partir de los horarios de atención (idempotente).",
+        "tags": [
+          "citas"
+        ]
+      }
+    },
+    "/api/citas": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reserva"
+              }
+            }
+          }
+        },
+        "summary": "Reserva una cita. Control de concurrencia en BD (UPDLOCK/HOLDLOCK + CHECK de cupo).\nSi dos pacientes reservan el último cupo a la vez, uno recibe 409 (50010).",
+        "tags": [
+          "citas"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "estado",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "enum": [
+                "RESERVADA",
+                "CONFIRMADA",
+                "ATENDIDA",
+                "CANCELADA",
+                "NO_ASISTIO",
+                null
+              ],
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "fecha",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "paciente_id",
+            "schema": {
+              "type": "integer",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Citas propias (paciente) o todas (personal), con filtros.",
+        "tags": [
+          "citas"
+        ]
+      }
+    },
+    "/api/citas/{cita_id}": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Detalle de una cita. Devuelve ETag para control optimista.",
+        "tags": [
+          "citas"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "cita_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/citas/{cita_id}/cancelar": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelarCita"
+              }
+            }
+          }
+        },
+        "summary": "Cancela una cita y libera el cupo. Enviar If-Match con el ETag para control optimista.",
+        "tags": [
+          "citas"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "cita_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/citas/{cita_id}/estado": {
+      "patch": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstadoCita"
+              }
+            }
+          }
+        },
+        "summary": "Cambia el estado (CONFIRMADA, ATENDIDA, NO_ASISTIO). Requiere If-Match (control optimista).",
+        "tags": [
+          "citas"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "cita_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/solicitudes": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Solicitud"
+              }
+            }
+          }
+        },
+        "summary": "Crea una solicitud de exámenes. Paciente: para sí mismo. Médico: queda como solicitante.",
+        "tags": [
+          "examenes"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "estado",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "enum": [
+                "PENDIENTE_PAGO",
+                "PAGADA",
+                "EN_PROCESO",
+                "COMPLETADA",
+                "ANULADA",
+                null
+              ],
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "paciente_id",
+            "schema": {
+              "type": "integer",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Solicitudes propias (paciente) o todas (personal).",
+        "tags": [
+          "examenes"
+        ]
+      }
+    },
+    "/api/solicitudes/{solicitud_id}": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Detalle de la solicitud: exámenes, estado de cada uno y pagos.",
+        "tags": [
+          "examenes"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "solicitud_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/solicitudes/{solicitud_id}/anular": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Motivo"
+              }
+            }
+          }
+        },
+        "summary": "Anula una solicitud pendiente de pago.",
+        "tags": [
+          "examenes"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "solicitud_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/solicitudes/detalle/{detalle_id}/muestra": {
+      "post": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Registra la toma de muestra (solo solicitudes pagadas). Genera el código de muestra.",
+        "tags": [
+          "examenes"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "detalle_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/solicitudes/trabajo": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Lista de trabajo del laboratorio: exámenes pagados pendientes de muestra, análisis o validación.",
+        "tags": [
+          "examenes"
+        ]
+      }
+    },
+    "/api/resultados": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Resultado"
+              }
+            }
+          }
+        },
+        "summary": "Registra (o corrige con es_correccion=true) los valores de un examen. Queda en BORRADOR.\nValida que los parámetros pertenezcan al examen y calcula 'fuera_rango'.",
+        "tags": [
+          "resultados"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "estado",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "enum": [
+                "BORRADOR",
+                "VALIDADO",
+                "PUBLICADO",
+                "CORREGIDO",
+                null
+              ],
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "paciente_id",
+            "schema": {
+              "type": "integer",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "fuera_rango",
+            "schema": {
+              "type": "boolean",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Resultados: el paciente ve solo los suyos publicados (con contingencia en Supabase).",
+        "tags": [
+          "resultados"
+        ]
+      }
+    },
+    "/api/resultados/{resultado_id}/validar": {
+      "post": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Valida y publica el resultado (If-Match obligatorio). Notifica al paciente y replica a Supabase/Mongo.",
+        "tags": [
+          "resultados"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "resultado_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/resultados/{resultado_id}": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Resultado con valores, rangos y observaciones médicas. ETag para control optimista.",
+        "tags": [
+          "resultados"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "resultado_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/resultados/{resultado_id}/pdf": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          },
+          "200": {
+            "description": "Informe PDF",
+            "content": {
+              "application/pdf": {}
+            }
+          }
+        },
+        "summary": "Descarga el informe del resultado en PDF (registra la descarga para trazabilidad).",
+        "tags": [
+          "resultados"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "resultado_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/resultados/{resultado_id}/observaciones": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Observacion"
+              }
+            }
+          }
+        },
+        "summary": "El médico tratante registra una observación sobre un resultado publicado.",
+        "tags": [
+          "resultados"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "resultado_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/pagos": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pago"
+              }
+            }
+          }
+        },
+        "summary": "Registra una solicitud de pago. Idempotente por la cabecera Idempotency-Key.",
+        "tags": [
+          "pagos"
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Clave única por intento de pago (reintentos devuelven el mismo pago)."
+          }
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "estado",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "enum": [
+                "PENDIENTE",
+                "PROCESANDO",
+                "APROBADO",
+                "RECHAZADO",
+                "EXPIRADO",
+                "REEMBOLSADO",
+                null
+              ],
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "solicitud_id",
+            "schema": {
+              "type": "integer",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "tags": [
+          "pagos"
+        ]
+      }
+    },
+    "/api/pagos/{pago_id}": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Detalle del pago con su historial de eventos (trazabilidad).",
+        "tags": [
+          "pagos"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "pago_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/pagos/{pago_id}/estado": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Consulta la confirmación del pago. Con Stripe activo consulta la pasarela (polling) y actualiza el estado.",
+        "tags": [
+          "pagos"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "pago_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/pagos/{pago_id}/simular": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimularPago"
+              }
+            }
+          }
+        },
+        "summary": "Sandbox simulado: emula la respuesta de la pasarela (equivale a recibir su webhook).",
+        "tags": [
+          "pagos"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "pago_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/pagos/{pago_id}/confirmar-manual": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmarManual"
+              }
+            }
+          }
+        },
+        "summary": "Confirma o rechaza una transferencia / QR / efectivo tras verificar el comprobante.",
+        "tags": [
+          "pagos"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "pago_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/pagos/webhook/stripe": {
+      "post": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Webhook de Stripe (modo prueba). Verifica la firma; idempotente por id de evento.",
+        "tags": [
+          "pagos"
+        ],
+        "security": []
+      }
+    },
+    "/api/pagos/expirar": {
+      "post": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Ejecuta el job de expiración de pagos no confirmados (también lo corre el worker).",
+        "tags": [
+          "pagos"
+        ]
+      }
+    },
+    "/api/tratamientos": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Tratamiento"
+              }
+            }
+          }
+        },
+        "summary": "Registra un tratamiento con sus indicaciones (transacción única en BD) y notifica al paciente.",
+        "tags": [
+          "tratamientos"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "estado",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "enum": [
+                "ACTIVO",
+                "FINALIZADO",
+                "SUSPENDIDO",
+                null
+              ],
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "paciente_id",
+            "schema": {
+              "type": "integer",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Tratamientos propios (paciente, con contingencia) o todos (personal).",
+        "tags": [
+          "tratamientos"
+        ]
+      }
+    },
+    "/api/tratamientos/{tratamiento_id}": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "tags": [
+          "tratamientos"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "tratamiento_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/tratamientos/{tratamiento_id}/seguimientos": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Seguimiento"
+              }
+            }
+          }
+        },
+        "summary": "Registra un control de seguimiento; evolución ALTA finaliza el tratamiento.",
+        "tags": [
+          "tratamientos"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "tratamiento_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/notificaciones": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "estado",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "enum": [
+                "PENDIENTE",
+                "ENVIANDO",
+                "ENVIADA",
+                "FALLIDA",
+                null
+              ],
+              "nullable": true
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "tags": [
+          "notificaciones"
+        ]
+      }
+    },
+    "/api/notificaciones/procesar": {
+      "post": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Envía ahora un lote de la cola (el worker lo hace periódicamente).",
+        "tags": [
+          "notificaciones"
+        ]
+      }
+    },
+    "/api/admin/dashboard": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/replicacion": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Estado de la sincronización hacia Supabase y MongoDB (pendientes, errores, lag, ejecuciones).",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/auditoria": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "tabla",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "maxLength": 80,
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "registro_id",
+            "schema": {
+              "type": "integer",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/logs": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "nivel",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "enum": [
+                "DEBUG",
+                "INFO",
+                "WARNING",
+                "ERROR",
+                "CRITICAL",
+                null
+              ],
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "origen",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "maxLength": 30,
+              "nullable": true
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/accesos": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "salud",
+      "description": "Disponibilidad de la instancia y de las bases de datos"
+    },
+    {
+      "name": "auth",
+      "description": "Autenticación y perfil (JWT)"
+    },
+    {
+      "name": "usuarios",
+      "description": "Gestión de usuarios y roles"
+    },
+    {
+      "name": "publico",
+      "description": "Información pública (con contingencia)"
+    },
+    {
+      "name": "pacientes",
+      "description": "Pacientes (personal clínico)"
+    },
+    {
+      "name": "citas",
+      "description": "Servicio de citas"
+    },
+    {
+      "name": "examenes",
+      "description": "Servicio de exámenes (solicitudes y muestras)"
+    },
+    {
+      "name": "resultados",
+      "description": "Servicio de resultados"
+    },
+    {
+      "name": "pagos",
+      "description": "Servicio de pagos (sandbox)"
+    },
+    {
+      "name": "tratamientos",
+      "description": "Servicio de tratamientos"
+    },
+    {
+      "name": "notificaciones",
+      "description": "Servicio de notificaciones"
+    },
+    {
+      "name": "admin",
+      "description": "Monitoreo y auditoría (ADMIN)"
+    }
+  ],
+  "openapi": "3.0.3"
+}

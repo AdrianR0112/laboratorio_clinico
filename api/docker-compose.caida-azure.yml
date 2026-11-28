@@ -1,0 +1,12 @@
+# Simulación de caída de Azure SQL (Fase III).
+# El nombre del servidor de Azure se resuelve a una IP no enrutable (TEST-NET-1, RFC 5737):
+# la API no puede conectarse, abre el circuit breaker y sirve las lecturas desde Supabase.
+#
+#   Caída:        docker compose -f docker-compose.yml -f docker-compose.caida-azure.yml up -d api
+#   Recuperación: docker compose up -d api
+services:
+  api:
+    extra_hosts:
+      - "sql-ad-2026.database.windows.net:192.0.2.1"
+    environment:
+      DB_LOGIN_TIMEOUT: "5"

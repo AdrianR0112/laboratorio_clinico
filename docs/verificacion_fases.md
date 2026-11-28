@@ -1,0 +1,22 @@
+# Verificación contra el PDF (Fases I – VIII, entorno local)
+
+Fecha: 28/11/2026. Arquitectura distribuida (4 APIs, Nginx, Azure LB, VMs) y Fase IX quedan para la siguiente etapa.
+
+| Fase | Requisito | Estado | Evidencia / ubicación |
+|---|---|---|---|
+| I | Actores, casos de uso + diagrama, procesos, RF/RNF, riesgos | ✅ | `docs/fase1_analisis_requerimientos.md` |
+| II | ER, normalización, diccionario | ✅ | `database/docs/modelo_er.md`, `database/docs/diccionario_datos.md` |
+| II | Scripts de creación, restricciones, datos de prueba, SP, consultas | ✅ | `database/azure-sql/00…09` |
+| II | Ejecución en Azure SQL | ✅ | `database/evidencias/despliegue_azure_*.txt` (integridad 22-a…g = 0 filas) |
+| III | Sincronización Azure SQL → Supabase | ✅ | Proyecto Supabase `laboratorio-clinico`; worker (outbox) → `contingencia.fn_aplicar_evento`; conteos y versiones idénticos a Azure |
+| III | Replicación → MongoDB Atlas | ✅ | Cluster0 (M0, AWS sa-east-1), BD `laboratorio_clinico` creada con `database/mongodb/colecciones.js`; 457 eventos, 623 registros de auditoría, 25 documentos de resultado y 38 de pago, idénticos a Azure — `docs/evidencias/replicacion_mongo_*.txt` |
+| III | Simular caída de Azure y consultar desde Supabase | ✅ | `docs/evidencias/contingencia_*.txt` (lecturas `origen=supabase`, escritura 503, recuperación) |
+| III | Incremental, consistencia, errores, trazabilidad | ✅ | `replicacion.sync_outbox` / `sync_checkpoint` / `sync_ejecuciones`, `contingencia.sync_log`, panel Admin → Replicación |
+| IV | Portal Flutter (pacientes) | ✅ | `flutter_app/` (también médico y laboratorista) |
+| IV | Sistema transaccional Angular (lab/médico/admin) | ✅ | `angular_app/` |
+| V | APIs Flask en Docker, conexión Azure, contingencia Supabase | ✅ (1 instancia) | `api/` — 4 instancias + Nginx + Azure LB pendientes |
+| VI | Concurrencia con y sin protección | ✅ | `docs/evidencias/concurrencia_comparativa_*.txt` (sin control: 10 citas en 1 cupo; con control: 1 éxito + 9×50010) |
+| VII | REST (citas, pagos, resultados, tratamientos, notificaciones) | ✅ | `docs/servicios/openapi.json`, Swagger `/docs`, `docs/evidencias/smoke_test_*.txt` (34 verificaciones) |
+| VII | SOAP + WSDL + cliente independiente | ✅ | `docs/servicios/laboratorio.wsdl`, `docs/evidencias/cliente_soap_*.txt` |
+| VIII | Correo (Resend) | ✅ | Cola + worker; envío real verificado (notificación #101 ENVIADA con id de mensaje de Resend). Las direcciones de prueba `.test` no se envían |
+| VIII | Pagos sandbox: solicitud, confirmación, actualización, notificación, rechazo | ✅ | Sandbox simulado con tarjetas de prueba, transferencia/QR manual, expiración; Stripe test listo al configurar claves |

@@ -1,0 +1,20 @@
+Franjas de prueba (capacidad 1) el 2026-12-07: A=441 (sin control), B=442 (con control). 10 sesiones simultáneas.
+
+A) SIN control de concurrencia (sp_reservar_cita_sin_control)
+  Reservas exitosas      : 10 de 10
+  Rechazos               : ninguno
+  Capacidad / ocupados   : 1 / 1
+  Citas realmente creadas: 10
+  Tiempo (ms) min/med/max: 2326 / 2337 / 2342
+  Diagnóstico            : INCONSISTENTE (sobreventa / lost update)
+
+B) CON control de concurrencia (sp_reservar_cita: UPDLOCK/HOLDLOCK + CHECK)
+  Reservas exitosas      : 1 de 10
+  Rechazos               : {'ERROR 50010': 9}
+  Capacidad / ocupados   : 1 / 1
+  Citas realmente creadas: 1
+  Tiempo (ms) min/med/max: 2242 / 12275 / 20373
+  Diagnóstico            : CONSISTENTE
+
+Conclusión: sin protección se produce sobreventa; con protección solo 1 reserva y el resto 50010.
+Datos de prueba eliminados.

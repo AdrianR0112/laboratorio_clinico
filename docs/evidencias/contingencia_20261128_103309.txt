@@ -1,0 +1,41 @@
+﻿Prueba de contingencia - 2026-11-28 10:33:09  API=http://localhost:8000
+Token del paciente obtenido antes de la caída (el JWT sigue siendo válido durante la contingencia).
+
+=== 1. OPERACIÓN NORMAL (Azure SQL disponible)  (10:33:15)
+  GET /health/ready                      200   1805 ms  origen=azure
+    azure_sql=UP supabase=UP modo=AZURE
+  GET /api/resultados (paciente)         200   1442 ms  origen=azure
+  GET /api/citas (paciente)              200    812 ms  origen=azure
+  GET /api/tratamientos (paciente)       200    986 ms  origen=azure
+  GET /api/publico/examenes              200   2570 ms  origen=azure
+  POST SOAP ConsultarResultados          200    926 ms  origen=azure
+    SOAP origenDatos=AZURE_SQL
+  POST /api/citas (escritura)            422    471 ms  
+
+>>> Simulando caída de Azure SQL (docker-compose.caida-azure.yml)
+
+=== 2. CAÍDA DE AZURE SQL (contingencia en Supabase, solo lectura)  (10:33:30)
+  GET /health/ready                      200   6855 ms  origen=azure
+    azure_sql=DOWN supabase=UP modo=CONTINGENCIA
+  GET /api/resultados (paciente)         200    995 ms  origen=supabase
+  GET /api/citas (paciente)              200   1035 ms  origen=supabase
+  GET /api/tratamientos (paciente)       200    995 ms  origen=supabase
+  GET /api/publico/examenes              200    891 ms  origen=supabase
+  POST SOAP ConsultarResultados          200   1202 ms  origen=supabase
+    SOAP origenDatos=SUPABASE_CONTINGENCIA
+  POST /api/citas (escritura)            503      8 ms  
+
+>>> Restaurando conectividad con Azure SQL
+
+=== 3. RECUPERACIÓN (Azure SQL nuevamente disponible)  (10:33:48)
+  GET /health/ready                      200   3867 ms  origen=azure
+    azure_sql=UP supabase=UP modo=AZURE
+  GET /api/resultados (paciente)         200   3026 ms  origen=azure
+  GET /api/citas (paciente)              200   1097 ms  origen=azure
+  GET /api/tratamientos (paciente)       200    958 ms  origen=azure
+  GET /api/publico/examenes              200   1037 ms  origen=azure
+  POST SOAP ConsultarResultados          200   1004 ms  origen=azure
+    SOAP origenDatos=AZURE_SQL
+  POST /api/citas (escritura)            422    464 ms  
+
+Evidencia guardada en C:\Users\adri0\Desktop\Proyectos Uta\Proyecto Final Distribuidas\docs\evidencias\contingencia_20261128_103309.txt

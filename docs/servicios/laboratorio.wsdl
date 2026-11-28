@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Servicio SOAP de interoperabilidad del Laboratorio Clínico (document/literal, SOAP 1.1).
+     Autenticación: cabecera HTTP X-API-Key. -->
+<wsdl:definitions name="LaboratorioService"
+    targetNamespace="http://laboratorio.clinico/soap"
+    xmlns:tns="http://laboratorio.clinico/soap"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+
+  <wsdl:types>
+    <xsd:schema targetNamespace="http://laboratorio.clinico/soap" elementFormDefault="qualified">
+
+      <xsd:complexType name="ValorResultado">
+        <xsd:sequence>
+          <xsd:element name="parametro" type="xsd:string"/>
+          <xsd:element name="valor" type="xsd:string"/>
+          <xsd:element name="unidad" type="xsd:string" minOccurs="0"/>
+          <xsd:element name="referencia" type="xsd:string" minOccurs="0"/>
+          <xsd:element name="fueraRango" type="xsd:boolean"/>
+        </xsd:sequence>
+      </xsd:complexType>
+
+      <xsd:complexType name="Resultado">
+        <xsd:sequence>
+          <xsd:element name="resultadoId" type="xsd:int"/>
+          <xsd:element name="solicitud" type="xsd:string"/>
+          <xsd:element name="examen" type="xsd:string"/>
+          <xsd:element name="estado" type="xsd:string"/>
+          <xsd:element name="fechaValidacion" type="xsd:string" minOccurs="0"/>
+          <xsd:element name="conclusion" type="xsd:string" minOccurs="0"/>
+          <xsd:element name="valores">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="valor" type="tns:ValorResultado" minOccurs="0" maxOccurs="unbounded"/>
+              </xsd:sequence>
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:sequence>
+      </xsd:complexType>
+
+      <xsd:complexType name="Franja">
+        <xsd:sequence>
+          <xsd:element name="franjaId" type="xsd:int"/>
+          <xsd:element name="horaInicio" type="xsd:string"/>
+          <xsd:element name="horaFin" type="xsd:string"/>
+          <xsd:element name="cuposLibres" type="xsd:int"/>
+        </xsd:sequence>
+      </xsd:complexType>
+
+      <xsd:element name="ConsultarResultados">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="cedula" type="xsd:string"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="ConsultarResultadosResponse">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="cedula" type="xsd:string"/>
+          <xsd:element name="origenDatos" type="xsd:string"/>
+          <xsd:element name="resultado" type="tns:Resultado" minOccurs="0" maxOccurs="unbounded"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+
+      <xsd:element name="ConsultarEstadoSolicitud">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="codigo" type="xsd:string"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="ConsultarEstadoSolicitudResponse">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="codigo" type="xsd:string"/>
+          <xsd:element name="estado" type="xsd:string"/>
+          <xsd:element name="paciente" type="xsd:string"/>
+          <xsd:element name="total" type="xsd:decimal"/>
+          <xsd:element name="totalExamenes" type="xsd:int"/>
+          <xsd:element name="examenesCompletados" type="xsd:int"/>
+          <xsd:element name="estadoPago" type="xsd:string" minOccurs="0"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+
+      <xsd:element name="ConsultarDisponibilidad">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="fecha" type="xsd:date"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="ConsultarDisponibilidadResponse">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="fecha" type="xsd:date"/>
+          <xsd:element name="franja" type="tns:Franja" minOccurs="0" maxOccurs="unbounded"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </wsdl:types>
+
+  <wsdl:message name="ConsultarResultadosIn"><wsdl:part name="parameters" element="tns:ConsultarResultados"/></wsdl:message>
+  <wsdl:message name="ConsultarResultadosOut"><wsdl:part name="parameters" element="tns:ConsultarResultadosResponse"/></wsdl:message>
+  <wsdl:message name="ConsultarEstadoSolicitudIn"><wsdl:part name="parameters" element="tns:ConsultarEstadoSolicitud"/></wsdl:message>
+  <wsdl:message name="ConsultarEstadoSolicitudOut"><wsdl:part name="parameters" element="tns:ConsultarEstadoSolicitudResponse"/></wsdl:message>
+  <wsdl:message name="ConsultarDisponibilidadIn"><wsdl:part name="parameters" element="tns:ConsultarDisponibilidad"/></wsdl:message>
+  <wsdl:message name="ConsultarDisponibilidadOut"><wsdl:part name="parameters" element="tns:ConsultarDisponibilidadResponse"/></wsdl:message>
+
+  <wsdl:portType name="LaboratorioPortType">
+    <wsdl:operation name="ConsultarResultados">
+      <wsdl:documentation>Resultados publicados de un paciente por cédula.</wsdl:documentation>
+      <wsdl:input message="tns:ConsultarResultadosIn"/>
+      <wsdl:output message="tns:ConsultarResultadosOut"/>
+    </wsdl:operation>
+    <wsdl:operation name="ConsultarEstadoSolicitud">
+      <wsdl:documentation>Estado de una solicitud de exámenes y de su pago.</wsdl:documentation>
+      <wsdl:input message="tns:ConsultarEstadoSolicitudIn"/>
+      <wsdl:output message="tns:ConsultarEstadoSolicitudOut"/>
+    </wsdl:operation>
+    <wsdl:operation name="ConsultarDisponibilidad">
+      <wsdl:documentation>Franjas horarias con cupo para una fecha.</wsdl:documentation>
+      <wsdl:input message="tns:ConsultarDisponibilidadIn"/>
+      <wsdl:output message="tns:ConsultarDisponibilidadOut"/>
+    </wsdl:operation>
+  </wsdl:portType>
+
+  <wsdl:binding name="LaboratorioBinding" type="tns:LaboratorioPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="ConsultarResultados">
+      <soap:operation soapAction="http://laboratorio.clinico/soap/ConsultarResultados"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="ConsultarEstadoSolicitud">
+      <soap:operation soapAction="http://laboratorio.clinico/soap/ConsultarEstadoSolicitud"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="ConsultarDisponibilidad">
+      <soap:operation soapAction="http://laboratorio.clinico/soap/ConsultarDisponibilidad"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+
+  <wsdl:service name="LaboratorioService">
+    <wsdl:port name="LaboratorioPort" binding="tns:LaboratorioBinding">
+      <soap:address location="http://localhost:8000/soap/laboratorio"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>
