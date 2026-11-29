@@ -1,0 +1,318 @@
+<section class="auditoria" aria-labelledby="auditoria-titulo">
+    <header class="encabezado">
+        <div>
+            <p class="ceja">ADMINISTRACIÓN</p>
+            <h1 id="auditoria-titulo">Auditoría y registros</h1>
+            <p class="intro">
+                Trazabilidad de cambios en base de datos, eventos de las instancias e historial de accesos.
+            </p>
+        </div>
+    </header>
+
+    @if (error() || sinConexion()) {
+    <div class="aviso" role="status">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <div>
+            <strong>
+                {{ sinConexion() ? 'Sin conexión a Internet' : 'Actualización pendiente' }}
+            </strong>
+            <p>
+                {{
+                sinConexion()
+                ? 'Se volverá a consultar cuando se restablezca la conexión.'
+                : error()
+                }}
+            </p>
+        </div>
+    </div>
+    }
+
+    @if (sinPermiso()) {
+    <div class="estado-vacio-inicial">
+        <mat-icon aria-hidden="true">lock</mat-icon>
+        <h2>Acceso restringido</h2>
+        <p>Contacta al administrador para revisar los permisos de tu cuenta.</p>
+    </div>
+    } @else if (cargandoInicial()) {
+    <div class="kpi-grid" aria-hidden="true">
+        @for (item of esqueletos; track item) {
+        <div class="skeleton-card">
+            <span></span>
+            <strong></strong>
+            <span></span>
+        </div>
+        }
+    </div>
+    } @else {
+    <div class="kpi-grid">
+        @for (k of tarjetas(); track k.titulo) {
+        <article class="kpi" [attr.data-tone]="k.tono">
+            <div class="kpi-top">
+                <span class="kpi-icon">
+                    <mat-icon aria-hidden="true">{{ k.icono }}</mat-icon>
+                </span>
+                <span class="kpi-tag">AUDITORÍA</span>
+            </div>
+            <p class="kpi-title">{{ k.titulo }}</p>
+            <strong class="kpi-value">{{ k.valor | number: '1.0-0' }}</strong>
+            <p class="kpi-detail">{{ k.detalle }}</p>
+        </article>
+        }
+    </div>
+
+    <section class="panel" aria-label="Registros de auditoría">
+        <div class="barra-superior">
+            <div class="grupo-tabs" role="tablist" aria-label="Vistas de auditoría">
+                @for (t of tabs; track t.id) {
+                <button type="button" role="tab" class="tab-btn" [class.activo]="tab() === t.id"
+                    [attr.aria-selected]="tab() === t.id" (click)="cambiarTab(t.id)">
+                    <mat-icon aria-hidden="true">{{ t.icono }}</mat-icon>
+                    {{ t.etiqueta }}
+                </button>
+                }
+            </div>
+        </div>
+
+        @if (tab() === 0) {
+        <form class="filtros" (submit)="$event.preventDefault(); aplicarFiltros()">
+            <label class="campo campo-amplio">
+                <span>Tabla</span>
+                <span class="caja">
+                    <mat-icon aria-hidden="true">table_chart</mat-icon>
+                    <input [(ngModel)]="tabla" name="tabla" placeholder="Ej. pagos.pagos o seguridad.usuarios"
+                        (keyup.enter)="aplicarFiltros()" />
+                </span>
+            </label>
+
+            <label class="campo">
+                <span>Registro ID</span>
+                <span class="caja">
+                    <mat-icon aria-hidden="true">tag</mat-icon>
+                    <input type="number" [(ngModel)]="registro" name="registro" placeholder="Ej. 35"
+                        (keyup.enter)="aplicarFiltros()" />
+                </span>
+            </label>
+
+            <div class="filtros-acciones">
+                <button type="submit" class="btn-principal">Filtrar</button>
+                @if (hayFiltrosActivos()) {
+                <button type="button" class="btn-contorno" (click)="limpiarFiltros()">
+                    Limpiar
+                </button>
+                }
+            </div>
+        </form>
+
+        <div class="tabla-contenedor">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Fecha</th>
+                        <th>Tabla</th>
+                        <th>Registro</th>
+                        <th>Acción</th>
+                        <th>Usuario app</th>
+                        <th>Instancia</th>
+                        <th>Antes → después</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (a of cambios(); track a.id) {
+                    <tr>
+                        <td class="id-celda">{{ a.id }}</td>
+                        <td class="fecha">{{ fh(a.created_at) }}</td>
+                        <td>
+                            <span class="tabla-nombre">{{ a.tabla }}</span>
+                        </td>
+                        <td class="num">{{ a.registro_id }}</td>
+                        <td>
+                            <span [class]="badgeAccion(a.accion)">
+                                {{ a.accion }} · {{ etiquetaAccion(a.accion) }}
+                            </span>
+                        </td>
+                        <td class="muted">{{ a.usuario_app ?? '—' }}</td>
+                        <td>
+                            @if (a.instancia_api) {
+                            <span class="tag-instancia">{{ a.instancia_api }}</span>
+                            } @else {
+                            <span class="muted">—</span>
+                            }
+                        </td>
+                        <td class="cambios-celda">
+                            @for (c of resumenCambios(a); track c.campo) {
+                            <div class="cambio-linea">
+                                <strong>{{ c.campo }}:</strong>
+                                <span class="valor-antes">{{ c.antes }}</span>
+                                <span class="flecha" aria-hidden="true">→</span>
+                                <span class="valor-despues">{{ c.despues }}</span>
+                            </div>
+                            } @empty {
+                            <span class="muted">—</span>
+                            }
+                        </td>
+                    </tr>
+                    } @empty {
+                    <tr>
+                        <td colspan="8">
+                            <div class="vacio">
+                                <mat-icon aria-hidden="true">manage_search</mat-icon>
+                                <strong>No hay cambios registrados</strong>
+                                <p>Prueba limpiando o ajustando los filtros de tabla o registro.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        } @else if (tab() === 1) {
+        <form class="filtros" (submit)="$event.preventDefault(); aplicarFiltros()">
+            <label class="campo">
+                <span>Nivel</span>
+                <span class="caja">
+                    <mat-icon aria-hidden="true">tune</mat-icon>
+                    <select [(ngModel)]="nivel" name="nivel" (ngModelChange)="aplicarFiltros()">
+                        <option value="">Todos</option>
+                        @for (n of niveles; track n) {
+                        <option [value]="n">{{ n }}</option>
+                        }
+                    </select>
+                </span>
+            </label>
+
+            <label class="campo campo-amplio">
+                <span>Origen</span>
+                <span class="caja">
+                    <mat-icon aria-hidden="true">dns</mat-icon>
+                    <input [(ngModel)]="origen" name="origen" placeholder="Ej. api1, sync_worker, soap"
+                        (keyup.enter)="aplicarFiltros()" />
+                </span>
+            </label>
+
+            <div class="filtros-acciones">
+                <button type="submit" class="btn-principal">Filtrar</button>
+                @if (hayFiltrosActivos()) {
+                <button type="button" class="btn-contorno" (click)="limpiarFiltros()">
+                    Limpiar
+                </button>
+                }
+            </div>
+        </form>
+
+        <div class="tabla-contenedor">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Nivel</th>
+                        <th>Origen</th>
+                        <th>Endpoint</th>
+                        <th>Estado HTTP</th>
+                        <th>Mensaje</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (l of logs(); track l.id) {
+                    <tr>
+                        <td class="fecha">{{ fh(l.created_at) }}</td>
+                        <td>
+                            <span [class]="badgeNivel(l.nivel)">{{ l.nivel }}</span>
+                        </td>
+                        <td>
+                            <span class="tag-instancia">{{ l.origen }}</span>
+                        </td>
+                        <td class="endpoint-celda">
+                            @if (l.endpoint || l.metodo_http) {
+                            <span class="metodo">{{ l.metodo_http ?? '' }}</span>
+                            <span>{{ l.endpoint ?? '—' }}</span>
+                            } @else {
+                            <span class="muted">—</span>
+                            }
+                        </td>
+                        <td class="num">
+                            @if (l.status_code !== null && l.status_code !== undefined) {
+                            <span [class]="badgeHttp(l.status_code)">
+                                {{ l.status_code }}
+                            </span>
+                            } @else {
+                            <span class="muted">—</span>
+                            }
+                        </td>
+                        <td class="mensaje-celda">{{ l.mensaje }}</td>
+                    </tr>
+                    } @empty {
+                    <tr>
+                        <td colspan="6">
+                            <div class="vacio">
+                                <mat-icon aria-hidden="true">terminal</mat-icon>
+                                <strong>Sin eventos registrados</strong>
+                                <p>No existen eventos que coincidan con los filtros actuales.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        } @else {
+        <div class="filtros">
+            <label class="campo campo-amplio">
+                <span>Buscar en accesos</span>
+                <span class="caja">
+                    <mat-icon aria-hidden="true">search</mat-icon>
+                    <input type="search" [ngModel]="buscarAcceso()" (ngModelChange)="buscarAcceso.set($event)"
+                        name="buscarAcceso" placeholder="Filtrar por correo, IP o motivo" />
+                </span>
+            </label>
+        </div>
+
+        <div class="tabla-contenedor">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Correo</th>
+                        <th>Resultado</th>
+                        <th>Motivo</th>
+                        <th>IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (a of accesosVisibles(); track a.id) {
+                    <tr>
+                        <td class="fecha">{{ fh(a.created_at) }}</td>
+                        <td>
+                            <strong class="correo">{{ a.email }}</strong>
+                        </td>
+                        <td>
+                            <span [class]="a.exito ? 'badge badge-verde' : 'badge badge-rojo'">
+                                {{ a.exito ? 'OK' : 'FALLIDO' }}
+                            </span>
+                        </td>
+                        <td class="motivo-celda">{{ a.motivo || '—' }}</td>
+                        <td class="num muted">{{ a.ip || '—' }}</td>
+                    </tr>
+                    } @empty {
+                    <tr>
+                        <td colspan="5">
+                            <div class="vacio">
+                                <mat-icon aria-hidden="true">verified_user</mat-icon>
+                                <strong>No hay accesos para mostrar</strong>
+                                <p>No se encontraron registros con ese criterio.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+
+        <footer class="pie">
+            <p>{{ cantidadVisible() | number: '1.0-0' }} mostrados · {{ total() | number: '1.0-0' }} en total</p>
+            <p>Últimos 100 registros por vista</p>
+        </footer>
+    </section>
+    }
+</section>

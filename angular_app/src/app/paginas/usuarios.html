@@ -1,0 +1,156 @@
+<section class="usuarios" aria-labelledby="usuarios-titulo">
+  <header class="encabezado">
+    <div>
+      <p class="ceja">ADMINISTRACIÓN</p>
+      <h1 id="usuarios-titulo">Usuarios y roles</h1>
+      <p class="intro">Consulta el personal y los pacientes, activa cuentas y asigna quién puede entrar a cada parte del laboratorio.</p>
+    </div>
+    <button type="button" class="btn-principal" (click)="nuevo()">
+      <mat-icon aria-hidden="true">person_add</mat-icon>
+      Nuevo personal
+    </button>
+  </header>
+
+  <div class="indicadores">
+    <article class="indicador" data-tono="azul">
+      <span class="indicador-icono"><mat-icon aria-hidden="true">groups</mat-icon></span>
+      <div>
+        <p>Usuarios</p>
+        <strong>{{ resumen().total }}</strong>
+      </div>
+    </article>
+    <article class="indicador" data-tono="turquesa">
+      <span class="indicador-icono"><mat-icon aria-hidden="true">medical_services</mat-icon></span>
+      <div>
+        <p>Médicos</p>
+        <strong>{{ resumen().medicos }}</strong>
+      </div>
+    </article>
+    <article class="indicador" data-tono="violeta">
+      <span class="indicador-icono"><mat-icon aria-hidden="true">biotech</mat-icon></span>
+      <div>
+        <p>Laboratoristas</p>
+        <strong>{{ resumen().laboratoristas }}</strong>
+      </div>
+    </article>
+    <article class="indicador" data-tono="verde">
+      <span class="indicador-icono"><mat-icon aria-hidden="true">verified_user</mat-icon></span>
+      <div>
+        <p>Activos en la lista</p>
+        <strong>{{ resumen().activos }}</strong>
+      </div>
+    </article>
+  </div>
+
+  <section class="panel">
+    <form class="filtros" (submit)="$event.preventDefault(); cargar()">
+      <label class="campo campo-buscar">
+        <span>Buscar</span>
+        <span class="caja">
+          <mat-icon aria-hidden="true">search</mat-icon>
+          <input [(ngModel)]="buscar" name="buscar" placeholder="Nombre o correo" (keyup.enter)="cargar()">
+        </span>
+      </label>
+      <label class="campo">
+        <span>Rol</span>
+        <span class="caja">
+          <mat-icon aria-hidden="true">badge</mat-icon>
+          <select [(ngModel)]="rol" name="rol" (ngModelChange)="cargar()">
+            <option value="">Todos</option>
+            @for (r of roles; track r) {
+              <option [value]="r">{{ etiqueta(r) }}</option>
+            }
+          </select>
+        </span>
+      </label>
+      <button type="submit" class="btn-contorno">Buscar</button>
+    </form>
+
+    @if (cargando()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    <div class="tabla-contenedor">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Correo</th>
+            <th>Roles</th>
+            <th>Último acceso</th>
+            <th>Activo</th>
+            <th>Agregar rol</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of items(); track u.usuario_id) {
+            <tr>
+              <td>
+                <div class="persona">
+                  <span class="avatar" [attr.data-rol]="rolPrincipal(u)">{{ iniciales(u.nombre_completo) }}</span>
+                  <span>
+                    <strong>{{ u.nombre_completo }}</strong>
+                    <small>{{ etiqueta(rolPrincipal(u)) }}</small>
+                  </span>
+                </div>
+              </td>
+              <td class="correo">{{ u.email }}</td>
+              <td>
+                <div class="etiquetas">
+                  @for (r of listaRoles(u); track r) {
+                    <button type="button" class="etiqueta" [attr.data-rol]="r" (click)="quitarRol(u, r)" [attr.aria-label]="'Quitar rol ' + etiqueta(r)">
+                      {{ etiqueta(r) }}
+                      <mat-icon aria-hidden="true">close</mat-icon>
+                    </button>
+                  }
+                </div>
+              </td>
+              <td class="acceso">{{ fh(u.ultimo_acceso) }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="interruptor"
+                  [class.encendido]="u.activo"
+                  [disabled]="guardandoId() === u.usuario_id"
+                  [attr.aria-pressed]="!!u.activo"
+                  [attr.aria-label]="u.activo ? 'Desactivar cuenta' : 'Activar cuenta'"
+                  (click)="activo(u, !u.activo)">
+                  <span></span>
+                </button>
+                <small class="estado-cuenta">{{ u.activo ? 'Activo' : 'Inactivo' }}</small>
+              </td>
+              <td>
+                <label class="agregar">
+                  <span class="sr">Agregar rol a {{ u.nombre_completo }}</span>
+                  <select (change)="agregarRol(u, $any($event.target))" [disabled]="disponibles(u).length === 0">
+                    <option value="">{{ disponibles(u).length ? 'Elegir rol' : 'Completo' }}</option>
+                    @for (r of disponibles(u); track r) {
+                      <option [value]="r">{{ etiqueta(r) }}</option>
+                    }
+                  </select>
+                </label>
+              </td>
+            </tr>
+          } @empty {
+            @if (!cargando()) {
+              <tr>
+                <td colspan="6">
+                  <div class="vacio">
+                    <mat-icon aria-hidden="true">person_search</mat-icon>
+                    <strong>No hay usuarios con ese criterio</strong>
+                    <p>Prueba otro nombre, correo o rol.</p>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="pie">
+      <p>{{ total() }} usuarios</p>
+      <p>Pulsa una etiqueta para retirar ese rol.</p>
+    </footer>
+  </section>
+</section>

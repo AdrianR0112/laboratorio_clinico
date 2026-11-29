@@ -3,16 +3,12 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTabsModule } from '@angular/material/tabs';
-import { firstValueFrom } from 'rxjs';
-import { ApiService, Json, Pagina } from '../core/api.service';
+import { ApiService, Json } from '../core/api.service';
 import { EstadoComponent } from '../shared/componentes';
 import { dinero, fechaHora, hoyIso } from '../shared/formato';
 
@@ -59,132 +55,6 @@ export class Tablero {
   ];
   constructor() { this.cargar(); }
   async cargar() { try { this.d.set(await this.api.get('/api/admin/dashboard')); } catch (e) { this.api.fallo(e); } }
-}
-
-// ------------------------------------------------------------------ usuarios
-@Component({
-  imports: [MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, FormsModule],
-  template: `
-    <h2 mat-dialog-title>Nuevo personal</h2>
-    <mat-dialog-content class="cont">
-      <mat-form-field class="full"><mat-label>Rol</mat-label>
-        <mat-select [(ngModel)]="f.rol"><mat-option value="MEDICO">Médico</mat-option><mat-option value="LABORATORISTA">Laboratorista</mat-option><mat-option value="ADMIN">Administrador</mat-option></mat-select></mat-form-field>
-      <div class="fila">
-        <mat-form-field><mat-label>Nombres</mat-label><input matInput [(ngModel)]="f.nombres"></mat-form-field>
-        <mat-form-field><mat-label>Apellidos</mat-label><input matInput [(ngModel)]="f.apellidos"></mat-form-field>
-      </div>
-      <div class="fila">
-        <mat-form-field><mat-label>Cédula</mat-label><input matInput [(ngModel)]="f.cedula" maxlength="10"></mat-form-field>
-        <mat-form-field><mat-label>Teléfono</mat-label><input matInput [(ngModel)]="f.telefono"></mat-form-field>
-      </div>
-      <div class="fila">
-        <mat-form-field><mat-label>Correo</mat-label><input matInput type="email" [(ngModel)]="f.email"></mat-form-field>
-        <mat-form-field><mat-label>Contraseña inicial</mat-label><input matInput type="password" [(ngModel)]="f.password"></mat-form-field>
-      </div>
-      @if (f.rol === 'MEDICO') {
-        <mat-form-field class="full"><mat-label>Especialidad</mat-label>
-          <mat-select [(ngModel)]="f.especialidad_id">@for (e of d.especialidades; track e.id) { <mat-option [value]="e.id">{{ e.nombre }}</mat-option> }</mat-select></mat-form-field>
-      }
-      @if (f.rol !== 'ADMIN') {
-        <div class="fila">
-          <mat-form-field><mat-label>Registro profesional</mat-label><input matInput [(ngModel)]="f.registro_profesional"></mat-form-field>
-          @if (f.rol === 'LABORATORISTA') { <mat-form-field><mat-label>Área</mat-label><input matInput [(ngModel)]="f.area"></mat-form-field> }
-        </div>
-      }
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Cancelar</button>
-      <button mat-flat-button [disabled]="enviando()" (click)="crear()">Crear</button>
-    </mat-dialog-actions>`,
-  styles: `.cont { width: 560px; max-width: 100%; } .full { width: 100%; } .fila { display: flex; gap: 12px; } .fila > * { flex: 1; }`,
-})
-export class DialogoPersonal {
-  protected d = inject<{ especialidades: Json[] }>(MAT_DIALOG_DATA);
-  private api = inject(ApiService);
-  private ref = inject(MatDialogRef<DialogoPersonal>);
-  protected enviando = signal(false);
-  protected f: Json = { rol: 'MEDICO', nombres: '', apellidos: '', cedula: '', telefono: '', email: '', password: '',
-                        especialidad_id: null, registro_profesional: '', area: '' };
-
-  async crear() {
-    this.enviando.set(true);
-    const cuerpo: Json = {};
-    for (const [k, v] of Object.entries(this.f)) if (v !== '' && v !== null) cuerpo[k] = v;
-    const ok = await this.api.ejecutar(() => this.api.post('/api/usuarios/personal', cuerpo), 'Personal creado');
-    this.enviando.set(false);
-    if (ok) this.ref.close(true);
-  }
-}
-
-@Component({
-  imports: [MatCardModule, MatButtonModule, MatIconModule, MatProgressBarModule, FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule],
-  template: `
-    <div class="titulo"><h2>Usuarios y roles</h2><button mat-flat-button (click)="nuevo()"><mat-icon>person_add</mat-icon>Nuevo personal</button></div>
-    <div class="filtros">
-      <mat-form-field><mat-label>Buscar</mat-label><input matInput [(ngModel)]="buscar" (keyup.enter)="cargar()"></mat-form-field>
-      <mat-form-field><mat-label>Rol</mat-label>
-        <mat-select [(ngModel)]="rol" (selectionChange)="cargar()"><mat-option value="">Todos</mat-option>
-          @for (r of roles; track r) { <mat-option [value]="r">{{ r }}</mat-option> }</mat-select></mat-form-field>
-      <button mat-stroked-button (click)="cargar()">Buscar</button>
-    </div>
-    @if (cargando()) { <mat-progress-bar mode="indeterminate" /> }
-    <table class="tabla">
-      <thead><tr><th>Usuario</th><th>Correo</th><th>Roles</th><th>Último acceso</th><th>Activo</th><th>Agregar rol</th></tr></thead>
-      <tbody>
-        @for (u of items(); track u.usuario_id) {
-          <tr>
-            <td>{{ u.nombre_completo }}</td><td>{{ u.email }}</td>
-            <td>@for (r of (u.roles ?? '').split(','); track r) { @if (r) { <span class="estado azul rolchip" (click)="quitarRol(u, r)" title="Clic para quitar">{{ r }} ✕</span> } }</td>
-            <td>{{ fh(u.ultimo_acceso) }}</td>
-            <td><mat-slide-toggle [checked]="u.activo" (change)="activo(u, $event.checked)" /></td>
-            <td><mat-select placeholder="Rol" (selectionChange)="agregarRol(u, $event.value)" class="sel">
-              @for (r of roles; track r) { <mat-option [value]="r">{{ r }}</mat-option> }</mat-select></td>
-          </tr>
-        }
-      </tbody>
-    </table>
-    <p class="sub">{{ total() }} usuarios</p>`,
-  styles: `.filtros { display: flex; gap: 12px; align-items: center; } .rolchip { cursor: pointer; margin-right: 4px; } .sel { width: 140px; }`,
-})
-export class Usuarios {
-  private api = inject(ApiService);
-  private dialog = inject(MatDialog);
-  protected roles = ['PACIENTE', 'LABORATORISTA', 'MEDICO', 'ADMIN'];
-  protected buscar = ''; protected rol = '';
-  protected items = signal<Json[]>([]);
-  protected total = signal(0);
-  protected cargando = signal(false);
-  protected fh = fechaHora;
-  constructor() { this.cargar(); }
-
-  async cargar() {
-    this.cargando.set(true);
-    try {
-      const p = await this.api.get<Pagina>('/api/usuarios', { buscar: this.buscar, rol: this.rol, size: 100 });
-      this.items.set(p.items); this.total.set(p.total);
-    } catch (e) { this.api.fallo(e); }
-    this.cargando.set(false);
-  }
-
-  async nuevo() {
-    const cat = await this.api.get('/api/usuarios/catalogos');
-    const ok = await firstValueFrom(this.dialog.open(DialogoPersonal, { data: { especialidades: cat['especialidades'] } }).afterClosed());
-    if (ok) await this.cargar();
-  }
-
-  async activo(u: Json, activo: boolean) {
-    await this.api.ejecutar(() => this.api.patch(`/api/usuarios/${u['usuario_id']}/estado`, { activo }),
-      activo ? 'Cuenta activada' : 'Cuenta desactivada (sesiones revocadas)');
-    await this.cargar();
-  }
-  async agregarRol(u: Json, r: string) {
-    await this.api.ejecutar(() => this.api.put(`/api/usuarios/${u['usuario_id']}/roles`, { agregar: [r] }), `Rol ${r} asignado`);
-    await this.cargar();
-  }
-  async quitarRol(u: Json, r: string) {
-    await this.api.ejecutar(() => this.api.put(`/api/usuarios/${u['usuario_id']}/roles`, { quitar: [r] }), `Rol ${r} retirado`);
-    await this.cargar();
-  }
 }
 
 // ------------------------------------------------------------------ replicación y operación

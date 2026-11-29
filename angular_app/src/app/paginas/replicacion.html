@@ -1,0 +1,327 @@
+<section class="replicacion" aria-labelledby="replicacion-titulo">
+    <header class="encabezado">
+        <div>
+            <p class="ceja">ADMINISTRACIÓN</p>
+            <h1 id="replicacion-titulo">Replicación y operación</h1>
+            <p class="intro">
+                Disponibilidad de las bases de datos, sincronización de réplicas y tareas operativas del laboratorio.
+            </p>
+        </div>
+    </header>
+
+    @if (error() || sinConexion()) {
+    <div class="aviso" role="status">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <div>
+            <strong>
+                {{ sinConexion() ? 'Sin conexión a Internet' : 'Actualización pendiente' }}
+            </strong>
+            <p>
+                {{
+                sinConexion()
+                ? 'Se volverá a consultar cuando se restablezca la conexión.'
+                : error()
+                }}
+            </p>
+        </div>
+    </div>
+    }
+
+    @if (sinPermiso()) {
+    <div class="estado-vacio-inicial">
+        <mat-icon aria-hidden="true">lock</mat-icon>
+        <h2>Acceso restringido</h2>
+        <p>Contacta al administrador para revisar los permisos de tu cuenta.</p>
+    </div>
+    } @else if (cargandoInicial() && !salud() && !rep()) {
+    <div class="kpi-grid" aria-hidden="true">
+        @for (item of esqueletos; track item) {
+        <div class="skeleton-card">
+            <span></span>
+            <strong></strong>
+            <span></span>
+        </div>
+        }
+    </div>
+    } @else {
+    <div class="kpi-grid">
+        <article class="kpi" [attr.data-tone]="salud()?.azure_sql?.estado === 'UP' ? 'azul' : 'rojo'">
+            <div class="kpi-top">
+                <span class="kpi-icon">
+                    <mat-icon aria-hidden="true">storage</mat-icon>
+                </span>
+                <span [class]="badgeClase(salud()?.azure_sql?.estado)">
+                    {{ salud()?.azure_sql?.estado ?? '—' }}
+                </span>
+            </div>
+            <p class="kpi-title">Azure SQL · Base principal</p>
+            <strong class="kpi-value">
+                @if (salud()?.azure_sql?.latencia_ms !== undefined) {
+                {{ salud()?.azure_sql?.latencia_ms | number: '1.1-1' }} ms
+                } @else {
+                {{ salud()?.azure_sql?.estado === 'DOWN' ? 'Sin respuesta' : '—' }}
+                }
+            </strong>
+            <p class="kpi-detail">
+                {{
+                salud()?.azure_sql?.estado === 'UP'
+                ? 'Latencia de consulta transaccional'
+                : (salud()?.azure_sql?.error ?? 'Esperando recuperación')
+                }}
+            </p>
+        </article>
+
+        <article class="kpi" [attr.data-tone]="
+          salud()?.supabase?.estado === 'UP'
+            ? 'turquesa'
+            : salud()?.supabase?.estado === 'NO_CONFIGURADA'
+              ? 'ambar'
+              : 'rojo'
+        ">
+            <div class="kpi-top">
+                <span class="kpi-icon">
+                    <mat-icon aria-hidden="true">cloud_done</mat-icon>
+                </span>
+                <span [class]="badgeClase(salud()?.supabase?.estado)">
+                    {{ (salud()?.supabase?.estado ?? '—').replaceAll('_', ' ') }}
+                </span>
+            </div>
+            <p class="kpi-title">Supabase · Contingencia</p>
+            <strong class="kpi-value">
+                @if (salud()?.supabase?.resultados !== undefined) {
+                {{ salud()?.supabase?.resultados | number: '1.0-0' }}
+                } @else {
+                {{ salud()?.supabase?.estado === 'UP' ? 'Activa' : '—' }}
+                }
+            </strong>
+            <p class="kpi-detail">
+                {{
+                salud()?.supabase?.resultados !== undefined
+                ? 'Resultados disponibles en réplica'
+                : (salud()?.supabase?.error ?? 'Réplica de solo lectura')
+                }}
+            </p>
+        </article>
+
+        <article class="kpi" [attr.data-tone]="modoApi() === 'CONTINGENCIA' ? 'ambar' : 'violeta'">
+            <div class="kpi-top">
+                <span class="kpi-icon">
+                    <mat-icon aria-hidden="true">hub</mat-icon>
+                </span>
+                <span [class]="badgeClase(modoApi())">
+                    {{ modoApi() }}
+                </span>
+            </div>
+            <p class="kpi-title">Modo de la API</p>
+            <strong class="kpi-value">{{ salud()?.instancia ?? '—' }}</strong>
+            <p class="kpi-detail">
+                {{
+                salud()?.breaker?.circuito_abierto
+                ? 'Circuit breaker abierto'
+                : 'Circuit breaker cerrado · operación normal'
+                }}
+            </p>
+        </article>
+
+        <article class="kpi" [attr.data-tone]="resumenOutbox().tono">
+            <div class="kpi-top">
+                <span class="kpi-icon">
+                    <mat-icon aria-hidden="true">sync</mat-icon>
+                </span>
+                <span class="kpi-tag">OUTBOX</span>
+            </div>
+            <p class="kpi-title">Eventos sincronizados</p>
+            <strong class="kpi-value">
+                {{ resumenOutbox().sincronizados | number: '1.0-0' }}
+            </strong>
+            <p class="kpi-detail">{{ resumenOutbox().detalle }}</p>
+        </article>
+    </div>
+
+    @if (rep()) {
+    <section class="panel" aria-labelledby="destinos-titulo">
+        <div class="section-heading">
+            <div>
+                <h2 id="destinos-titulo">Estado por destino</h2>
+                <p>Progreso de replicación, eventos pendientes y latencia promedio desde el outbox.</p>
+            </div>
+            <span class="panel-icon">
+                <mat-icon aria-hidden="true">alt_route</mat-icon>
+            </span>
+        </div>
+
+        <div class="tabla-contenedor">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>Destino</th>
+                        <th>Sincronizados</th>
+                        <th>Progreso</th>
+                        <th>Pendientes</th>
+                        <th>Con error</th>
+                        <th>Fallidos</th>
+                        <th>Última sincronización</th>
+                        <th>Lag promedio</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (x of destinos(); track x.destino) {
+                    <tr>
+                        <td>
+                            <span class="destino-nombre">{{ x.destino }}</span>
+                        </td>
+                        <td class="num">
+                            <strong>{{ x.sincronizados | number: '1.0-0' }}</strong>
+                        </td>
+                        <td class="progreso-celda">
+                            <div class="progreso-wrap">
+                                <div class="track" aria-hidden="true">
+                                    <span class="fill" [style.width.%]="x.porcentaje"></span>
+                                </div>
+                                <small>{{ x.porcentaje | number: '1.0-1' }} %</small>
+                            </div>
+                        </td>
+                        <td class="num">
+                            <span class="conteo-pill" [class.ambar]="x.pendientes > 0">
+                                {{ x.pendientes | number: '1.0-0' }}
+                            </span>
+                        </td>
+                        <td class="num">
+                            <span class="conteo-pill" [class.rojo]="x.conError > 0">
+                                {{ x.conError | number: '1.0-0' }}
+                            </span>
+                        </td>
+                        <td class="num">
+                            <span class="conteo-pill" [class.rojo]="x.fallidos > 0">
+                                {{ x.fallidos | number: '1.0-0' }}
+                            </span>
+                        </td>
+                        <td class="fecha">{{ fh(x.ultimaSincronizacion) }}</td>
+                        <td class="num lag">{{ x.lagTexto }}</td>
+                    </tr>
+                    } @empty {
+                    <tr>
+                        <td colspan="8" class="vacio">
+                            No hay destinos de replicación registrados.
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="ejecuciones-titulo">
+        <div class="section-heading">
+            <div>
+                <h2 id="ejecuciones-titulo">Últimas ejecuciones del worker</h2>
+                <p>Historial reciente de lotes procesados hacia Supabase y MongoDB.</p>
+            </div>
+            <span class="panel-icon">
+                <mat-icon aria-hidden="true">history</mat-icon>
+            </span>
+        </div>
+
+        <div class="tabla-contenedor">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>Destino</th>
+                        <th>Inicio</th>
+                        <th>Leídos</th>
+                        <th>OK</th>
+                        <th>Fallidos</th>
+                        <th>Rango outbox</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (e of ejecuciones(); track e.id) {
+                    <tr [attr.title]="e.mensaje ?? ''">
+                        <td>
+                            <span class="destino-nombre">{{ e.destino }}</span>
+                            @if (e.instancia_worker) {
+                            <small class="worker-sub">{{ e.instancia_worker }}</small>
+                            }
+                        </td>
+                        <td class="fecha">{{ fh(e.inicio) }}</td>
+                        <td class="num">{{ e.leidos | number: '1.0-0' }}</td>
+                        <td class="num">{{ e.exitosos | number: '1.0-0' }}</td>
+                        <td class="num">
+                            <span class="conteo-pill" [class.rojo]="e.fallidos > 0">
+                                {{ e.fallidos | number: '1.0-0' }}
+                            </span>
+                        </td>
+                        <td class="rango">{{ rangoOutbox(e) }}</td>
+                        <td>
+                            <span [class]="badgeClase(e.estado)">
+                                {{ e.estado.replaceAll('_', ' ') }}
+                            </span>
+                        </td>
+                    </tr>
+                    } @empty {
+                    <tr>
+                        <td colspan="7" class="vacio">
+                            Sin ejecuciones registradas todavía.
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    }
+
+    <section class="panel" aria-labelledby="operaciones-titulo">
+        <div class="section-heading">
+            <div>
+                <h2 id="operaciones-titulo">Operaciones administrativas</h2>
+                <p>Genera franjas de agenda por rango de fechas o cierra pagos pendientes vencidos.</p>
+            </div>
+            <span class="panel-icon">
+                <mat-icon aria-hidden="true">tune</mat-icon>
+            </span>
+        </div>
+
+        <div class="operaciones-cuerpo">
+            <div class="campos-fechas">
+                <label class="campo">
+                    <span>Desde</span>
+                    <span class="caja" [class.invalido]="errorFechas()">
+                        <mat-icon aria-hidden="true">event</mat-icon>
+                        <input type="date" [(ngModel)]="desde" name="desde" (ngModelChange)="limpiarErrorFechas()" />
+                    </span>
+                </label>
+
+                <label class="campo">
+                    <span>Hasta</span>
+                    <span class="caja" [class.invalido]="errorFechas()">
+                        <mat-icon aria-hidden="true">date_range</mat-icon>
+                        <input type="date" [(ngModel)]="hasta" name="hasta" (ngModelChange)="limpiarErrorFechas()" />
+                    </span>
+                </label>
+            </div>
+
+            @if (errorFechas()) {
+            <p class="error-campo" role="alert">{{ errorFechas() }}</p>
+            }
+
+            <div class="operaciones-acciones">
+                <button type="button" class="btn-principal" [disabled]="operando() !== null" (click)="generar()">
+                    <mat-icon aria-hidden="true">event_available</mat-icon>
+                    {{ operando() === 'generar' ? 'Generando franjas…' : 'Generar franjas' }}
+                </button>
+
+                <button type="button" class="btn-contorno" [disabled]="operando() !== null" (click)="expirar()">
+                    <mat-icon aria-hidden="true">timer_off</mat-icon>
+                    {{
+                    operando() === 'expirar'
+                    ? 'Expirando pagos…'
+                    : 'Expirar pagos vencidos'
+                    }}
+                </button>
+            </div>
+        </div>
+    </section>
+    }
+</section>

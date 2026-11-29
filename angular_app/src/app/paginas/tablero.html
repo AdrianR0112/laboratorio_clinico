@@ -1,0 +1,430 @@
+<section class="dashboard" aria-labelledby="tablero-titulo">
+  <header class="dashboard-header">
+    <div>
+      <p class="eyebrow">ADMINISTRACIÓN</p>
+
+      <h1 id="tablero-titulo">
+        Resumen del laboratorio
+      </h1>
+
+      <p class="intro">
+        Una mirada a la atención, los resultados y la operación.
+      </p>
+    </div>
+  </header>
+
+  @if (error() || sinConexion()) {
+    <div class="notice" role="status">
+      <mat-icon aria-hidden="true">info</mat-icon>
+
+      <div>
+        <strong>
+          {{
+            sinConexion()
+              ? 'Sin conexión a Internet'
+              : 'Actualización pendiente'
+          }}
+        </strong>
+
+        <p>
+          {{
+            sinConexion()
+              ? 'Se volverá a consultar cuando se restablezca la conexión.'
+              : error()
+          }}
+        </p>
+
+        @if (datos()) {
+          <p>
+            Los indicadores corresponden a la última lectura exitosa.
+          </p>
+        }
+      </div>
+    </div>
+  }
+
+  @if (datos(); as d) {
+    <div class="kpi-grid">
+      @for (k of principales(); track k.titulo) {
+        <article class="kpi" [attr.data-tone]="k.tono">
+          <div class="kpi-top">
+            <span class="kpi-icon">
+              <mat-icon aria-hidden="true">
+                {{ k.icono }}
+              </mat-icon>
+            </span>
+
+            <span class="kpi-tag">
+              {{ k.moneda ? 'USD' : 'RESUMEN' }}
+            </span>
+          </div>
+
+          <p class="kpi-title">{{ k.titulo }}</p>
+
+          <strong class="kpi-value">
+            @if (k.moneda) {
+              {{
+                k.valor
+                  | currency:'USD':'symbol-narrow':'1.2-2'
+              }}
+            } @else {
+              {{ k.valor | number:'1.0-0' }}
+            }
+          </strong>
+
+          <p class="kpi-detail">{{ k.detalle }}</p>
+        </article>
+      }
+    </div>
+
+    <section
+      class="operation-panel"
+      aria-labelledby="operacion-titulo"
+    >
+      <div class="section-heading">
+        <div>
+          <h2 id="operacion-titulo">Actividad clínica</h2>
+
+          <p>
+            Estado actual de citas, resultados y tratamientos.
+          </p>
+        </div>
+
+        <mat-icon aria-hidden="true">
+          monitor_heart
+        </mat-icon>
+      </div>
+
+      <div class="operation-grid">
+        @for (item of operacion(); track item.titulo) {
+          <div class="operation-item">
+            <mat-icon aria-hidden="true">
+              {{ item.icono }}
+            </mat-icon>
+
+            <div>
+              <strong>
+                {{ item.valor | number:'1.0-0' }}
+              </strong>
+
+              <span>{{ item.titulo }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <div class="charts-grid">
+      <section
+        class="panel"
+        aria-labelledby="ingresos-titulo"
+      >
+        <div class="section-heading">
+          <div>
+            <h2 id="ingresos-titulo">
+              Ingresos por método
+            </h2>
+
+            <p>Distribución de pagos aprobados.</p>
+          </div>
+
+          <span class="panel-icon">
+            <mat-icon aria-hidden="true">
+              payments
+            </mat-icon>
+          </span>
+        </div>
+
+        <ul class="income-list">
+          @for (item of ingresos(); track item.metodo) {
+            <li>
+              <div class="row-heading">
+                <span>{{ item.nombre }}</span>
+
+                <strong>
+                  {{
+                    item.total
+                      | currency:'USD':'symbol-narrow':'1.2-2'
+                  }}
+                </strong>
+              </div>
+
+              <div class="track" aria-hidden="true">
+                <span
+                  class="fill income-fill"
+                  [style.width.%]="item.porcentaje"
+                ></span>
+              </div>
+
+              <div class="row-meta">
+                <span>
+                  {{ item.pagos | number:'1.0-0' }} pagos
+                </span>
+
+                <span>
+                  {{ item.porcentaje | number:'1.0-1' }}
+                  % del importe
+                </span>
+              </div>
+            </li>
+          } @empty {
+            <li class="empty">
+              Todavía no hay pagos aprobados.
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section
+        class="panel"
+        aria-labelledby="citas-titulo"
+      >
+        <div class="section-heading">
+          <div>
+            <h2 id="citas-titulo">
+              Citas por estado
+            </h2>
+
+            <p>
+              Distribución de todas las citas registradas.
+            </p>
+          </div>
+
+          <span class="panel-icon">
+            <mat-icon aria-hidden="true">
+              calendar_month
+            </mat-icon>
+          </span>
+        </div>
+
+        <div class="appointments-total">
+          <strong>
+            {{ totalCitas() | number:'1.0-0' }}
+          </strong>
+
+          <span>citas registradas</span>
+        </div>
+
+        @if (totalCitas() > 0) {
+          <div class="stacked-bar" aria-hidden="true">
+            @for (item of citas(); track item.estado) {
+              <span
+                [style.width.%]="item.porcentaje"
+                [style.background]="item.color"
+              ></span>
+            }
+          </div>
+        }
+
+        <ul class="appointment-list">
+          @for (item of citas(); track item.estado) {
+            <li>
+              <span
+                class="legend-dot"
+                [style.background]="item.color"
+                aria-hidden="true"
+              ></span>
+
+              <span class="legend-label">
+                {{ item.nombre }}
+              </span>
+
+              <strong>
+                {{ item.total | number:'1.0-0' }}
+              </strong>
+
+              <small>
+                {{ item.porcentaje | number:'1.0-1' }} %
+              </small>
+            </li>
+          } @empty {
+            <li class="empty">
+              Todavía no hay citas registradas.
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section
+        class="panel exams-panel"
+        aria-labelledby="examenes-titulo"
+      >
+        <div class="section-heading">
+          <div>
+            <h2 id="examenes-titulo">
+              Exámenes más solicitados
+            </h2>
+
+            <p>
+              Hasta 10 exámenes, ordenados por cantidad de solicitudes.
+            </p>
+          </div>
+
+          <span class="panel-icon">
+            <mat-icon aria-hidden="true">
+              biotech
+            </mat-icon>
+          </span>
+        </div>
+
+        <ol class="exam-list">
+          @for (
+            item of examenes();
+            track item.nombre;
+            let indice = $index
+          ) {
+            <li>
+              <span class="rank" aria-hidden="true">
+                {{ indice + 1 }}
+              </span>
+
+              <div class="exam-body">
+                <div class="row-heading">
+                  <span>{{ item.nombre }}</span>
+
+                  <strong>
+                    {{ item.veces | number:'1.0-0' }}
+                  </strong>
+                </div>
+
+                <div class="track" aria-hidden="true">
+                  <span
+                    class="fill exam-fill"
+                    [style.width.%]="item.porcentaje"
+                  ></span>
+                </div>
+              </div>
+            </li>
+          } @empty {
+            <li class="empty">
+              Todavía no hay solicitudes de exámenes.
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+
+    <section
+      class="followup-panel"
+      aria-labelledby="seguimiento-titulo"
+    >
+      <div class="section-heading">
+        <div>
+          <h2 id="seguimiento-titulo">
+            Seguimiento de la operación
+          </h2>
+
+          <p>
+            Indicadores de pagos, notificaciones y replicación.
+          </p>
+        </div>
+      </div>
+
+      <div class="followup-grid">
+        <article class="followup-item">
+          <mat-icon aria-hidden="true">
+            credit_card_off
+          </mat-icon>
+
+          <div>
+            <strong>
+              {{ d.pagos_fallidos | number:'1.0-0' }}
+            </strong>
+
+            <span>
+              Pagos rechazados o expirados
+            </span>
+
+            <small>
+              Conteo acumulado; puede incluir intentos ya resueltos.
+            </small>
+          </div>
+        </article>
+
+        <a
+          class="followup-item"
+          routerLink="/admin/notificaciones"
+        >
+          <mat-icon aria-hidden="true">
+            mark_email_unread
+          </mat-icon>
+
+          <div>
+            <strong>
+              {{ d.notificaciones_pendientes | number:'1.0-0' }}
+            </strong>
+
+            <span>
+              Notificaciones pendientes
+            </span>
+
+            <small>Ver notificaciones →</small>
+          </div>
+        </a>
+
+        <a
+          class="followup-item"
+          routerLink="/admin/replicacion"
+        >
+          <mat-icon aria-hidden="true">
+            sync
+          </mat-icon>
+
+          <div>
+            <strong>
+              {{ d.eventos_sin_replicar | number:'1.0-0' }}
+            </strong>
+
+            <span>Eventos sin replicar</span>
+
+            <small>Ver replicación →</small>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <p class="scope-note">
+      “Citas de hoy” corresponde al día actual en Ecuador.
+      Los ingresos, gráficos y demás conteos muestran el alcance
+      acumulado o el estado actual definido por el sistema.
+    </p>
+  } @else {
+    @if (!error() && !sinConexion()) {
+      <div class="kpi-grid" aria-hidden="true">
+        @for (item of esqueletos; track item) {
+          <div class="skeleton-card">
+            <span></span>
+            <strong></strong>
+            <span></span>
+          </div>
+        }
+      </div>
+
+      <p class="loading-message" role="status">
+        Cargando el resumen del laboratorio…
+      </p>
+    } @else {
+      <div class="initial-empty">
+        <mat-icon aria-hidden="true">
+          {{ sinPermiso() ? 'lock' : 'cloud_off' }}
+        </mat-icon>
+
+        <h2>
+          {{
+            sinPermiso()
+              ? 'Acceso restringido'
+              : 'Esperando datos del laboratorio'
+          }}
+        </h2>
+
+        <p>
+          {{
+            sinPermiso()
+              ? 'Contacta al administrador para revisar los permisos de tu cuenta.'
+              : 'El tablero se mostrará automáticamente cuando la consulta sea exitosa.'
+          }}
+        </p>
+      </div>
+    }
+  }
+</section>

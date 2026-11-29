@@ -1,0 +1,229 @@
+<main class="login-page">
+  <section class="login-shell" aria-label="Acceso al sistema del laboratorio">
+    <aside class="brand-panel" aria-labelledby="brand-title">
+      <a class="brand" href="/login" aria-label="Laboratorio Clínico, inicio de sesión">
+        <span class="brand-icon">
+          <mat-icon aria-hidden="true">biotech</mat-icon>
+        </span>
+
+        <span>
+          <strong>Laboratorio Clínico</strong>
+          <small>Sistema transaccional</small>
+        </span>
+      </a>
+
+      <div class="brand-content">
+        <span class="eyebrow">ESPACIO DEL PERSONAL</span>
+
+        <h1 id="brand-title">
+          Conectamos cada etapa del cuidado.
+        </h1>
+
+        <p class="brand-description">
+          Gestiona la atención, los resultados y el seguimiento
+          de tus pacientes desde un mismo lugar.
+        </p>
+
+        <ul class="features">
+          <li>
+            <span class="feature-icon">
+              <mat-icon aria-hidden="true">event_available</mat-icon>
+            </span>
+            <div>
+              <strong>Atención organizada</strong>
+              <span>Agenda y solicitudes de exámenes.</span>
+            </div>
+          </li>
+
+          <li>
+            <span class="feature-icon">
+              <mat-icon aria-hidden="true">science</mat-icon>
+            </span>
+            <div>
+              <strong>Información clínica</strong>
+              <span>Resultados y seguimiento del paciente.</span>
+            </div>
+          </li>
+
+          <li>
+            <span class="feature-icon">
+              <mat-icon aria-hidden="true">manage_accounts</mat-icon>
+            </span>
+            <div>
+              <strong>Un espacio para cada rol</strong>
+              <span>Laboratorio, medicina y administración.</span>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <p class="brand-footer">
+        Tecnología al servicio de una mejor atención.
+      </p>
+    </aside>
+
+    <section class="form-panel" aria-labelledby="login-title">
+      <header class="form-header">
+        <span class="welcome-icon">
+          <mat-icon aria-hidden="true">person_outline</mat-icon>
+        </span>
+
+        <p class="form-eyebrow">BIENVENIDO DE NUEVO</p>
+        <h2 id="login-title">Inicia sesión</h2>
+
+        <p class="form-description">
+          Ingresa tus credenciales para acceder a tu espacio de trabajo.
+        </p>
+      </header>
+
+      <form
+        novalidate
+        [attr.aria-busy]="cargando()"
+        (submit)="ingresar($event, correoInput, claveInput)"
+      >
+        <div class="field">
+          <label for="login-correo">Correo electrónico</label>
+
+          <div class="input-wrapper" [class.invalid]="!!mensajeCorreo()">
+            <mat-icon class="input-icon" aria-hidden="true">
+              alternate_email
+            </mat-icon>
+
+            <input
+              #correoInput
+              id="login-correo"
+              name="email"
+              type="text"
+              inputmode="email"
+              autocomplete="username"
+              autocapitalize="none"
+              [spellcheck]="false"
+              [maxLength]="maxCorreo"
+              [value]="correo()"
+              [readOnly]="cargando()"
+              [attr.aria-invalid]="mensajeCorreo() ? 'true' : 'false'"
+              aria-describedby="correo-mensaje"
+              placeholder="nombre@bioandes.test"
+              required
+              (beforeinput)="antesDeInsertar($event, 'correo')"
+              (paste)="alPegar($event, 'correo')"
+              (input)="actualizar($event, 'correo')"
+              (change)="actualizar($event, 'correo')"
+              (compositionend)="actualizar($event, 'correo')"
+              (blur)="marcarTocado('correo')"
+            />
+          </div>
+
+          <p
+            id="correo-mensaje"
+            class="field-message"
+            [class.field-error]="!!mensajeCorreo()"
+            aria-live="polite"
+          >
+            {{ mensajeCorreo() || 'Utiliza el correo registrado en tu cuenta.' }}
+          </p>
+        </div>
+
+        <div class="field">
+          <label for="login-clave">Contraseña</label>
+
+          <div class="input-wrapper" [class.invalid]="!!mensajeClave()">
+            <mat-icon class="input-icon" aria-hidden="true">
+              lock_outline
+            </mat-icon>
+
+            <input
+              #claveInput
+              id="login-clave"
+              name="password"
+              [type]="mostrarClave() ? 'text' : 'password'"
+              autocomplete="current-password"
+              autocapitalize="none"
+              [spellcheck]="false"
+              [minLength]="minClave"
+              [maxLength]="maxClave"
+              [value]="clave()"
+              [readOnly]="cargando()"
+              [attr.aria-invalid]="mensajeClave() ? 'true' : 'false'"
+              aria-describedby="clave-mensaje caps-mensaje"
+              placeholder="Ingresa tu contraseña"
+              required
+              (beforeinput)="antesDeInsertar($event, 'clave')"
+              (paste)="alPegar($event, 'clave')"
+              (input)="actualizar($event, 'clave')"
+              (change)="actualizar($event, 'clave')"
+              (compositionend)="actualizar($event, 'clave')"
+              (keydown)="comprobarMayusculas($event)"
+              (keyup)="comprobarMayusculas($event)"
+              (blur)="marcarTocado('clave')"
+            />
+
+            <button
+              class="visibility-button"
+              type="button"
+              [disabled]="cargando()"
+              [attr.aria-label]="mostrarClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="mostrarClave()"
+              aria-controls="login-clave"
+              (click)="alternarClave(claveInput)"
+            >
+              <mat-icon aria-hidden="true">
+                {{ mostrarClave() ? 'visibility_off' : 'visibility' }}
+              </mat-icon>
+            </button>
+          </div>
+
+          <p
+            id="clave-mensaje"
+            class="field-message"
+            [class.field-error]="!!mensajeClave()"
+            aria-live="polite"
+          >
+            {{ mensajeClave() || 'Entre 8 y 128 caracteres, sin espacios ni emojis.' }}
+          </p>
+
+          <p id="caps-mensaje" class="caps-message" aria-live="polite">
+            @if (mayusculas()) {
+              <mat-icon aria-hidden="true">keyboard_capslock</mat-icon>
+              El bloqueo de mayúsculas está activado.
+            }
+          </p>
+        </div>
+
+        @if (errorServidor()) {
+          <div class="server-error" role="alert">
+            <mat-icon aria-hidden="true">error_outline</mat-icon>
+            <span>{{ errorServidor() }}</span>
+          </div>
+        }
+
+        <button
+          class="submit-button"
+          type="submit"
+          [disabled]="!puedeIngresar()"
+        >
+          @if (cargando()) {
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Ingresando...</span>
+          } @else {
+            <span>Ingresar al sistema</span>
+            <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+          }
+        </button>
+
+        <p class="submit-status" role="status">
+          {{ cargando() ? 'Verificando tus credenciales.' : '' }}
+        </p>
+      </form>
+
+      <footer class="form-footer">
+        <mat-icon aria-hidden="true">support_agent</mat-icon>
+
+        <p>
+          ¿Necesitas ayuda para ingresar?
+          <span>Contacta al administrador del laboratorio.</span>
+        </p>
+      </footer>
+    </section>
+  </section>
+</main>

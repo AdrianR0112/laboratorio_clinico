@@ -1,0 +1,210 @@
+<section class="notificaciones" aria-labelledby="notificaciones-titulo">
+    <header class="encabezado">
+        <div>
+            <p class="ceja">ADMINISTRACIÓN</p>
+            <h1 id="notificaciones-titulo">Notificaciones (Resend)</h1>
+            <p class="intro">
+                Monitoreo de la cola de correos, entregas completadas, errores de envío y procesamiento manual.
+            </p>
+        </div>
+
+        @if (!sinPermiso()) {
+        <button type="button" class="btn-principal" [disabled]="procesando()" (click)="procesar()">
+            <mat-icon aria-hidden="true">send</mat-icon>
+            {{ procesando() ? 'Procesando cola…' : 'Procesar cola ahora' }}
+        </button>
+        }
+    </header>
+
+    @if (error() || sinConexion()) {
+    <div class="aviso" role="status">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <div>
+            <strong>
+                {{ sinConexion() ? 'Sin conexión a Internet' : 'Actualización pendiente' }}
+            </strong>
+            <p>
+                {{
+                sinConexion()
+                ? 'Se volverá a consultar cuando se restablezca la conexión.'
+                : error()
+                }}
+            </p>
+        </div>
+    </div>
+    }
+
+    @if (sinPermiso()) {
+    <div class="estado-vacio-inicial">
+        <mat-icon aria-hidden="true">lock</mat-icon>
+        <h2>Acceso restringido</h2>
+        <p>Contacta al administrador para revisar los permisos de tu cuenta.</p>
+    </div>
+    } @else if (cargandoInicial()) {
+    <div class="kpi-grid" aria-hidden="true">
+        @for (item of esqueletos; track item) {
+        <div class="skeleton-card">
+            <span></span>
+            <strong></strong>
+            <span></span>
+        </div>
+        }
+    </div>
+    } @else {
+    <div class="kpi-grid">
+        <article class="kpi" data-tone="azul">
+            <div class="kpi-top">
+                <span class="kpi-icon">
+                    <mat-icon aria-hidden="true">mail</mat-icon>
+                </span>
+                <span class="kpi-tag">COLA</span>
+            </div>
+            <p class="kpi-title">Total en filtro</p>
+            <strong class="kpi-value">{{ resumen().total | number: '1.0-0' }}</strong>
+            <p class="kpi-detail">Registros encontrados para la vista</p>
+        </article>
+
+        <article class="kpi" [attr.data-tone]="resumen().pendientes > 0 ? 'ambar' : 'turquesa'">
+            <div class="kpi-top">
+                <span class="kpi-icon">
+                    <mat-icon aria-hidden="true">schedule_send</mat-icon>
+                </span>
+                <span class="kpi-tag">EN ESPERA</span>
+            </div>
+            <p class="kpi-title">Pendientes</p>
+            <strong class="kpi-value">
+                {{ resumen().pendientes | number: '1.0-0' }}
+            </strong>
+            <p class="kpi-detail">Listas para el próximo envío</p>
+        </article>
+
+        <article class="kpi" data-tone="verde">
+            <div class="kpi-top">
+                <span class="kpi-icon">
+                    <mat-icon aria-hidden="true">mark_email_read</mat-icon>
+                </span>
+                <span class="kpi-tag">RESEND</span>
+            </div>
+            <p class="kpi-title">Enviadas</p>
+            <strong class="kpi-value">
+                {{ resumen().enviadas | number: '1.0-0' }}
+            </strong>
+            <p class="kpi-detail">Entregadas en la muestra actual</p>
+        </article>
+
+        <article class="kpi" [attr.data-tone]="resumen().fallidas > 0 ? 'rojo' : 'violeta'">
+            <div class="kpi-top">
+                <span class="kpi-icon">
+                    <mat-icon aria-hidden="true">error_outline</mat-icon>
+                </span>
+                <span class="kpi-tag">REVISIÓN</span>
+            </div>
+            <p class="kpi-title">Fallidas</p>
+            <strong class="kpi-value">
+                {{ resumen().fallidas | number: '1.0-0' }}
+            </strong>
+            <p class="kpi-detail">
+                {{
+                resumen().fallidas > 0
+                ? 'Requieren verificación de destinatario'
+                : 'Sin errores en la muestra actual'
+                }}
+            </p>
+        </article>
+    </div>
+
+    <section class="panel" aria-labelledby="cola-titulo">
+        <div class="filtros">
+            <div class="grupo-estados" role="group" aria-label="Filtrar por estado">
+                @for (f of filtros; track f.valor) {
+                <button type="button" class="filtro-btn" [class.activo]="estado() === f.valor"
+                    [attr.aria-pressed]="estado() === f.valor" (click)="seleccionarEstado(f.valor)">
+                    {{ f.etiqueta }}
+                </button>
+                }
+            </div>
+
+            <label class="campo-buscar">
+                <span class="sr">Buscar notificación</span>
+                <span class="caja">
+                    <mat-icon aria-hidden="true">search</mat-icon>
+                    <input type="search" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="busqueda"
+                        placeholder="Buscar por correo, plantilla o entidad" />
+                </span>
+            </label>
+        </div>
+
+        <div class="tabla-contenedor">
+            <table class="tabla" aria-labelledby="cola-titulo">
+                <caption id="cola-titulo" class="sr">
+                    Listado de notificaciones enviadas y en cola
+                </caption>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Destino</th>
+                        <th>Plantilla</th>
+                        <th>Entidad</th>
+                        <th>Intentos</th>
+                        <th>Enviada</th>
+                        <th>Error</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (n of visibles(); track n.id) {
+                    <tr>
+                        <td class="id-celda">{{ n.id }}</td>
+                        <td>
+                            <strong class="correo">{{ n.email_destino }}</strong>
+                            @if (n.created_at) {
+                            <small class="fecha-sub">Creada: {{ fh(n.created_at) }}</small>
+                            }
+                        </td>
+                        <td>
+                            <span class="plantilla-tag">{{ n.plantilla }}</span>
+                        </td>
+                        <td class="entidad">
+                            @if (n.entidad) {
+                            {{ n.entidad }} #{{ n.entidad_id }}
+                            } @else {
+                            —
+                            }
+                        </td>
+                        <td class="num">{{ n.intentos | number: '1.0-0' }}</td>
+                        <td class="fecha">{{ fh(n.enviada_en) }}</td>
+                        <td class="error-celda">
+                            @if (n.ultimo_error) {
+                            <span>{{ n.ultimo_error }}</span>
+                            } @else {
+                            <span class="sin-error">—</span>
+                            }
+                        </td>
+                        <td>
+                            <span [class]="badgeClase(n.estado)">
+                                {{ n.estado.replaceAll('_', ' ') }}
+                            </span>
+                        </td>
+                    </tr>
+                    } @empty {
+                    <tr>
+                        <td colspan="8">
+                            <div class="vacio">
+                                <mat-icon aria-hidden="true">mark_email_unread</mat-icon>
+                                <strong>No hay notificaciones para mostrar</strong>
+                                <p>Prueba cambiando el filtro de estado o el término de búsqueda.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <footer class="pie">
+            <p>{{ visibles().length | number: '1.0-0' }} mostradas · {{ total() | number: '1.0-0' }} en total</p>
+            <p>Cola procesada mediante Resend</p>
+        </footer>
+    </section>
+    }
+</section>

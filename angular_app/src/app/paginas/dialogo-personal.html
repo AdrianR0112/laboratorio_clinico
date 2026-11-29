@@ -1,0 +1,108 @@
+<div class="dialogo">
+  <header class="dialogo-encabezado">
+    <span class="dialogo-icono"><mat-icon aria-hidden="true">person_add</mat-icon></span>
+    <div>
+      <p>NUEVO PERSONAL</p>
+      <h2>Crear cuenta</h2>
+    </div>
+    <button type="button" class="cerrar" (click)="cerrar()" [disabled]="enviando()" aria-label="Cerrar">
+      <mat-icon aria-hidden="true">close</mat-icon>
+    </button>
+  </header>
+
+  <div class="dialogo-cuerpo">
+    <label class="campo">
+      <span>Rol</span>
+      <span class="caja">
+        <select [(ngModel)]="f.rol" name="rol">
+          <option value="MEDICO">Médico</option>
+          <option value="LABORATORISTA">Laboratorista</option>
+          <option value="ADMIN">Administrador</option>
+        </select>
+      </span>
+    </label>
+
+    <div class="fila">
+      <label class="campo" [class.invalido]="errores()['nombres']">
+        <span>Nombres</span>
+        <span class="caja"><input [(ngModel)]="f.nombres" name="nombres" (ngModelChange)="limpiar('nombres')"></span>
+        @if (errores()['nombres']; as mensaje) { <small>{{ mensaje }}</small> }
+      </label>
+      <label class="campo" [class.invalido]="errores()['apellidos']">
+        <span>Apellidos</span>
+        <span class="caja"><input [(ngModel)]="f.apellidos" name="apellidos" (ngModelChange)="limpiar('apellidos')"></span>
+        @if (errores()['apellidos']; as mensaje) { <small>{{ mensaje }}</small> }
+      </label>
+    </div>
+
+    <div class="fila">
+      <label class="campo" [class.invalido]="errores()['cedula']">
+        <span>Cédula</span>
+        <span class="caja"><input [(ngModel)]="f.cedula" name="cedula" maxlength="13" inputmode="numeric" (ngModelChange)="limpiar('cedula')"></span>
+        @if (errores()['cedula']; as mensaje) { <small>{{ mensaje }}</small> }
+      </label>
+      <label class="campo" [class.invalido]="errores()['telefono']">
+        <span>Teléfono</span>
+        <span class="caja"><input [(ngModel)]="f.telefono" name="telefono" placeholder="0991234567" (ngModelChange)="limpiar('telefono')"></span>
+        @if (errores()['telefono']; as mensaje) { <small>{{ mensaje }}</small> }
+      </label>
+    </div>
+
+    <div class="fila">
+      <label class="campo" [class.invalido]="errores()['email']">
+        <span>Correo</span>
+        <span class="caja"><input type="email" [(ngModel)]="f.email" name="email" (ngModelChange)="limpiar('email')"></span>
+        @if (errores()['email']; as mensaje) { <small>{{ mensaje }}</small> }
+      </label>
+      <label class="campo" [class.invalido]="errores()['password']">
+        <span>Contraseña inicial</span>
+        <span class="caja">
+          <input [type]="verClave() ? 'text' : 'password'" [(ngModel)]="f.password" name="password" (ngModelChange)="limpiar('password')">
+          <button type="button" class="ver" (click)="verClave.set(!verClave())" [attr.aria-label]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+            <mat-icon aria-hidden="true">{{ verClave() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+        </span>
+        @if (errores()['password']; as mensaje) { <small>{{ mensaje }}</small> }
+      </label>
+    </div>
+
+    @if (f.rol === 'MEDICO') {
+      <label class="campo" [class.invalido]="errores()['especialidad_id']">
+        <span>Especialidad</span>
+        <span class="caja">
+          <select [(ngModel)]="f.especialidad_id" name="especialidad" (ngModelChange)="limpiar('especialidad_id')">
+            <option [ngValue]="null">Seleccionar</option>
+            @for (e of datos.especialidades; track e.id) {
+              <option [ngValue]="e.id">{{ e.nombre }}</option>
+            }
+          </select>
+        </span>
+        @if (errores()['especialidad_id']; as mensaje) { <small>{{ mensaje }}</small> }
+      </label>
+    }
+
+    @if (f.rol !== 'ADMIN') {
+      <div class="fila">
+        <label class="campo" [class.invalido]="errores()['registro_profesional']">
+          <span>Registro profesional</span>
+          <span class="caja"><input [(ngModel)]="f.registro_profesional" name="registro" (ngModelChange)="limpiar('registro_profesional')"></span>
+          @if (errores()['registro_profesional']; as mensaje) { <small>{{ mensaje }}</small> }
+        </label>
+        @if (f.rol === 'LABORATORISTA') {
+          <label class="campo">
+            <span>Área</span>
+            <span class="caja"><input [(ngModel)]="f.area" name="area"></span>
+          </label>
+        }
+      </div>
+    }
+  </div>
+
+  <footer class="dialogo-acciones">
+    <button type="button" class="btn-texto" (click)="cerrar()" [disabled]="enviando()">Cancelar</button>
+    <button type="button" class="btn-principal" (click)="crear()" [disabled]="enviando()">
+      @if (enviando()) { <span class="giro" aria-hidden="true"></span> }
+      {{ enviando() ? 'Creando…' : 'Crear' }}
+    </button>
+  </footer>
+</div>

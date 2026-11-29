@@ -36,3 +36,9 @@ a { color: var(--mat-sys-primary); }
 .estado.azul { background: #e5effb; color: #1f4e79; }
 
 .snack-error { --mat-snack-bar-container-color: #a3221c; --mat-snack-bar-supporting-text-color: #fff; }
+
+.dialogo-personal-panel .mat-mdc-dialog-surface {
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgb(25 58 91 / 16%);
+}
