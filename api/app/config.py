@@ -1,6 +1,16 @@
 """Configuración leída exclusivamente de variables de entorno (ver .env.example)."""
 import os
 from datetime import timedelta
+from pathlib import Path
+
+# Cargar .env automáticamente cuando se ejecuta localmente (sin Docker)
+try:
+    from dotenv import load_dotenv
+    _env_path = Path(__file__).resolve().parent.parent / ".env"
+    if _env_path.exists():
+        load_dotenv(dotenv_path=_env_path, override=False)
+except ImportError:
+    pass  # En Docker las variables ya vienen del env_file; python-dotenv es opcional
 
 
 def _bool(nombre: str, defecto: bool = False) -> bool:

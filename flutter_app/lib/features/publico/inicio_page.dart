@@ -5,6 +5,7 @@ import '../../config.dart';
 import '../../core/api.dart';
 import '../../core/sesion.dart';
 import '../../core/ui.dart';
+import '../../theme/app_colors.dart';
 
 const _dias = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
@@ -16,60 +17,62 @@ class InicioPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Sesion.instancia;
     final tema = Theme.of(context);
+    final accesos = Wrap(spacing: 8, runSpacing: 8, children: [
+      TextButton.icon(onPressed: () => context.go('/catalogo'), icon: const Icon(Icons.list_alt), label: const Text('Exámenes')),
+      if (s.autenticado)
+        FilledButton.icon(onPressed: () => context.go(s.rutaInicio), icon: const Icon(Icons.dashboard), label: const Text('Mi panel'))
+      else ...[
+        OutlinedButton(onPressed: () => context.go('/registro'), child: const Text('Crear cuenta')),
+        FilledButton(onPressed: () => context.go('/login'), child: const Text('Ingresar')),
+      ],
+    ]);
+    final compacto = MediaQuery.sizeOf(context).width < 760;
     return Scaffold(
       appBar: AppBar(
         title: const Text(nombreApp),
-        actions: [
-          TextButton.icon(onPressed: () => context.go('/catalogo'), icon: const Icon(Icons.list_alt), label: const Text('Exámenes')),
-          const SizedBox(width: 8),
-          if (s.autenticado)
-            FilledButton.icon(onPressed: () => context.go(s.rutaInicio), icon: const Icon(Icons.dashboard), label: const Text('Mi panel'))
-          else ...[
-            OutlinedButton(onPressed: () => context.go('/registro'), child: const Text('Crear cuenta')),
-            const SizedBox(width: 8),
-            FilledButton(onPressed: () => context.go('/login'), child: const Text('Ingresar')),
-          ],
-          const SizedBox(width: 16),
-        ],
+        actions: compacto ? null : [accesos, const SizedBox(width: 24)],
       ),
-      body: Cargador<Json>(
+      body: Column(children: [
+        if (compacto) Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), child: accesos),
+        Expanded(child: Cargador<Json>(
         future: Api.i.get<Map>('/api/publico/laboratorio').then((m) => m.cast<String, dynamic>()),
         builder: (c, lab) => ListView(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(compacto ? 16 : 32),
           children: [
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1000),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Container(
-                    padding: const EdgeInsets.all(32),
+                    padding: EdgeInsets.all(compacto ? 24 : 48),
                     decoration: BoxDecoration(
-                      color: tema.colorScheme.primaryContainer,
+                      color: AppColors.brandDark,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Icon(Icons.biotech, size: 48, color: tema.colorScheme.onPrimaryContainer),
+                      const Icon(Icons.biotech, size: 48, color: AppColors.onBrand),
                       const SizedBox(height: 12),
-                      Text('${lab['nombre'] ?? nombreApp}', style: tema.textTheme.headlineMedium),
+                      Text('${lab['nombre'] ?? nombreApp}', style: tema.textTheme.headlineLarge?.copyWith(color: AppColors.onPrimary, fontSize: compacto ? 30 : 44, letterSpacing: -1)),
                       const SizedBox(height: 8),
-                      Text('${lab['descripcion'] ?? ''}', style: tema.textTheme.bodyLarge),
-                      const SizedBox(height: 20),
+                      Text('${lab['descripcion'] ?? ''}', style: tema.textTheme.bodyLarge?.copyWith(color: AppColors.onBrand, height: 1.6)),
+                      const SizedBox(height: 28),
                       Wrap(spacing: 12, runSpacing: 12, children: [
                         FilledButton.icon(
                             onPressed: () => context.go(s.autenticado ? '/paciente/reservar' : '/login?volver=/paciente/reservar'),
                             icon: const Icon(Icons.event_available),
                             label: const Text('Reservar una cita')),
                         OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(foregroundColor: AppColors.onPrimary, side: const BorderSide(color: AppColors.onBrand)),
                             onPressed: () => context.go(s.autenticado ? '/paciente/resultados' : '/login?volver=/paciente/resultados'),
                             icon: const Icon(Icons.science_outlined),
                             label: const Text('Consultar mis resultados')),
                       ]),
                     ]),
                   ),
-                  const SizedBox(height: 20),
-                  Wrap(spacing: 16, runSpacing: 16, children: [
+                  const SizedBox(height: 28),
+                  LayoutBuilder(builder: (context, bounds) => Wrap(spacing: 24, runSpacing: 0, children: [
                     SizedBox(
-                      width: 480,
+                      width: bounds.maxWidth >= 760 ? (bounds.maxWidth - 24) / 2 : bounds.maxWidth,
                       child: Seccion(
                         titulo: 'Contacto',
                         child: Column(children: [
@@ -81,7 +84,7 @@ class InicioPage extends StatelessWidget {
                       ),
                     ),
                     SizedBox(
-                      width: 480,
+                      width: bounds.maxWidth >= 760 ? (bounds.maxWidth - 24) / 2 : bounds.maxWidth,
                       child: Seccion(
                         titulo: 'Horarios de atención',
                         child: Column(children: [
@@ -90,13 +93,14 @@ class InicioPage extends StatelessWidget {
                         ]),
                       ),
                     ),
-                  ]),
+                  ])),
                 ]),
               ),
             ),
           ],
         ),
-      ),
+      )),
+      ]),
     );
   }
 }

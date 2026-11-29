@@ -88,13 +88,19 @@ def main():
     sol = req("POST", "/api/solicitudes", tp, esperado=201,
               json={"examenes": ids, "cita_id": cita["cita_id"]}).json()
     paso("Solicitud creada", sol["estado"] == "PENDIENTE_PAGO", f"({sol['codigo']}, total ${sol['total']})")
-    req("POST", "/api/pagos", tp, esperado=400, json={"solicitud_id": sol["solicitud_id"], "metodo": "PAYPAL_SANDBOX"})
+    metodos = req("GET", "/api/pagos/metodos", tp, esperado=200).json()
+    metodo_paypal = next((m["codigo"] for m in metodos if m["codigo"] == "PAYPAL_SANDBOX"), None)
+    paso("Método PayPal Sandbox habilitado", metodo_paypal is not None, f"({metodo_paypal})")
+    if metodo_paypal is None:
+        raise RuntimeError("PAYPAL_SANDBOX no está activo en la base de datos")
+    req("POST", "/api/pagos", tp, esperado=400,
+        json={"solicitud_id": sol["solicitud_id"], "metodo": metodo_paypal})
     paso("Pago sin Idempotency-Key -> 400", True)
     clave = uuid.uuid4().hex
     p1 = req("POST", "/api/pagos", tp, esperado=201, headers={"Idempotency-Key": clave},
-             json={"solicitud_id": sol["solicitud_id"], "metodo": "PAYPAL_SANDBOX"}).json()
+             json={"solicitud_id": sol["solicitud_id"], "metodo": metodo_paypal}).json()
     p1b = req("POST", "/api/pagos", tp, esperado=200, headers={"Idempotency-Key": clave},
-              json={"solicitud_id": sol["solicitud_id"], "metodo": "PAYPAL_SANDBOX"}).json()
+              json={"solicitud_id": sol["solicitud_id"], "metodo": metodo_paypal}).json()
     paso("Idempotencia: mismo Idempotency-Key devuelve el mismo pago", p1["pago"]["pago_id"] == p1b["pago"]["pago_id"],
          f"({p1['pago']['codigo']}, {p1['pago']['estado']})")
     url = (p1["checkout"] or {}).get("url") or ""
