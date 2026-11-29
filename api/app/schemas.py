@@ -5,8 +5,7 @@ from datetime import date
 from flask import current_app
 from marshmallow import Schema, ValidationError, fields, validate, validates, validates_schema
 
-ESTADOS_PAGO_SIMULADO = ("APROBADO", "RECHAZADO")
-METODOS_PAGO = ("STRIPE_TEST", "PAYPAL_SANDBOX", "MERCADOPAGO_TEST", "TRANSFERENCIA", "QR", "EFECTIVO")
+METODOS_PAGO = ("PAYPAL_SANDBOX", "TRANSFERENCIA", "QR", "EFECTIVO")
 VIAS = ("ORAL", "INTRAVENOSA", "INTRAMUSCULAR", "SUBCUTANEA", "TOPICA", "INHALATORIA", "OTRA")
 
 _texto = lambda maximo, **kw: fields.String(validate=validate.Length(min=1, max=maximo), **kw)  # noqa: E731
@@ -222,17 +221,17 @@ class PagoSchema(Schema):
     metodo = fields.String(required=True, validate=validate.OneOf(METODOS_PAGO))
 
 
-class SimularPagoSchema(Schema):
-    resultado = fields.String(load_default=None, validate=validate.OneOf(ESTADOS_PAGO_SIMULADO))
-    tarjeta_prueba = fields.String(load_default=None, validate=validate.Regexp(r"^\d{16}$"),
-                                   metadata={"description": "Tarjetas de prueba: 4242424242424242 aprueba, "
-                                                            "4000000000000002 rechaza, 4000000000009995 fondos insuficientes."})
-    motivo = fields.String(load_default=None, validate=validate.Length(max=300))
+class ComprobanteSchema(Schema):
+    numero = fields.String(required=True, validate=validate.Regexp(r"^[A-Za-z0-9\-_/.]{4,60}$",
+                                                                   error="Número de comprobante: 4-60 letras, números o - _ / ."),
+                           metadata={"description": "Número de comprobante o referencia de la transferencia/QR."})
+    banco_origen = fields.String(load_default=None, validate=validate.Length(max=80))
+    fecha = fields.Date(load_default=None)
 
     @validates_schema
-    def _uno(self, d, **_):
-        if not d.get("resultado") and not d.get("tarjeta_prueba"):
-            raise ValidationError("Indique 'resultado' o 'tarjeta_prueba'.")
+    def _fecha(self, d, **_):
+        if d.get("fecha") and d["fecha"] > date.today():
+            raise ValidationError("La fecha del pago no puede ser futura.")
 
 
 class ConfirmarManualSchema(Schema):
@@ -244,13 +243,12 @@ class ConfirmarManualSchema(Schema):
     def _motivo(self, d, **_):
         if not d["aprobado"] and not d.get("motivo"):
             raise ValidationError("Indique el motivo del rechazo.")
-        if d["aprobado"] and not d.get("comprobante"):
-            raise ValidationError("Indique el número de comprobante.")
 
 
 class PagosQuery(PaginacionQuery):
     estado = fields.String(load_default=None, validate=validate.OneOf(["PENDIENTE", "PROCESANDO", "APROBADO", "RECHAZADO", "EXPIRADO", "REEMBOLSADO"]))
     solicitud_id = fields.Integer(load_default=None)
+    metodo = fields.String(load_default=None, validate=validate.OneOf(METODOS_PAGO))
 
 
 # --------------------------------------------------------------------------- tratamientos

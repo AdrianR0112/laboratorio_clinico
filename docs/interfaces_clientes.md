@@ -45,7 +45,8 @@ definidas y documentadas:
 | Mis citas | `GET /api/citas`; cancelar: `GET /api/citas/{id}` + `POST /api/citas/{id}/cancelar` | `citas:ver_propias`; cancelar `citas:cancelar` | `If-Match` con el ETag de la cita |
 | Solicitar exámenes | `POST /api/solicitudes` (opcional `cita_id`) | `pagos:ver_propios` | |
 | Solicitudes y pagos | `GET /api/solicitudes`, `GET /api/solicitudes/{id}` | `pagos:ver_propios` | |
-| Pagar | `POST /api/pagos`, `POST /api/pagos/{id}/simular` | `pagos:crear` | `Idempotency-Key`; sandbox (tarjetas de prueba), transferencia o QR |
+| Pagar con PayPal | `POST /api/pagos` (`PAYPAL_SANDBOX`) → `checkout.url` en sandbox.paypal.com → la API recibe el retorno (`/api/pagos/paypal/retorno` o `/cancelado`) y vuelve a `#/paciente/solicitudes/{id}?pago=…`; "Verificar pago": `GET /api/pagos/{id}/estado` | `pagos:crear` | `Idempotency-Key`; la captura la hace la API |
+| Pagar por transferencia / QR | `POST /api/pagos`, `GET /api/pagos/{id}` (instrucciones), `GET /api/pagos/{id}/qr`, `POST /api/pagos/{id}/comprobante` | `pagos:crear` | `Idempotency-Key`; queda en verificación del laboratorio |
 | Mis resultados | `GET /api/resultados`, `GET /api/resultados/{id}` | `resultados:ver_propios` | Solo publicados |
 | PDF del resultado | `GET /api/resultados/{id}/pdf` | `resultados:descargar_pdf` | |
 | Mis tratamientos | `GET /api/tratamientos`, `GET /api/tratamientos/{id}` | `tratamientos:ver_propios` | |
@@ -61,7 +62,7 @@ definidas y documentadas:
 | Validar y publicar / corregir | `GET /api/resultados/{id}`, `POST /api/resultados/{id}/validar` | `If-Match` obligatorio |
 | Por validar | `GET /api/resultados?estado=BORRADOR` | |
 | Agenda del día | `GET /api/citas`, `GET /api/citas/{id}`, `PATCH /api/citas/{id}/estado` | `If-Match` obligatorio |
-| Pagos en ventanilla | `GET /api/pagos`, `POST /api/pagos`, `POST /api/pagos/{id}/confirmar-manual` | `Idempotency-Key` |
+| Verificación de pagos y cobro en ventanilla | `GET /api/pagos?metodo&estado`, `POST /api/pagos`, `POST /api/pagos/{id}/confirmar-manual` | Transferencias/QR con comprobante reportado; efectivo con `Idempotency-Key` |
 
 ### Médico tratante
 

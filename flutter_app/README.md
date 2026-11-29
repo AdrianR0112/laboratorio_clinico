@@ -31,7 +31,7 @@ Usuarios de prueba: `paciente01..25@correo.test` (contraseña `Lab2026*`) o una 
 | Panel del paciente | | (secciones según los permisos de abajo) |
 | Reservar cita (días y horarios con cupos) | | `citas:crear` |
 | Mis citas | | `citas:ver_propias` (cancelar: `citas:cancelar`) |
-| Solicitudes de exámenes y pagos | | `pagos:ver_propios` (pagar: `pagos:crear`) |
+| Solicitudes de exámenes y pagos (PayPal Sandbox, transferencia bancaria o QR con reporte de comprobante) | | `pagos:ver_propios` (pagar: `pagos:crear`) |
 | Mis resultados y detalle | | `resultados:ver_propios` (PDF: `resultados:descargar_pdf`) |
 | Mis tratamientos y detalle | | `tratamientos:ver_propios` |
 
@@ -47,6 +47,8 @@ Interfaces consumidas (endpoint por pantalla): [docs/interfaces_clientes.md](../
 - **Control optimista:** para cancelar citas se envía `If-Match` con el `ETag` vigente; si el registro cambió se
   muestra "El registro cambió" y se recarga.
 - **Pagos:** cada intento usa una `Idempotency-Key`; los botones se deshabilitan mientras hay una petición en curso.
+  PayPal abre sandbox.paypal.com en la misma pestaña y vuelve con `?pago=aprobado|rechazado|cancelado`; la captura la
+  hace la API. Transferencia/QR muestran los datos de pago y el paciente reporta su comprobante.
 - **Sesión:** JWT con renovación automática (refresh token) ante un 401; si falla, se cierra la sesión.
 - **Contingencia:** si la API responde con datos de Supabase (`X-Data-Source: supabase`) aparece un aviso de modo solo lectura.
 

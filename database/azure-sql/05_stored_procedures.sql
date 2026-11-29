@@ -996,11 +996,13 @@ BEGIN
 END;
 GO
 
--- Tras crear la sesión en la pasarela (Stripe Checkout / orden PayPal) se guarda su referencia
+-- Guarda la referencia externa y pasa el pago a PROCESANDO:
+--   PayPal: id de la orden creada (y URL de aprobación); transferencia/QR: n.º de comprobante reportado por el paciente
 CREATE OR ALTER PROCEDURE pagos.sp_asignar_referencia_pago
     @pago_id            INT,
     @referencia_externa VARCHAR(120),
-    @url_checkout       NVARCHAR(500) = NULL
+    @url_checkout       NVARCHAR(500) = NULL,
+    @payload_json       NVARCHAR(MAX) = NULL     -- datos adicionales para la trazabilidad (p. ej. banco y fecha)
 AS
 BEGIN
     SET NOCOUNT ON; SET XACT_ABORT ON;
@@ -1010,10 +1012,12 @@ BEGIN
             SELECT @estado = estado FROM pagos.pagos WITH (UPDLOCK, ROWLOCK) WHERE id = @pago_id;
             IF @estado IS NULL THROW 50033, N'Pago no encontrado.', 1;
             IF @estado NOT IN ('PENDIENTE','PROCESANDO') THROW 50031, N'El pago ya no admite cambios.', 1;
+            IF @payload_json IS NOT NULL AND ISJSON(@payload_json) <> 1 THROW 50021, N'Payload JSON inválido.', 1;
 
             INSERT INTO pagos.pago_eventos (pago_id, estado_anterior, estado_nuevo, origen, payload_json)
             VALUES (@pago_id, @estado, 'PROCESANDO', 'API',
-                    (SELECT @referencia_externa AS referencia_externa FOR JSON PATH, WITHOUT_ARRAY_WRAPPER));
+                    COALESCE(@payload_json,
+                             (SELECT @referencia_externa AS referencia_externa FOR JSON PATH, WITHOUT_ARRAY_WRAPPER)));
 
             UPDATE pagos.pagos
             SET estado = 'PROCESANDO', referencia_externa = @referencia_externa,

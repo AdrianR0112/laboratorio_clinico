@@ -337,9 +337,9 @@ Todas las fechas `DATETIME2` se almacenan en **UTC** (`SYSUTCDATETIME()`); `dbo.
 | Columna | Tipo | Nulo | Clave | Restricción / descripción |
 |---|---|---|---|---|
 | id | INT IDENTITY | No | PK | |
-| codigo | VARCHAR(20) | No | UQ | CK STRIPE_TEST, PAYPAL_SANDBOX, MERCADOPAGO_TEST, TRANSFERENCIA, QR, EFECTIVO |
+| codigo | VARCHAR(20) | No | UQ | CK PAYPAL_SANDBOX, TRANSFERENCIA, QR, EFECTIVO |
 | nombre | NVARCHAR(80) | No | | |
-| es_pasarela | BIT | No | | 1 = pasarela sandbox; 0 = simulado/manual |
+| es_pasarela | BIT | No | | 1 = pasarela en línea (PayPal Sandbox); 0 = verificación manual (transferencia, QR, efectivo) |
 | activo | BIT | No | | DF 1 |
 
 ### pagos.pagos — Intentos de pago

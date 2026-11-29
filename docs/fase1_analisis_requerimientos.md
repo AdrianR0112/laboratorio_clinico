@@ -24,7 +24,7 @@ un tratamiento. El proceso tiene tres dimensiones:
 | Médico tratante | Revisar resultados (alertas fuera de rango), registrar observaciones, solicitar exámenes, prescribir tratamientos y seguimiento | Angular / Flutter |
 | Administrador | Gestionar personal, usuarios, roles y permisos, catálogo, franjas horarias, monitorear replicación, auditoría y logs | Angular |
 | Sistema externo | Consultar resultados, estado de solicitudes y disponibilidad por SOAP | Cliente SOAP |
-| Pasarela de pago (sandbox) | Confirmar o rechazar pagos (webhook / consulta) | Stripe test / simulación |
+| Pasarela de pago (sandbox) | Aprobar, capturar o rechazar pagos (retorno, consulta, webhook) | PayPal Sandbox |
 | Servicio de correo | Entregar notificaciones | Resend |
 | Worker de sincronización | Replicar a Supabase y MongoDB, enviar correos, expirar pagos | Proceso en Docker |
 
@@ -121,7 +121,7 @@ sequenceDiagram
 | RF05 | Generar franjas horarias a partir del horario de atención |
 | RF06 | Reservar, cancelar y cambiar estado de citas sin sobreventa de cupos |
 | RF07 | Crear solicitudes de exámenes (paciente, médico o ventanilla) con precio congelado |
-| RF08 | Registrar pagos en sandbox (Stripe test / simulación / transferencia / QR), confirmación, rechazo y expiración |
+| RF08 | Registrar pagos con PayPal Sandbox, transferencia bancaria o QR (efectivo en ventanilla), confirmación, rechazo y expiración |
 | RF09 | Registrar toma de muestra, resultados por parámetro con detección de valores fuera de rango |
 | RF10 | Validar, publicar y corregir resultados con control de versión |
 | RF11 | Registrar observaciones médicas, tratamientos con indicaciones y seguimientos |

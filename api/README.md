@@ -35,7 +35,7 @@ docker exec laboratorio-api python scripts/cliente_soap.py           # cliente S
 | Citas | `/api/citas` | franjas, reserva, listado, detalle (ETag), cancelar (If-Match), estado (If-Match obligatorio) |
 | Exámenes | `/api/solicitudes` | solicitudes, anulación, toma de muestra, lista de trabajo |
 | Resultados | `/api/resultados` | registro/corrección, validación (If-Match), consulta, PDF, observaciones médicas |
-| Pagos | `/api/pagos` | inicio idempotente (`Idempotency-Key`), sandbox simulado, Stripe test, confirmación manual, webhook, expiración |
+| Pagos | `/api/pagos` | inicio idempotente (`Idempotency-Key`), PayPal Sandbox (orden, retorno con captura, polling, webhook), transferencia/QR con comprobante, confirmación manual, expiración |
 | Tratamientos | `/api/tratamientos` | prescripción con indicaciones, seguimiento (ALTA finaliza) |
 | Notificaciones | `/api/notificaciones` | cola de correos (Resend) |
 | Catálogo | `/api/catalogo` | ADMIN (`examenes:catalogo`): categorías, tipos de examen (PUT con If-Match obligatorio), parámetros y rangos |
@@ -65,13 +65,20 @@ Los `THROW 50xxx` de los procedimientos se traducen a HTTP (ver `app/errors.py`)
 
 ## Pagos de prueba
 
-| Método | Comportamiento |
-|---|---|
-| `STRIPE_TEST` | Con `STRIPE_SECRET_KEY=sk_test_...`: Stripe Checkout + webhook firmado + `GET /api/pagos/{id}/estado`. Sin clave: sandbox simulado |
-| `PAYPAL_SANDBOX`, `MERCADOPAGO_TEST` | Sandbox simulado: `POST /api/pagos/{id}/simular` con `tarjeta_prueba` 4242424242424242 (aprueba), 4000000000000002 (rechaza), 4000000000009995 (fondos insuficientes) |
-| `TRANSFERENCIA`, `QR`, `EFECTIVO` | Devuelve instrucciones/QR ficticios; el laboratorista confirma o rechaza con `confirmar-manual` |
+Sin dinero real. Métodos: `PAYPAL_SANDBOX`, `TRANSFERENCIA`, `QR` (paciente) y `EFECTIVO` (solo ventanilla).
 
-Pagos no confirmados expiran a los `PAGO_MINUTOS_EXPIRACION` minutos (worker cada 60 s).
+| Método | Flujo |
+|---|---|
+| `PAYPAL_SANDBOX` | `POST /api/pagos` crea la orden en PayPal (Orders API v2, `PayPal-Request-Id` idempotente) y devuelve `checkout.url`. El paciente aprueba en sandbox.paypal.com; PayPal redirige a `GET /api/pagos/paypal/retorno`, donde **la API captura la orden**, valida monto y moneda, registra el pago (`evento_externo_id` = id de captura) y redirige al portal (`PORTAL_PACIENTE_URL/#/paciente/solicitudes/{id}?pago=aprobado`). Cancelar → `GET /api/pagos/paypal/cancelado` → RECHAZADO. Respaldo: `GET /api/pagos/{id}/estado` (captura si quedó aprobada) y `POST /api/pagos/webhook/paypal` (firma verificada; requiere dominio público y `PAYPAL_WEBHOOK_ID`) |
+| `TRANSFERENCIA`, `QR` | Instrucciones con los datos bancarios de `BANCO_*` (QR en PNG: `GET /api/pagos/{id}/qr`). El paciente reporta su comprobante (`POST /api/pagos/{id}/comprobante` → PROCESANDO) y el laboratorista confirma o rechaza (`confirmar-manual`) |
+| `EFECTIVO` | Solo personal en ventanilla: registra y confirma con el número de recibo |
+
+Configurar PayPal Sandbox: en https://developer.paypal.com → Apps & Credentials (modo **Sandbox**) crear una app REST y
+copiar Client ID y Secret a `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET`; en *Sandbox accounts* usar la cuenta
+**Personal** (comprador) para aprobar los pagos de prueba.
+
+PayPal expira a los `PAGO_MINUTOS_EXPIRACION` minutos y transferencia/QR a las `PAGO_HORAS_EXPIRACION_MANUAL` horas
+(job del worker cada 60 s).
 
 ## Correo
 

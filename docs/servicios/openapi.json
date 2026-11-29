@@ -519,9 +519,7 @@
           "metodo": {
             "type": "string",
             "enum": [
-              "STRIPE_TEST",
               "PAYPAL_SANDBOX",
-              "MERCADOPAGO_TEST",
               "TRANSFERENCIA",
               "QR",
               "EFECTIVO"
@@ -534,33 +532,30 @@
         ],
         "additionalProperties": false
       },
-      "SimularPago": {
+      "Comprobante": {
         "type": "object",
         "properties": {
-          "resultado": {
+          "numero": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9\\-_/.]{4,60}$",
+            "description": "Número de comprobante o referencia de la transferencia/QR."
+          },
+          "banco_origen": {
             "type": "string",
             "default": null,
-            "enum": [
-              "APROBADO",
-              "RECHAZADO",
-              null
-            ],
+            "maxLength": 80,
             "nullable": true
           },
-          "tarjeta_prueba": {
+          "fecha": {
             "type": "string",
+            "format": "date",
             "default": null,
-            "pattern": "^\\d{16}$",
-            "description": "Tarjetas de prueba: 4242424242424242 aprueba, 4000000000000002 rechaza, 4000000000009995 fondos insuficientes.",
-            "nullable": true
-          },
-          "motivo": {
-            "type": "string",
-            "default": null,
-            "maxLength": 300,
             "nullable": true
           }
         },
+        "required": [
+          "numero"
+        ],
         "additionalProperties": false
       },
       "ConfirmarManual": {
@@ -2082,7 +2077,8 @@
             }
           }
         },
-        "summary": "Registra una solicitud de pago. Idempotente por la cabecera Idempotency-Key.",
+        "summary": "Registra un intento de pago (idempotente por Idempotency-Key).",
+        "description": "PAYPAL_SANDBOX devuelve `checkout.url` (aprobación en PayPal); TRANSFERENCIA/QR devuelven las instrucciones.",
         "tags": [
           "pagos"
         ],
@@ -2149,6 +2145,23 @@
               "nullable": true
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "metodo",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "enum": [
+                "PAYPAL_SANDBOX",
+                "TRANSFERENCIA",
+                "QR",
+                "EFECTIVO",
+                null
+              ],
+              "nullable": true
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -2195,7 +2208,7 @@
             "$ref": "#/components/responses/DEFAULT_ERROR"
           }
         },
-        "summary": "Consulta la confirmación del pago. Con Stripe activo consulta la pasarela (polling) y actualiza el estado.",
+        "summary": "Polling: para PayPal consulta la orden y, si el comprador ya la aprobó, la captura.",
         "tags": [
           "pagos"
         ]
@@ -2212,7 +2225,84 @@
         }
       ]
     },
-    "/api/pagos/{pago_id}/simular": {
+    "/api/pagos/paypal/retorno": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "return_url de PayPal: captura la orden aprobada (del lado del servidor) y redirige al portal del paciente.",
+        "tags": [
+          "pagos"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "description": "Id de la orden de PayPal"
+          }
+        ]
+      }
+    },
+    "/api/pagos/paypal/cancelado": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "cancel_url de PayPal: el comprador abandonó el pago -> RECHAZADO (puede reintentar).",
+        "tags": [
+          "pagos"
+        ],
+        "security": []
+      }
+    },
+    "/api/pagos/webhook/paypal": {
+      "post": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Webhook de PayPal (requiere dominio público y PAYPAL_WEBHOOK_ID). Verifica la firma con PayPal.",
+        "tags": [
+          "pagos"
+        ],
+        "security": []
+      }
+    },
+    "/api/pagos/{pago_id}/qr": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Imagen PNG del código QR de pago (método QR).",
+        "tags": [
+          "pagos"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "pago_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/pagos/{pago_id}/comprobante": {
       "post": {
         "responses": {
           "422": {
@@ -2227,12 +2317,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SimularPago"
+                "$ref": "#/components/schemas/Comprobante"
               }
             }
           }
         },
-        "summary": "Sandbox simulado: emula la respuesta de la pasarela (equivale a recibir su webhook).",
+        "summary": "El paciente reporta el comprobante de su transferencia/QR; el pago queda PROCESANDO hasta que el\nlaboratorio lo verifique.",
         "tags": [
           "pagos"
         ]
@@ -2285,20 +2375,6 @@
           }
         }
       ]
-    },
-    "/api/pagos/webhook/stripe": {
-      "post": {
-        "responses": {
-          "default": {
-            "$ref": "#/components/responses/DEFAULT_ERROR"
-          }
-        },
-        "summary": "Webhook de Stripe (modo prueba). Verifica la firma; idempotente por id de evento.",
-        "tags": [
-          "pagos"
-        ],
-        "security": []
-      }
     },
     "/api/pagos/expirar": {
       "post": {
@@ -3117,7 +3193,7 @@
     },
     {
       "name": "pagos",
-      "description": "Servicio de pagos (sandbox)"
+      "description": "Servicio de pagos: PayPal Sandbox, transferencia bancaria y QR"
     },
     {
       "name": "tratamientos",

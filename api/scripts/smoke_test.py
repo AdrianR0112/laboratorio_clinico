@@ -97,16 +97,42 @@ def main():
               json={"solicitud_id": sol["solicitud_id"], "metodo": "PAYPAL_SANDBOX"}).json()
     paso("Idempotencia: mismo Idempotency-Key devuelve el mismo pago", p1["pago"]["pago_id"] == p1b["pago"]["pago_id"],
          f"({p1['pago']['codigo']}, {p1['pago']['estado']})")
-    r = req("POST", f"/api/pagos/{p1['pago']['pago_id']}/simular", tp, esperado=200,
-            json={"tarjeta_prueba": "4000000000000002"}).json()
-    paso("Pago rechazado (tarjeta de prueba declinada)", r["pago"]["estado"] == "RECHAZADO", f"({r['pago']['motivo_rechazo']})")
+    url = (p1["checkout"] or {}).get("url") or ""
+    paso("Orden PayPal Sandbox creada", p1["pago"]["estado"] == "PROCESANDO" and "sandbox.paypal.com" in url,
+         f"(orden {p1['pago']['referencia_externa']})")
+    e = req("GET", f"/api/pagos/{p1['pago']['pago_id']}/estado", tp, esperado=200).json()
+    paso("Polling: orden sin aprobar sigue PROCESANDO", e["estado"] == "PROCESANDO")
+    r = req("GET", f"/api/pagos/paypal/cancelado?token={p1['pago']['referencia_externa']}", allow_redirects=False)
+    e = req("GET", f"/api/pagos/{p1['pago']['pago_id']}", tp, esperado=200).json()
+    paso("Cancelación en PayPal -> RECHAZADO y regreso al portal",
+         r.status_code == 302 and "pago=cancelado" in r.headers.get("Location", "") and e["estado"] == "RECHAZADO",
+         f"({e['motivo_rechazo']})")
+    req("POST", "/api/pagos", tp, esperado=422, headers={"Idempotency-Key": uuid.uuid4().hex},
+        json={"solicitud_id": sol["solicitud_id"], "metodo": "STRIPE_TEST"})
+    paso("Método de pago eliminado (Stripe) -> 422", True)
+    req("POST", "/api/pagos", tp, esperado=422, headers={"Idempotency-Key": uuid.uuid4().hex},
+        json={"solicitud_id": sol["solicitud_id"], "metodo": "EFECTIVO"})
+    paso("Efectivo solo en ventanilla -> 422 para el paciente", True)
     p2 = req("POST", "/api/pagos", tp, esperado=201, headers={"Idempotency-Key": uuid.uuid4().hex},
-             json={"solicitud_id": sol["solicitud_id"], "metodo": "STRIPE_TEST"}).json()
-    r = req("POST", f"/api/pagos/{p2['pago']['pago_id']}/simular", tp, esperado=200,
-            json={"tarjeta_prueba": "4242424242424242"}).json()
-    paso("Reintento aprobado", r["pago"]["estado"] == "APROBADO", f"({r['pago']['codigo']}, eventos={len(r['pago']['eventos'])})")
-    req("POST", f"/api/pagos/{p2['pago']['pago_id']}/simular", tp, esperado=409, json={"resultado": "RECHAZADO"})
-    paso("Cambio de estado inválido sobre pago aprobado -> 409", True)
+             json={"solicitud_id": sol["solicitud_id"], "metodo": "TRANSFERENCIA"}).json()
+    ins = p2["checkout"]["instrucciones"]
+    paso("Transferencia: datos bancarios", bool(ins.get("cuenta")) and ins.get("referencia") == p2["pago"]["codigo"],
+         f"({ins['banco']} {ins['cuenta']})")
+    r = req("POST", f"/api/pagos/{p2['pago']['pago_id']}/comprobante", tp, esperado=200,
+            json={"numero": f"TRX-{uuid.uuid4().hex[:8]}", "banco_origen": "Banco de Pruebas"}).json()
+    paso("Comprobante reportado -> PROCESANDO", r["estado"] == "PROCESANDO", f"({r['referencia_externa']})")
+    req("POST", f"/api/pagos/{p2['pago']['pago_id']}/confirmar-manual", tp, esperado=403, json={"aprobado": True})
+    paso("El paciente no puede confirmar su propio pago -> 403", True)
+    tlp = login("laboratorista1@bioandes.test")
+    r = req("POST", f"/api/pagos/{p2['pago']['pago_id']}/confirmar-manual", tlp, esperado=200, json={"aprobado": True}).json()
+    paso("Laboratorio verifica el comprobante -> APROBADO", r["pago"]["estado"] == "APROBADO",
+         f"({r['pago']['codigo']}, eventos={len(r['pago']['eventos'])})")
+    req("POST", f"/api/pagos/{p2['pago']['pago_id']}/confirmar-manual", tlp, esperado=409,
+        json={"aprobado": False, "motivo": "x"})
+    paso("Cambio de estado sobre pago aprobado -> 409", True)
+    q = req("POST", "/api/pagos", tp, esperado=409, headers={"Idempotency-Key": uuid.uuid4().hex},
+            json={"solicitud_id": sol["solicitud_id"], "metodo": "QR"})
+    paso("Solicitud ya pagada no admite otro pago -> 409", True)
     sol = req("GET", f"/api/solicitudes/{sol['solicitud_id']}", tp, esperado=200).json()
     paso("Solicitud PAGADA", sol["estado"] == "PAGADA")
 

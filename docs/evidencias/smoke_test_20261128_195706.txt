@@ -1,0 +1,53 @@
+API: http://127.0.0.1:8000
+1. Disponibilidad
+  ✔ Azure SQL UP (182.7 ms, instancia api1)
+  ✔ Catálogo público (23 exámenes)
+2. Registro y autenticación del paciente
+  ✔ Validación de registro inválido -> 422 
+  ✔ Registro de paciente -> 201 (paciente_id=28)
+  ✔ Email duplicado -> 409 
+  ✔ Login con contraseña incorrecta -> 401 
+  ✔ Login + /me (roles=PACIENTE)
+  ✔ Sin token -> 401 
+  ✔ Paciente en endpoint de admin -> 403 
+3. Cita (control de concurrencia en BD)
+  ✔ Reserva de cita -> 201 (CIT-000054, ETag "0000000000004b39")
+  ✔ Doble reserva misma franja -> 409 
+4. Solicitud de exámenes y pago
+  ✔ Solicitud creada (SOL-000031, total $11.0)
+  ✔ Pago sin Idempotency-Key -> 400 
+  ✔ Idempotencia: mismo Idempotency-Key devuelve el mismo pago (PAG-000032, PROCESANDO)
+  ✔ Orden PayPal Sandbox creada (orden 8G851175HF168691K)
+  ✔ Polling: orden sin aprobar sigue PROCESANDO 
+  ✔ Cancelación en PayPal -> RECHAZADO y regreso al portal (Pago cancelado por el paciente en PayPal)
+  ✔ Método de pago eliminado (Stripe) -> 422 
+  ✔ Efectivo solo en ventanilla -> 422 para el paciente 
+  ✔ Transferencia: datos bancarios (Banco de Pruebas (ficticio) 2200000000)
+  ✔ Comprobante reportado -> PROCESANDO (TRX-dc843a91)
+  ✔ El paciente no puede confirmar su propio pago -> 403 
+  ✔ Laboratorio verifica el comprobante -> APROBADO (PAG-000033, eventos=3)
+  ✔ Cambio de estado sobre pago aprobado -> 409 
+  ✔ Solicitud ya pagada no admite otro pago -> 409 
+  ✔ Solicitud PAGADA 
+5. Laboratorio: muestra, resultado, validación
+  ✔ Resultado registrado HEM-001 (muestra MUE-0000021)
+  ✔ Validar sin If-Match -> 428 / con ETag obsoleto -> 409 
+  ✔ Resultado publicado 
+  ✔ Resultado registrado BIO-001 (muestra MUE-0000022)
+  ✔ Validar sin If-Match -> 428 / con ETag obsoleto -> 409 
+  ✔ Resultado publicado 
+  ✔ Paciente ve su resultado y no el de otro (404) 
+  ✔ Descarga PDF (3416 bytes, sha256 d3347e594e21…)
+6. Médico tratante
+  ✔ Tratamiento registrado (id 5)
+  ✔ Seguimiento con ALTA finaliza el tratamiento 
+  ✔ Paciente consulta sus tratamientos 
+7. Control optimista en citas (ETag / If-Match)
+  ✔ Cancelación con ETag obsoleto -> 409 
+  ✔ Cancelación con ETag vigente 
+8. Administración y trazabilidad
+  ✔ Dashboard (ingresos $405.0)
+  ✔ Auditoría del pago (3 cambios)
+  ✔ Estado de replicación 
+
+TODO OK: 42 verificaciones en 63.7 s

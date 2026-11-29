@@ -17,7 +17,7 @@ const MENUS: Record<string, Item[]> = {
     { etiqueta: 'Lista de trabajo', icono: 'biotech', ruta: '/laboratorio' },
     { etiqueta: 'Por validar', icono: 'fact_check', ruta: '/laboratorio/validar' },
     { etiqueta: 'Agenda del día', icono: 'calendar_month', ruta: '/laboratorio/agenda' },
-    { etiqueta: 'Pagos en ventanilla', icono: 'point_of_sale', ruta: '/laboratorio/pagos' },
+    { etiqueta: 'Verificación de pagos', icono: 'point_of_sale', ruta: '/laboratorio/pagos' },
     { etiqueta: 'Pacientes', icono: 'groups', ruta: '/pacientes' },
     { etiqueta: 'Reportes', icono: 'summarize', ruta: '/reportes' },
   ],

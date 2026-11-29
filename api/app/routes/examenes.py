@@ -26,7 +26,7 @@ def solicitud_detalle(solicitud_id: int) -> dict:
         for e in s["examenes"]:
             if e["estado_resultado"] not in ("PUBLICADO", "CORREGIDO"):
                 e["resultado_id"] = e["estado_resultado"] = None
-    s["pagos"] = azure.consulta("SELECT pago_id, codigo, estado, monto, metodo, created_at, fecha_confirmacion, "
+    s["pagos"] = azure.consulta("SELECT pago_id, codigo, estado, monto, metodo, referencia_externa, created_at, fecha_confirmacion, "
                                 "motivo_rechazo FROM pagos.vw_pagos_resumen WHERE solicitud_id = ? ORDER BY pago_id",
                                 solicitud_id)
     return s

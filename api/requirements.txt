@@ -14,3 +14,4 @@ reportlab==4.2.2
 lxml==5.2.2
 gunicorn==22.0.0
 zeep==4.2.1
+segno==1.6.1

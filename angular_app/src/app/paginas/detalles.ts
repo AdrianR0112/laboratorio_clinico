@@ -183,7 +183,7 @@ export class TratamientoDetalle {
       <mat-card><mat-card-content><h3>Pagos</h3>
         <table class="tabla"><tbody>
           @for (p of s.pagos; track p.pago_id) {
-            <tr><td>{{ p.codigo }}</td><td>{{ p.metodo }}</td><td>{{ d(p.monto) }}</td><td>{{ fh(p.created_at) }}</td>
+            <tr><td>{{ p.codigo }}</td><td>{{ p.metodo }}<br><small>{{ p.referencia_externa ?? '' }}</small></td><td>{{ d(p.monto) }}</td><td>{{ fh(p.created_at) }}</td>
               <td>{{ p.motivo_rechazo ?? '' }}</td><td><app-estado [valor]="p.estado" /></td></tr>
           } @empty { <tr><td class="vacio">Sin pagos.</td></tr> }
         </tbody></table>

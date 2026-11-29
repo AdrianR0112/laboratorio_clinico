@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,24 +8,39 @@ import '../../core/api.dart';
 import '../../core/sesion.dart';
 import '../../core/ui.dart';
 
+/// Medios de pago disponibles para el paciente (el efectivo solo se registra en ventanilla).
 const _metodos = {
-  'STRIPE_TEST': ('Tarjeta (Stripe modo prueba)', Icons.credit_card),
-  'PAYPAL_SANDBOX': ('PayPal Sandbox', Icons.account_balance_wallet_outlined),
-  'MERCADOPAGO_TEST': ('Mercado Pago (pruebas)', Icons.payments_outlined),
-  'TRANSFERENCIA': ('Transferencia bancaria', Icons.account_balance_outlined),
-  'QR': ('Código QR', Icons.qr_code_2),
+  'PAYPAL_SANDBOX': ('PayPal', 'Pague con su cuenta PayPal (entorno sandbox de pruebas).', Icons.account_balance_wallet_outlined),
+  'TRANSFERENCIA': ('Transferencia bancaria', 'Transfiera a la cuenta del laboratorio y reporte su comprobante.', Icons.account_balance_outlined),
+  'QR': ('Código QR', 'Escanee el código con la app de su banco y reporte el comprobante.', Icons.qr_code_2),
 };
 
-const _tarjetas = {
-  '4242424242424242': 'Aprobada',
-  '4000000000000002': 'Declinada',
-  '4000000000009995': 'Fondos insuficientes',
+const _nombresMetodo = {
+  'PAYPAL_SANDBOX': 'PayPal',
+  'TRANSFERENCIA': 'Transferencia',
+  'QR': 'Código QR',
+  'EFECTIVO': 'Efectivo (ventanilla)',
+};
+
+const _etiquetas = {
+  'banco': 'Banco',
+  'cuenta': 'N.º de cuenta',
+  'tipo': 'Tipo de cuenta',
+  'titular': 'Titular',
+  'identificacion': 'RUC / identificación',
+  'monto': 'Monto',
+  'referencia': 'Referencia (incluir en la transferencia)',
 };
 
 /// Detalle de una solicitud del paciente: exámenes, resultados y pagos. Pagar exige el permiso `pagos:crear`.
+///
+/// PayPal: la API crea la orden y el paciente la aprueba en sandbox.paypal.com; PayPal lo devuelve a esta pantalla
+/// con `?pago=aprobado|rechazado|cancelado|pendiente` (la captura la hace la API).
+/// Transferencia/QR: el paciente reporta su comprobante y el laboratorio lo verifica.
 class SolicitudDetallePage extends StatefulWidget {
-  const SolicitudDetallePage({super.key, required this.id});
+  const SolicitudDetallePage({super.key, required this.id, this.resultadoPago});
   final int id;
+  final String? resultadoPago;
 
   @override
   State<SolicitudDetallePage> createState() => _SolicitudDetallePageState();
@@ -31,46 +48,121 @@ class SolicitudDetallePage extends StatefulWidget {
 
 class _SolicitudDetallePageState extends State<SolicitudDetallePage> {
   late Future<Json> _futuro = _cargar();
-  String _metodo = 'STRIPE_TEST';
-  String? _clave; // Idempotency-Key del intento actual (se reutiliza si el usuario reintenta)
+  String _metodo = 'PAYPAL_SANDBOX';
+  String? _clave; // Idempotency-Key del intento actual (se reutiliza si el usuario reintenta el envío)
   bool _enviando = false;
-  Json? _checkout;
+  bool _cambiarMetodo = false;
+  Uint8List? _qr;
+  int? _qrPago;
+  final _comprobante = TextEditingController();
+  final _banco = TextEditingController();
+  final _form = GlobalKey<FormState>();
 
-  Future<Json> _cargar() async => (await Api.i.get<Map>('/api/solicitudes/${widget.id}')).cast<String, dynamic>();
+  @override
+  void initState() {
+    super.initState();
+    final r = widget.resultadoPago;
+    if (r != null) WidgetsBinding.instance.addPostFrameCallback((_) => _avisoRetorno(r));
+  }
+
+  void _avisoRetorno(String r) {
+    if (!mounted) return;
+    switch (r) {
+      case 'aprobado':
+        mostrarMensaje(context, 'Pago aprobado en PayPal. Le enviamos la confirmación por correo.');
+      case 'rechazado':
+        mostrarMensaje(context, 'PayPal no aprobó el pago. Puede intentar de nuevo o elegir otro medio.', error: true);
+      case 'cancelado':
+        mostrarMensaje(context, 'Canceló el pago en PayPal. Puede intentarlo de nuevo cuando quiera.', error: true);
+      default:
+        mostrarMensaje(context, 'Estamos confirmando su pago con PayPal. Use "Verificar pago" en unos segundos.');
+    }
+  }
+
+  /// Solicitud + detalle del intento de pago abierto (instrucciones, URL de PayPal, eventos).
+  Future<Json> _cargar() async {
+    final sol = (await Api.i.get<Map>('/api/solicitudes/${widget.id}')).cast<String, dynamic>();
+    final abierto = (sol['pagos'] as List).cast<Map>().lastWhere(
+        (p) => ['PENDIENTE', 'PROCESANDO'].contains(p['estado']),
+        orElse: () => const {});
+    if (abierto.isNotEmpty && sol['estado'] == 'PENDIENTE_PAGO') {
+      sol['_abierto'] = (await Api.i.get<Map>('/api/pagos/${abierto['pago_id']}')).cast<String, dynamic>();
+      if (abierto['metodo'] == 'QR' && _qrPago != abierto['pago_id']) {
+        _qr = await Api.i.bytes('/api/pagos/${abierto['pago_id']}/qr');
+        _qrPago = abierto['pago_id'] as int;
+      }
+    }
+    return sol;
+  }
+
   void _recargar() => setState(() => _futuro = _cargar());
 
-  Future<void> _iniciarPago(String metodo) async {
+  Future<void> _iniciarPago() async {
     setState(() => _enviando = true);
     _clave ??= Api.i.nuevaClaveIdempotencia();
+    String? url;
+    final ok = await ejecutar(context, () async {
+      final r = await Api.i.post<Map>('/api/pagos', cuerpo: {'solicitud_id': widget.id, 'metodo': _metodo}, idempotencia: _clave);
+      url = (r['checkout'] as Map?)?['url'] as String?;
+    });
+    _clave = null;
+    if (!mounted) return;
+    setState(() {
+      _enviando = false;
+      _cambiarMetodo = false;
+    });
+    if (ok && _metodo == 'PAYPAL_SANDBOX' && url != null) {
+      await _irAPaypal(url!);
+      return;
+    }
+    _recargar();
+  }
+
+  /// Abre PayPal en la misma pestaña; al terminar, PayPal vuelve a la API y esta redirige aquí.
+  Future<void> _irAPaypal(String url) async {
+    await launchUrl(Uri.parse(url), webOnlyWindowName: '_self');
+  }
+
+  Future<void> _verificar(int pagoId) async {
+    setState(() => _enviando = true);
     await ejecutar(context, () async {
-      final r = await Api.i.post<Map>('/api/pagos', cuerpo: {'solicitud_id': widget.id, 'metodo': metodo}, idempotencia: _clave);
-      _checkout = {'pago': r['pago'], ...?(r['checkout'] as Map?)?.cast<String, dynamic>()};
-      final url = _checkout!['url'] as String?;
-      if (_checkout!['modo'] == 'STRIPE_TEST' && url != null) await launchUrl(Uri.parse(url));
+      final p = await Api.i.get<Map>('/api/pagos/$pagoId/estado');
+      if (!mounted) return;
+      switch (p['estado']) {
+        case 'APROBADO':
+          mostrarMensaje(context, 'Pago aprobado. Le enviamos la confirmación por correo.');
+        case 'RECHAZADO' || 'EXPIRADO':
+          mostrarMensaje(context, 'Pago ${p['estado']}: ${p['motivo_rechazo'] ?? ''}', error: true);
+        default:
+          mostrarMensaje(context, 'PayPal aún no registra su aprobación. Complete el pago en PayPal.');
+      }
     });
     if (mounted) setState(() => _enviando = false);
     _recargar();
   }
 
-  Future<void> _simular(int pagoId, String tarjeta) async {
+  Future<void> _reportar(int pagoId) async {
+    if (!_form.currentState!.validate()) return;
     setState(() => _enviando = true);
-    final ok = await ejecutar(context, () async {
-      final r = await Api.i.post<Map>('/api/pagos/$pagoId/simular', cuerpo: {'tarjeta_prueba': tarjeta});
-      final pago = r['pago'] as Map;
-      if (!mounted) return;
-      if (pago['estado'] == 'APROBADO') {
-        mostrarMensaje(context, 'Pago aprobado. Le enviamos la confirmación por correo.');
-      } else {
-        mostrarMensaje(context, 'Pago ${pago['estado']}: ${pago['motivo_rechazo']}. Puede intentar de nuevo.', error: true);
-      }
-    });
+    final ok = await ejecutar(context, () => Api.i.post('/api/pagos/$pagoId/comprobante', cuerpo: {
+          'numero': _comprobante.text.trim(),
+          if (_banco.text.trim().isNotEmpty) 'banco_origen': _banco.text.trim(),
+          'fecha': isoFecha(DateTime.now()),
+        }), exito: 'Comprobante enviado. El laboratorio verificará su pago.');
     if (!mounted) return;
-    setState(() {
-      _enviando = false;
-      _checkout = null;
-      _clave = null; // el intento terminó: el próximo pago es un intento nuevo
-    });
-    if (ok) _recargar();
+    setState(() => _enviando = false);
+    if (ok) {
+      _comprobante.clear();
+      _banco.clear();
+      _recargar();
+    }
+  }
+
+  @override
+  void dispose() {
+    _comprobante.dispose();
+    _banco.dispose();
+    super.dispose();
   }
 
   @override
@@ -87,7 +179,6 @@ class _SolicitudDetallePageState extends State<SolicitudDetallePage> {
         builder: (c, sol) {
           final pagos = (sol['pagos'] as List).cast<Map>();
           final pendiente = sol['estado'] == 'PENDIENTE_PAGO';
-          final abierto = pagos.where((p) => ['PENDIENTE', 'PROCESANDO'].contains(p['estado'])).toList();
           return ListView(padding: const EdgeInsets.all(16), children: [
             Seccion(
               titulo: '${sol['codigo']}',
@@ -116,18 +207,23 @@ class _SolicitudDetallePageState extends State<SolicitudDetallePage> {
                   ),
               ]),
             ),
-            if (pendiente && puedePagar) _seccionPago(c, abierto),
+            if (pendiente && puedePagar) _seccionPago(c, sol, (sol['_abierto'] as Map?)?.cast<String, dynamic>()),
             Seccion(
               titulo: 'Historial de pagos',
               child: pagos.isEmpty
                   ? const Text('Sin pagos registrados.')
                   : Column(children: [
-                      for (final p in pagos)
+                      for (final p in pagos.reversed)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: Icon(_metodos[p['metodo']]?.$2 ?? Icons.payments),
-                          title: Text('${p['codigo']} · ${dinero(p['monto'])} · ${p['metodo']}'),
-                          subtitle: Text('${fechaHora(p['created_at'])}${p['motivo_rechazo'] != null ? ' · ${p['motivo_rechazo']}' : ''}'),
+                          leading: Icon(_metodos[p['metodo']]?.$3 ?? Icons.payments),
+                          title: Text('${p['codigo']} · ${dinero(p['monto'])} · ${_nombresMetodo[p['metodo']] ?? p['metodo']}'),
+                          subtitle: Text([
+                            fechaHora(p['created_at']),
+                            if (p['referencia_externa'] != null)
+                              p['metodo'] == 'PAYPAL_SANDBOX' ? 'Orden ${p['referencia_externa']}' : 'Comprobante ${p['referencia_externa']}',
+                            if (p['motivo_rechazo'] != null) '${p['motivo_rechazo']}',
+                          ].join(' · ')),
                           trailing: EstadoChip(p['estado']),
                         ),
                     ]),
@@ -138,63 +234,122 @@ class _SolicitudDetallePageState extends State<SolicitudDetallePage> {
     );
   }
 
-  Widget _seccionPago(BuildContext c, List<Map> abiertos) {
-    // Intento en curso: recién creado (_checkout) o uno abierto con referencia del sandbox
-    final pagoAbierto = _checkout?['pago'] as Map? ??
-        abiertos.cast<Map?>().firstWhere((p) => true, orElse: () => null);
-    final esSandbox = pagoAbierto != null && ['STRIPE_TEST', 'PAYPAL_SANDBOX', 'MERCADOPAGO_TEST'].contains(pagoAbierto['metodo']);
-    final esManual = pagoAbierto != null && ['TRANSFERENCIA', 'QR'].contains(pagoAbierto['metodo']);
-    final instr = _checkout?['instrucciones'];
-
+  // ------------------------------------------------------------------ pago
+  Widget _seccionPago(BuildContext c, Json sol, Json? abierto) {
+    final mostrarSelector = abierto == null || _cambiarMetodo;
     return Seccion(
-      titulo: 'Pagar',
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (pagoAbierto == null) ...[
-          const Text('Seleccione el medio de pago (entorno de pruebas, sin dinero real):'),
-          const SizedBox(height: 8),
-          RadioGroup<String>(
-            groupValue: _metodo,
-            onChanged: (v) => setState(() => _metodo = v!),
-            child: Column(children: [
-              for (final m in _metodos.entries)
-                RadioListTile<String>(value: m.key, title: Text(m.value.$1), secondary: Icon(m.value.$2), dense: true),
-            ]),
-          ),
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            onPressed: _enviando ? null : () => _iniciarPago(_metodo),
-            icon: const Icon(Icons.lock_outline),
-            label: const Text('Continuar con el pago'),
-          ),
-        ] else if (esSandbox) ...[
-          Text('Pago ${pagoAbierto['codigo']} por ${dinero(pagoAbierto['monto'])} en proceso (${pagoAbierto['metodo']}).'),
-          const SizedBox(height: 8),
-          const Text('Pasarela de pruebas: elija una tarjeta de prueba para simular la respuesta del banco.'),
-          const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final t in _tarjetas.entries)
-              OutlinedButton.icon(
-                onPressed: _enviando ? null : () => _simular(pagoAbierto['pago_id'] as int, t.key),
-                icon: const Icon(Icons.credit_card),
-                label: Text('${t.key.substring(0, 4)} •••• ${t.key.substring(12)}  (${t.value})'),
-              ),
-          ]),
-        ] else if (esManual) ...[
-          Text('Pago ${pagoAbierto['codigo']} por ${dinero(pagoAbierto['monto'])} pendiente de verificación (${pagoAbierto['metodo']}).'),
-          const SizedBox(height: 8),
-          if (instr is Map)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Theme.of(c).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(8)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                for (final e in instr.entries) Dato('${e.key}', '${e.value}'),
-              ]),
-            ),
-          const SizedBox(height: 8),
-          const Text('El laboratorio confirmará su pago al verificar el comprobante.'),
-        ] else
-          Text('Pago ${pagoAbierto['codigo']} en estado ${pagoAbierto['estado']}.'),
-      ]),
+      titulo: 'Pagar ${dinero(sol['total'])}',
+      accion: abierto != null && !_cambiarMetodo
+          ? TextButton(onPressed: () => setState(() => _cambiarMetodo = true), child: const Text('Usar otro medio'))
+          : null,
+      child: mostrarSelector ? _selector() : _pagoEnCurso(c, abierto),
     );
+  }
+
+  Widget _selector() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Seleccione el medio de pago (entorno de pruebas, sin dinero real):'),
+        const SizedBox(height: 8),
+        RadioGroup<String>(
+          groupValue: _metodo,
+          onChanged: (v) => setState(() => _metodo = v!),
+          child: Column(children: [
+            for (final m in _metodos.entries)
+              RadioListTile<String>(value: m.key, title: Text(m.value.$1), subtitle: Text(m.value.$2), secondary: Icon(m.value.$3)),
+          ]),
+        ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          FilledButton.icon(
+            onPressed: _enviando ? null : _iniciarPago,
+            icon: _enviando
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : Icon(_metodo == 'PAYPAL_SANDBOX' ? Icons.open_in_new : Icons.arrow_forward),
+            label: Text(_metodo == 'PAYPAL_SANDBOX' ? 'Pagar con PayPal' : 'Continuar'),
+          ),
+          if (_cambiarMetodo) TextButton(onPressed: () => setState(() => _cambiarMetodo = false), child: const Text('Cancelar')),
+        ]),
+      ]);
+
+  Widget _pagoEnCurso(BuildContext c, Json p) {
+    final pagoId = p['pago_id'] as int;
+    final caja = BoxDecoration(color: Theme.of(c).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(8));
+    final vence = Text('Vigente hasta ${fechaHora(p['fecha_expiracion'])}.', style: TextStyle(color: Theme.of(c).hintColor));
+
+    if (p['metodo'] == 'PAYPAL_SANDBOX') {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Pago ${p['codigo']} con PayPal en proceso (orden ${p['referencia_externa'] ?? '—'}).'),
+        const SizedBox(height: 4),
+        const Text('Complete la aprobación en PayPal. Si ya la completó, verifique el pago.'),
+        vence,
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          if (p['url_checkout'] != null)
+            FilledButton.icon(
+                onPressed: _enviando ? null : () => _irAPaypal(p['url_checkout'] as String),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Continuar en PayPal')),
+          OutlinedButton.icon(
+              onPressed: _enviando ? null : () => _verificar(pagoId), icon: const Icon(Icons.sync), label: const Text('Verificar pago')),
+        ]),
+      ]);
+    }
+
+    final instr = ((p['instrucciones'] as Map?) ?? const {}).cast<String, dynamic>();
+    final reportado = p['estado'] == 'PROCESANDO';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Pago ${p['codigo']} por ${_nombresMetodo[p['metodo']]}.'),
+      vence,
+      const SizedBox(height: 8),
+      if (p['metodo'] == 'QR' && _qr != null)
+        Center(
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            color: Colors.white,
+            child: Image.memory(_qr!, width: 220, height: 220, filterQuality: FilterQuality.none),
+          ),
+        ),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        margin: const EdgeInsets.only(top: 8),
+        decoration: caja,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final k in ['banco', 'cuenta', 'tipo', 'titular', 'identificacion', 'referencia'])
+            if (instr[k] != null) Dato(_etiquetas[k]!, '${instr[k]}'),
+          Dato(_etiquetas['monto']!, dinero(instr['monto'] ?? p['monto'])),
+          if (instr['mensaje'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${instr['mensaje']}')),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      if (reportado)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.hourglass_top, color: Colors.orange.shade800),
+          title: Text('Comprobante ${p['referencia_externa']} enviado'),
+          subtitle: const Text('El laboratorio está verificando su pago. Recibirá un correo con la confirmación.'),
+        ),
+      Text(reportado ? '¿Se equivocó? Envíe el comprobante correcto:' : 'Cuando haya pagado, reporte su comprobante:',
+          style: Theme.of(c).textTheme.titleSmall),
+      const SizedBox(height: 8),
+      Form(
+        key: _form,
+        child: Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          SizedBox(
+            width: 240,
+            child: TextFormField(
+              controller: _comprobante,
+              decoration: const InputDecoration(labelText: 'N.º de comprobante'),
+              validator: (v) => RegExp(r'^[A-Za-z0-9\-_/.]{4,60}$').hasMatch((v ?? '').trim()) ? null : '4-60 letras o números',
+            ),
+          ),
+          SizedBox(
+            width: 220,
+            child: TextFormField(controller: _banco, decoration: const InputDecoration(labelText: 'Banco de origen (opcional)')),
+          ),
+          FilledButton.icon(
+              onPressed: _enviando ? null : () => _reportar(pagoId), icon: const Icon(Icons.send), label: const Text('Enviar comprobante')),
+        ]),
+      ),
+    ]);
   }
 }

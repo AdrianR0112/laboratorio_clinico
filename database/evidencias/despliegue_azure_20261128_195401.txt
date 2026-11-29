@@ -1,0 +1,1172 @@
+Despliegue en sql-ad-2026.database.windows.net/sql-ad-2026-adrian - Sat Nov 28 19:54:01 HPS 2026
+=== 00_drop_all.sql
+
+(8 rows affected)
+Script 00 completado: base de datos limpia.
+=== 01_schemas_tables.sql
+Script 01 completado: esquemas, secuencias y tablas creados.
+=== 02_indexes.sql
+Script 02 completado: índices creados.
+=== 03_views_functions.sql
+Script 03 completado: funciones y vistas creadas.
+=== 04_triggers.sql
+Script 04 completado: triggers de auditoría y outbox creados.
+=== 05_stored_procedures.sql
+Script 05 completado: procedimientos almacenados creados.
+=== 06_seed_data.sql
+usuario_id personal_id rol
+---------- ----------- ---
+1 NULL ADMIN
+usuario_id personal_id rol
+---------- ----------- ---
+2 1 MEDICO
+usuario_id personal_id rol
+---------- ----------- ---
+3 2 MEDICO
+usuario_id personal_id rol
+---------- ----------- ---
+4 3 MEDICO
+usuario_id personal_id rol
+---------- ----------- ---
+5 4 MEDICO
+usuario_id personal_id rol
+---------- ----------- ---
+6 5 MEDICO
+usuario_id personal_id rol
+---------- ----------- ---
+7 1 LABORATORISTA
+usuario_id personal_id rol
+---------- ----------- ---
+8 2 LABORATORISTA
+usuario_id personal_id rol
+---------- ----------- ---
+9 3 LABORATORISTA
+usuario_id personal_id rol
+---------- ----------- ---
+10 4 LABORATORISTA
+usuario_id paciente_id
+---------- -----------
+11 1
+usuario_id paciente_id
+---------- -----------
+12 2
+usuario_id paciente_id
+---------- -----------
+13 3
+usuario_id paciente_id
+---------- -----------
+14 4
+usuario_id paciente_id
+---------- -----------
+15 5
+usuario_id paciente_id
+---------- -----------
+16 6
+usuario_id paciente_id
+---------- -----------
+17 7
+usuario_id paciente_id
+---------- -----------
+18 8
+usuario_id paciente_id
+---------- -----------
+19 9
+usuario_id paciente_id
+---------- -----------
+20 10
+usuario_id paciente_id
+---------- -----------
+21 11
+usuario_id paciente_id
+---------- -----------
+22 12
+usuario_id paciente_id
+---------- -----------
+23 13
+usuario_id paciente_id
+---------- -----------
+24 14
+usuario_id paciente_id
+---------- -----------
+25 15
+usuario_id paciente_id
+---------- -----------
+26 16
+usuario_id paciente_id
+---------- -----------
+27 17
+usuario_id paciente_id
+---------- -----------
+28 18
+usuario_id paciente_id
+---------- -----------
+29 19
+usuario_id paciente_id
+---------- -----------
+30 20
+usuario_id paciente_id
+---------- -----------
+31 21
+usuario_id paciente_id
+---------- -----------
+32 22
+usuario_id paciente_id
+---------- -----------
+33 23
+usuario_id paciente_id
+---------- -----------
+34 24
+usuario_id paciente_id
+---------- -----------
+35 25
+franjas_creadas
+---------------
+448
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+36 CIT-000036 RESERVADA 2026-11-30 07:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+37 CIT-000037 RESERVADA 2026-11-30 08:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+38 CIT-000038 RESERVADA 2026-11-30 10:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+39 CIT-000039 RESERVADA 2026-11-30 11:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+40 CIT-000040 RESERVADA 2026-11-30 15:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+41 CIT-000041 RESERVADA 2026-11-30 16:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+42 CIT-000042 RESERVADA 2026-12-01 08:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+43 CIT-000043 RESERVADA 2026-12-01 09:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+44 CIT-000044 RESERVADA 2026-12-01 11:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+45 CIT-000045 RESERVADA 2026-12-01 14:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+46 CIT-000046 RESERVADA 2026-12-01 16:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+47 CIT-000047 RESERVADA 2026-12-02 07:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+48 CIT-000048 RESERVADA 2026-12-02 09:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+49 CIT-000049 RESERVADA 2026-12-02 10:30:00
+cita_id codigo estado
+------- ------ ------
+49 CIT-000049 CANCELADA
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+50 CIT-000050 RESERVADA 2026-12-02 14:00:00
+cita_id codigo estado
+------- ------ ------
+50 CIT-000050 CANCELADA
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+51 CIT-000051 RESERVADA 2026-12-02 15:30:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+52 CIT-000052 RESERVADA 2026-12-03 07:00:00
+cita_id codigo estado fecha hora_inicio
+------- ------ ------ ----- -----------
+53 CIT-000053 RESERVADA 2026-12-03 08:30:00
+solicitud_id codigo total estado
+------------ ------ ----- ------
+1 SOL-000001 11.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+2 SOL-000002 18.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+3 SOL-000003 5.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+4 SOL-000004 20.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+5 SOL-000005 24.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+6 SOL-000006 15.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+7 SOL-000007 18.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+8 SOL-000008 12.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+9 SOL-000009 10.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+10 SOL-000010 37.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+11 SOL-000011 11.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+12 SOL-000012 18.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+13 SOL-000013 5.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+14 SOL-000014 20.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+15 SOL-000015 24.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+16 SOL-000016 15.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+17 SOL-000017 18.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+18 SOL-000018 12.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+19 SOL-000019 10.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+20 SOL-000020 37.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+21 SOL-000021 11.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+22 SOL-000022 18.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+23 SOL-000023 5.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+24 SOL-000024 20.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+25 SOL-000025 24.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+26 SOL-000026 15.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+27 SOL-000027 18.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+28 SOL-000028 12.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+29 SOL-000029 19.00 PENDIENTE_PAGO
+solicitud_id codigo total estado
+------------ ------ ----- ------
+30 SOL-000030 11.00 PENDIENTE_PAGO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+1 PAG-000001 PENDIENTE 11.00 USD 2026-11-29 01:25:06 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 1 APROBADO
+resultado pago_id estado
+--------- ------- ------
+DUPLICADO 1 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+2 PAG-000002 PENDIENTE 18.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 2 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+3 PAG-000003 PENDIENTE 5.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 3 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+4 PAG-000004 PENDIENTE 20.00 USD 2026-11-29 01:25:07 NULL 0
+Pago sin confirmar (pendiente): PAG-000004
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+5 PAG-000005 PENDIENTE 24.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 5 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+6 PAG-000006 PENDIENTE 15.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 6 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+7 PAG-000007 PENDIENTE 18.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 7 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+8 PAG-000008 PENDIENTE 12.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 8 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+9 PAG-000009 PENDIENTE 10.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 9 RECHAZADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+10 PAG-000010 PENDIENTE 10.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 10 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+11 PAG-000011 PENDIENTE 37.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 11 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+12 PAG-000012 PENDIENTE 11.00 USD 2026-11-29 00:50:07 NULL 0
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+13 PAG-000013 PENDIENTE 18.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 13 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+14 PAG-000014 PENDIENTE 5.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 14 RECHAZADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+15 PAG-000015 PENDIENTE 20.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 15 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+16 PAG-000016 PENDIENTE 24.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 16 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+17 PAG-000017 PENDIENTE 15.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 17 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+18 PAG-000018 PENDIENTE 18.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 18 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+19 PAG-000019 PENDIENTE 12.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 19 RECHAZADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+20 PAG-000020 PENDIENTE 12.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 20 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+21 PAG-000021 PENDIENTE 10.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 21 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+22 PAG-000022 PENDIENTE 37.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 22 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+23 PAG-000023 PENDIENTE 11.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 23 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+24 PAG-000024 PENDIENTE 18.00 USD 2026-11-29 00:50:07 NULL 0
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+25 PAG-000025 PENDIENTE 5.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 25 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+26 PAG-000026 PENDIENTE 20.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 26 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+27 PAG-000027 PENDIENTE 24.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 27 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+28 PAG-000028 PENDIENTE 15.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 28 RECHAZADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+29 PAG-000029 PENDIENTE 18.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 29 RECHAZADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+30 PAG-000030 PENDIENTE 18.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 30 APROBADO
+pago_id codigo estado monto moneda fecha_expiracion url_checkout reutilizado
+------- ------ ------ ----- ------ ---------------- ------------ -----------
+31 PAG-000031 PENDIENTE 12.00 USD 2026-11-29 01:25:07 NULL 0
+resultado pago_id estado
+--------- ------- ------
+PROCESADO 31 APROBADO
+pagos_expirados
+---------------
+2
+detalle_id codigo_muestra
+---------- --------------
+1 MUE-0000001
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+1 BORRADOR 0
+resultado_id estado
+------------ ------
+1 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+3 MUE-0000002
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+2 BORRADOR 0
+resultado_id estado
+------------ ------
+2 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+5 MUE-0000003
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+3 BORRADOR 0
+resultado_id estado
+------------ ------
+3 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+9 MUE-0000004
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+4 BORRADOR 0
+resultado_id estado
+------------ ------
+4 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+11 MUE-0000005
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+5 BORRADOR 0
+resultado_id estado
+------------ ------
+5 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+13 MUE-0000006
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+6 BORRADOR 0
+resultado_id estado
+------------ ------
+6 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+16 MUE-0000007
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+7 BORRADOR 6
+resultado_id estado
+------------ ------
+7 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+18 MUE-0000008
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+8 BORRADOR 0
+detalle_id codigo_muestra
+---------- --------------
+22 MUE-0000009
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+9 BORRADOR 0
+resultado_id estado
+------------ ------
+9 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+25 MUE-0000010
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+10 BORRADOR 0
+resultado_id estado
+------------ ------
+10 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+28 MUE-0000011
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+11 BORRADOR 1
+resultado_id estado
+------------ ------
+11 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+32 MUE-0000012
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+12 BORRADOR 4
+resultado_id estado
+------------ ------
+12 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+33 MUE-0000013
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+13 BORRADOR 0
+resultado_id estado
+------------ ------
+13 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+35 MUE-0000014
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+14 BORRADOR 0
+resultado_id estado
+------------ ------
+14 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+37 MUE-0000015
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+15 BORRADOR 0
+resultado_id estado
+------------ ------
+15 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+39 MUE-0000016
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+16 BORRADOR 0
+resultado_id estado
+------------ ------
+16 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+43 MUE-0000017
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+17 BORRADOR 0
+resultado_id estado
+------------ ------
+17 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+47 MUE-0000018
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+18 BORRADOR 0
+resultado_id estado
+------------ ------
+18 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+51 MUE-0000019
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+19 BORRADOR 0
+resultado_id estado
+------------ ------
+19 PUBLICADO
+detalle_id codigo_muestra
+---------- --------------
+52 MUE-0000020
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+20 BORRADOR 1
+resultado_id estado
+------------ ------
+20 PUBLICADO
+resultado_id estado valores_fuera_rango
+------------ ------ -------------------
+1 BORRADOR 0
+resultado_id estado
+------------ ------
+1 CORREGIDO
+observacion_id
+--------------
+1
+tratamiento_id
+--------------
+1
+observacion_id
+--------------
+2
+tratamiento_id
+--------------
+2
+observacion_id
+--------------
+3
+tratamiento_id
+--------------
+3
+observacion_id
+--------------
+4
+tratamiento_id
+--------------
+4
+usuario_id intentos_fallidos bloqueado_hasta
+---------- ----------------- ---------------
+11 0 NULL
+usuario_id intentos_fallidos bloqueado_hasta
+---------- ----------------- ---------------
+12 1 NULL
+usuario_id intentos_fallidos bloqueado_hasta
+---------- ----------------- ---------------
+1 0 NULL
+usuario_id intentos_fallidos bloqueado_hasta
+---------- ----------------- ---------------
+tabla filas
+----- -----
+usuarios 35
+pacientes 27
+medicos 5
+laboratoristas 4
+tipos_examen 23
+parametros_examen 43
+franjas_horarias 448
+citas 53
+solicitudes_examen 30
+solicitud_detalle 57
+pagos 31
+pago_eventos 87
+resultados 20
+resultado_valores 65
+observaciones 4
+tratamientos 4
+notificaciones 72
+auditoria_cambios 495
+sync_outbox 365
+Script 06 completado: datos de prueba cargados.
+=== 07_consultas_evidencia.sql
+nombre direccion telefono horario_texto
+------ --------- -------- -------------
+Laboratorio Clínico BioAndes (ficticio) Av. Los Chasquis y Río Payamino, Ambato - Ecuador 032000000 Lunes a viernes 07:00-12:00 y 14:00-17:00; sábados 08:00-12:00
+
+(1 rows affected)
+categoria codigo nombre precio tipo_muestra requiere_ayuno tiempo_entrega_horas parametros
+--------- ------ ------ ------ ------------ -------------- -------------------- ----------
+Bioquímica BIO-004 Ácido úrico 4.00 Sangre 1 24 1
+Bioquímica BIO-007 Electrolitos (Na, K, Cl) 12.00 Sangre 0 24 3
+Bioquímica BIO-001 Glucosa en ayunas 3.00 Sangre 1 12 1
+Bioquímica BIO-005 Hemoglobina glicosilada (HbA1c) 12.00 Sangre 0 48 1
+Bioquímica BIO-006 Perfil hepático 18.00 Sangre 1 24 4
+Bioquímica BIO-002 Perfil lipídico 15.00 Sangre 1 24 4
+Bioquímica BIO-003 Urea y creatinina 7.00 Sangre 0 24 2
+Coprología COP-001 Coproparasitario 5.00 Heces 0 24 2
+Hematología HEM-001 Biometría hemática completa 8.00 Sangre 0 24 5
+Hematología HEM-004 Grupo sanguíneo y factor Rh 5.00 Sangre 0 4 1
+Hematología HEM-003 Tiempo de protrombina (TP/INR) 6.00 Sangre 0 24 2
+Hematología HEM-002 Velocidad de sedimentación globular 4.00 Sangre 0 24 1
+Hormonas HOR-001 Hormona estimulante de tiroides (TSH) 12.00 Sangre 0 48 1
+Hormonas HOR-002 T4 libre 12.00 Sangre 0 48 1
+Hormonas HOR-003 Vitamina D 25-OH 25.00 Sangre 0 72 1
+Inmunología INM-004 Antígeno prostático específico (PSA) 15.00 Sangre 0 48 1
+Inmunología INM-001 Proteína C reactiva (PCR) 8.00 Sangre 0 24 1
+Inmunología INM-003 VDRL 6.00 Sangre 0 24 1
+Inmunología INM-002 VIH 1/2 prueba rápida 10.00 Sangre 0 4 1
+Microbiología MIC-002 Antígeno SARS-CoV-2 15.00 Hisopado 0 2 1
+Microbiología MIC-001 Urocultivo 15.00 Orina 0 72 1
+Uroanálisis URO-001 Elemental y microscópico de orina (EMO) 5.00 Orina 0 12 6
+Uroanálisis URO-002 Prueba de embarazo en orina (hCG) 5.00 Orina 0 2 1
+
+(23 rows affected)
+franja_id fecha hora_inicio hora_fin capacidad ocupados cupos_libres estado
+--------- ----- ----------- -------- --------- -------- ------------ ------
+4 2026-11-30 07:00:00 07:30:00 3 1 2 DISPONIBLE
+60 2026-11-30 07:30:00 08:00:00 3 0 3 DISPONIBLE
+116 2026-11-30 08:00:00 08:30:00 3 0 3 DISPONIBLE
+172 2026-11-30 08:30:00 09:00:00 3 1 2 DISPONIBLE
+228 2026-11-30 09:00:00 09:30:00 3 0 3 DISPONIBLE
+284 2026-11-30 09:30:00 10:00:00 3 0 3 DISPONIBLE
+340 2026-11-30 10:00:00 10:30:00 3 1 2 DISPONIBLE
+371 2026-11-30 10:30:00 11:00:00 3 0 3 DISPONIBLE
+402 2026-11-30 11:00:00 11:30:00 3 0 3 DISPONIBLE
+427 2026-11-30 11:30:00 12:00:00 3 1 2 DISPONIBLE
+29 2026-11-30 14:00:00 14:30:00 2 0 2 DISPONIBLE
+85 2026-11-30 14:30:00 15:00:00 2 0 2 DISPONIBLE
+141 2026-11-30 15:00:00 15:30:00 2 1 1 DISPONIBLE
+197 2026-11-30 15:30:00 16:00:00 2 0 2 DISPONIBLE
+253 2026-11-30 16:00:00 16:30:00 2 0 2 DISPONIBLE
+309 2026-11-30 16:30:00 17:00:00 2 1 1 DISPONIBLE
+9 2026-12-01 07:00:00 07:30:00 3 0 3 DISPONIBLE
+65 2026-12-01 07:30:00 08:00:00 3 0 3 DISPONIBLE
+121 2026-12-01 08:00:00 08:30:00 3 1 2 DISPONIBLE
+177 2026-12-01 08:30:00 09:00:00 3 0 3 DISPONIBLE
+
+(20 rows affected)
+codigo fecha hora_inicio estado canal motivo
+------ ----- ----------- ------ ----- ------
+CIT-000051 2026-12-02 15:30:00 RESERVADA WEB_FLUTTER Exámenes de rutina
+CIT-000036 2026-11-30 07:00:00 RESERVADA WEB_FLUTTER Exámenes de rutina
+CIT-000026 2026-11-20 16:30:00 ATENDIDA WEB_FLUTTER Control de laboratorio
+CIT-000001 2026-11-07 08:00:00 ATENDIDA VENTANILLA Control de laboratorio
+
+(4 rows affected)
+estado total
+------ -----
+ATENDIDA 28
+RESERVADA 16
+CANCELADA 5
+NO_ASISTIO 4
+
+(4 rows affected)
+fecha citas_activas cap_media
+----- ------------- ---------
+2026-11-07 2 2
+2026-11-09 2 2
+2026-11-10 2 2
+2026-11-11 2 2
+2026-11-12 2 2
+2026-11-13 2 2
+2026-11-14 1 2
+2026-11-16 2 2
+2026-11-17 3 2
+2026-11-18 1 2
+2026-11-19 2 2
+2026-11-20 3 2
+2026-11-21 1 2
+2026-11-23 2 2
+2026-11-24 1 2
+2026-11-25 3 2
+2026-11-26 1 2
+2026-11-30 6 2
+2026-12-01 5 2
+2026-12-02 3 2
+2026-12-03 2 2
+
+(21 rows affected)
+solicitud_id codigo estado prioridad total created_at paciente_id cedula paciente medico_solicitante total_examenes examenes_completados ultimo_estado_pago
+------------ ------ ------ --------- ----- ---------- ----------- ------ -------- ------------------ -------------- -------------------- ------------------
+1 SOL-000001 EN_PROCESO URGENTE 11.00 2026-11-29 00:55:06 1 1850000001 Juan Moreno Castro Carlos Pérez Salazar 2 1 APROBADO
+2 SOL-000002 EN_PROCESO NORMAL 18.00 2026-11-29 00:55:06 2 1850000002 Gabriela Ríos Benítez Lucía Andrade Torres 2 1 APROBADO
+3 SOL-000003 COMPLETADA NORMAL 5.00 2026-11-29 00:55:06 3 1850000003 Luis Herrera Quispe Fernando Cevallos Ruiz 1 1 APROBADO
+4 SOL-000004 PENDIENTE_PAGO NORMAL 20.00 2026-11-29 00:55:06 4 1850000004 Carolina Vásquez León María Paredes Lozada 3 0 PROCESANDO
+5 SOL-000005 EN_PROCESO NORMAL 24.00 2026-11-29 00:55:06 6 1850000006 Valeria Pazmiño Ortega Jorge Naranjo Vega 2 1 APROBADO
+6 SOL-000006 EN_PROCESO NORMAL 15.00 2026-11-29 00:55:06 7 1850000007 Andrés Lema Tixe Carlos Pérez Salazar 2 1 APROBADO
+7 SOL-000007 COMPLETADA URGENTE 18.00 2026-11-29 00:55:06 8 1850000008 Daniela Freire Acosta Lucía Andrade Torres 1 1 APROBADO
+8 SOL-000008 PAGADA NORMAL 12.00 2026-11-29 00:55:06 9 1850000009 Ricardo Mayorga Silva Fernando Cevallos Ruiz 2 0 APROBADO
+9 SOL-000009 EN_PROCESO NORMAL 10.00 2026-11-29 00:55:06 11 1850000011 Sebastián Toapanta Guamán María Paredes Lozada 2 1 APROBADO
+10 SOL-000010 EN_PROCESO NORMAL 37.00 2026-11-29 00:55:06 12 1850000012 Natalia Cisneros Yépez Jorge Naranjo Vega 2 0 APROBADO
+11 SOL-000011 PENDIENTE_PAGO NORMAL 11.00 2026-11-29 00:55:06 13 1850000013 Mateo Altamirano Paz Carlos Pérez Salazar 2 0 EXPIRADO
+12 SOL-000012 EN_PROCESO NORMAL 18.00 2026-11-29 00:55:06 14 1850000014 Camila Proaño Bravo Lucía Andrade Torres 2 1 APROBADO
+13 SOL-000013 PENDIENTE_PAGO URGENTE 5.00 2026-11-29 00:55:06 16 1850000016 Isabel Carrillo Gómez Fernando Cevallos Ruiz 1 0 RECHAZADO
+14 SOL-000014 EN_PROCESO NORMAL 20.00 2026-11-29 00:55:06 17 1850000017 Fabián Ruales Tapia María Paredes Lozada 3 1 APROBADO
+15 SOL-000015 EN_PROCESO NORMAL 24.00 2026-11-29 00:55:06 18 1850000018 Mónica Escobar Viteri Jorge Naranjo Vega 2 1 APROBADO
+16 SOL-000016 PAGADA NORMAL 15.00 2026-11-29 00:55:06 19 1850000019 Tomás Zambrano Loor Carlos Pérez Salazar 2 0 APROBADO
+17 SOL-000017 COMPLETADA NORMAL 18.00 2026-11-29 00:55:06 21 1850000021 Kevin Chiluisa Pilla Lucía Andrade Torres 1 1 APROBADO
+18 SOL-000018 EN_PROCESO NORMAL 12.00 2026-11-29 00:55:06 22 1850000022 Verónica Salinas Ponce Fernando Cevallos Ruiz 2 1 APROBADO
+19 SOL-000019 EN_PROCESO URGENTE 10.00 2026-11-29 00:55:06 23 1850000023 Iván Guerrero Saltos María Paredes Lozada 2 1 APROBADO
+20 SOL-000020 EN_PROCESO NORMAL 37.00 2026-11-29 00:55:06 24 1850000024 Patricia Montalvo Arias Jorge Naranjo Vega 2 1 APROBADO
+21 SOL-000021 EN_PROCESO NORMAL 11.00 2026-11-29 00:55:06 1 1850000001 Juan Moreno Castro Carlos Pérez Salazar 2 1 APROBADO
+22 SOL-000022 PENDIENTE_PAGO NORMAL 18.00 2026-11-29 00:55:06 2 1850000002 Gabriela Ríos Benítez Lucía Andrade Torres 2 0 EXPIRADO
+23 SOL-000023 COMPLETADA NORMAL 5.00 2026-11-29 00:55:06 3 1850000003 Luis Herrera Quispe Fernando Cevallos Ruiz 1 1 APROBADO
+24 SOL-000024 PAGADA NORMAL 20.00 2026-11-29 00:55:06 4 1850000004 Carolina Vásquez León María Paredes Lozada 3 0 APROBADO
+25 SOL-000025 EN_PROCESO URGENTE 24.00 2026-11-29 00:55:06 6 1850000006 Valeria Pazmiño Ortega Jorge Naranjo Vega 2 1 APROBADO
+26 SOL-000026 PENDIENTE_PAGO NORMAL 15.00 2026-11-29 00:55:06 7 1850000007 Andrés Lema Tixe Carlos Pérez Salazar 2 0 RECHAZADO
+27 SOL-000027 COMPLETADA NORMAL 18.00 2026-11-29 00:55:06 8 1850000008 Daniela Freire Acosta Lucía Andrade Torres 1 1 APROBADO
+28 SOL-000028 EN_PROCESO NORMAL 12.00 2026-11-29 00:55:06 9 1850000009 Ricardo Mayorga Silva Fernando Cevallos Ruiz 2 1 APROBADO
+29 SOL-000029 PENDIENTE_PAGO NORMAL 19.00 2026-11-29 00:55:06 26 1850000026 Rosa Llerena Chicaiza Lucía Andrade Torres 2 0 NULL
+30 SOL-000030 PENDIENTE_PAGO NORMAL 11.00 2026-11-29 00:55:06 27 1850000027 Víctor Coello Andrango   2 0 NULL
+
+(30 rows affected)
+metodo estado cantidad monto_total
+------ ------ -------- -----------
+PAYPAL_SANDBOX APROBADO 7 127.00
+PAYPAL_SANDBOX EXPIRADO 2 29.00
+PAYPAL_SANDBOX PROCESANDO 1 20.00
+PAYPAL_SANDBOX RECHAZADO 1 5.00
+QR APROBADO 9 133.00
+QR RECHAZADO 3 40.00
+TRANSFERENCIA APROBADO 7 134.00
+TRANSFERENCIA RECHAZADO 1 15.00
+
+(8 rows affected)
+codigo estado motivo_rechazo estado_anterior estado_nuevo origen evento_externo_id created_at
+------ ------ -------------- --------------- ------------ ------ ----------------- ----------
+PAG-000009 RECHAZADO Pago no aprobado (PayPal declinó el medio de pago / comprobante no válido) NULL PENDIENTE API NULL 2026-11-29 00:55:07
+PAG-000009 RECHAZADO Pago no aprobado (PayPal declinó el medio de pago / comprobante no válido) PENDIENTE PROCESANDO API NULL 2026-11-29 00:55:07
+PAG-000009 RECHAZADO Pago no aprobado (PayPal declinó el medio de pago / comprobante no válido) PROCESANDO RECHAZADO MANUAL evt_seed_9_rej 2026-11-29 00:55:07
+PAG-000012 EXPIRADO Pago no confirmado dentro del tiempo límite NULL PENDIENTE API NULL 2026-11-29 00:55:07
+PAG-000012 EXPIRADO Pago no confirmado dentro del tiempo límite PENDIENTE EXPIRADO JOB NULL 2026-11-29 00:55:07
+PAG-000014 RECHAZADO El pago no se acreditó NULL PENDIENTE API NULL 2026-11-29 00:55:07
+PAG-000014 RECHAZADO El pago no se acreditó PENDIENTE PROCESANDO API NULL 2026-11-29 00:55:07
+PAG-000014 RECHAZADO El pago no se acreditó PROCESANDO RECHAZADO WEBHOOK evt_seed_14_rej 2026-11-29 00:55:07
+PAG-000019 RECHAZADO Pago no aprobado (PayPal declinó el medio de pago / comprobante no válido) NULL PENDIENTE API NULL 2026-11-29 00:55:07
+PAG-000019 RECHAZADO Pago no aprobado (PayPal declinó el medio de pago / comprobante no válido) PENDIENTE PROCESANDO API NULL 2026-11-29 00:55:07
+PAG-000019 RECHAZADO Pago no aprobado (PayPal declinó el medio de pago / comprobante no válido) PROCESANDO RECHAZADO MANUAL evt_seed_19_rej 2026-11-29 00:55:07
+PAG-000024 EXPIRADO Pago no confirmado dentro del tiempo límite NULL PENDIENTE API NULL 2026-11-29 00:55:07
+PAG-000024 EXPIRADO Pago no confirmado dentro del tiempo límite PENDIENTE EXPIRADO JOB NULL 2026-11-29 00:55:07
+PAG-000028 RECHAZADO El pago no se acreditó NULL PENDIENTE API NULL 2026-11-29 00:55:07
+PAG-000028 RECHAZADO El pago no se acreditó PENDIENTE PROCESANDO API NULL 2026-11-29 00:55:07
+PAG-000028 RECHAZADO El pago no se acreditó PROCESANDO RECHAZADO MANUAL evt_seed_28_rej 2026-11-29 00:55:07
+PAG-000029 RECHAZADO Pago no aprobado (PayPal declinó el medio de pago / comprobante no válido) NULL PENDIENTE API NULL 2026-11-29 00:55:07
+PAG-000029 RECHAZADO Pago no aprobado (PayPal declinó el medio de pago / comprobante no válido) PENDIENTE PROCESANDO API NULL 2026-11-29 00:55:07
+PAG-000029 RECHAZADO Pago no aprobado (PayPal declinó el medio de pago / comprobante no válido) PROCESANDO RECHAZADO MANUAL evt_seed_29_rej 2026-11-29 00:55:07
+
+(19 rows affected)
+codigo intentos secuencia
+------ -------- ---------
+SOL-000009 2 PAG-000009:RECHAZADO -> PAG-000010:APROBADO
+SOL-000018 2 PAG-000019:RECHAZADO -> PAG-000020:APROBADO
+SOL-000027 2 PAG-000029:RECHAZADO -> PAG-000030:APROBADO
+
+(3 rows affected)
+solicitud_codigo examen parametro valor_numerico valor_texto unidad valor_min valor_max referencia_texto fuera_rango estado_resultado version
+---------------- ------ --------- -------------- ----------- ------ --------- --------- ---------------- ----------- ---------------- -------
+SOL-000001 Biometría hemática completa Eritrocitos 4.3000 NULL x10^6/uL 4.2000 6.1000 NULL 0 CORREGIDO 2
+SOL-000001 Biometría hemática completa Hematocrito 36.1000 NULL % 36.0000 52.0000 NULL 0 CORREGIDO 2
+SOL-000001 Biometría hemática completa Hemoglobina 12.1000 NULL g/dL 12.0000 17.5000 NULL 0 CORREGIDO 2
+SOL-000001 Biometría hemática completa Leucocitos 4.6000 NULL x10^3/uL 4.5000 11.0000 NULL 0 CORREGIDO 2
+SOL-000001 Biometría hemática completa Plaquetas 150.1000 NULL x10^3/uL 150.0000 450.0000 NULL 0 CORREGIDO 2
+SOL-000021 Biometría hemática completa Eritrocitos 5.1500 NULL x10^6/uL 4.2000 6.1000 NULL 0 PUBLICADO 1
+SOL-000021 Biometría hemática completa Hematocrito 44.0000 NULL % 36.0000 52.0000 NULL 0 PUBLICADO 1
+SOL-000021 Biometría hemática completa Hemoglobina 14.7500 NULL g/dL 12.0000 17.5000 NULL 0 PUBLICADO 1
+SOL-000021 Biometría hemática completa Leucocitos 7.7500 NULL x10^3/uL 4.5000 11.0000 NULL 0 PUBLICADO 1
+SOL-000021 Biometría hemática completa Plaquetas 300.0000 NULL x10^3/uL 150.0000 450.0000 NULL 0 PUBLICADO 1
+
+(10 rows affected)
+paciente cedula examen parametro valor_numerico valor_min valor_max
+-------- ------ ------ --------- -------------- --------- ---------
+Kevin Chiluisa Pilla 1850000021 Perfil hepático Bilirrubina total 2.5000 .1000 1.2000
+Kevin Chiluisa Pilla 1850000021 Perfil hepático Fosfatasa alcalina 184.7500 44.0000 147.0000
+Kevin Chiluisa Pilla 1850000021 Perfil hepático TGO (AST) 51.0000 5.0000 40.0000
+Kevin Chiluisa Pilla 1850000021 Perfil hepático TGP (ALT) 71.0000 7.0000 56.0000
+Mónica Escobar Viteri 1850000018 Hormona estimulante de tiroides (TSH) TSH 6.0000 .4000 4.0000
+Ricardo Mayorga Silva 1850000009 Velocidad de sedimentación globular VSG 26.0000 .0000 20.0000
+Sebastián Toapanta Guamán 1850000011 Elemental y microscópico de orina (EMO) Bacterias NULL NULL NULL
+Sebastián Toapanta Guamán 1850000011 Elemental y microscópico de orina (EMO) Densidad 2.2900 1.0050 1.0300
+Sebastián Toapanta Guamán 1850000011 Elemental y microscópico de orina (EMO) Glucosa en orina NULL NULL NULL
+Sebastián Toapanta Guamán 1850000011 Elemental y microscópico de orina (EMO) Leucocitos por campo 7.2500 .0000 5.0000
+Sebastián Toapanta Guamán 1850000011 Elemental y microscópico de orina (EMO) pH 11.0000 5.0000 8.0000
+Sebastián Toapanta Guamán 1850000011 Elemental y microscópico de orina (EMO) Proteínas NULL NULL NULL
+
+(12 rows affected)
+resultado_id solicitud examen fecha_resultado laboratorista
+------------ --------- ------ --------------- -------------
+8 SOL-000010 Electrolitos (Na, K, Cl) 2026-11-29 00:55:08 Esteban Ortiz Barrera
+
+(1 rows affected)
+cita fecha_cita estado_cita solicitud estado_solicitud total pago estado_pago metodo examen estado_examen estado_resultado conclusion diagnostico estado_tratamiento
+---- ---------- ----------- --------- ---------------- ----- ---- ----------- ------ ------ ------------- ---------------- ---------- ----------- ------------------
+CIT-000011 2026-11-12 ATENDIDA SOL-000009 EN_PROCESO 10.00 PAG-000010 APROBADO QR Coproparasitario PENDIENTE NULL NULL Diabetes mellitus tipo 2 no controlada FINALIZADO
+CIT-000011 2026-11-12 ATENDIDA SOL-000009 EN_PROCESO 10.00 PAG-000010 APROBADO QR Elemental y microscópico de orina (EMO) COMPLETADO PUBLICADO Valores fuera del rango de referencia. Se sugiere control con el médico tratante. Diabetes mellitus tipo 2 no controlada FINALIZADO
+
+(2 rows affected)
+tratamiento_id estado diagnostico cie10 fecha_inicio fecha_fin paciente_id cedula paciente medico_id medico especialidad total_indicaciones ultima_evolucion
+-------------- ------ ----------- ----- ------------ --------- ----------- ------ -------- --------- ------ ------------ ------------------ ----------------
+1 FINALIZADO Diabetes mellitus tipo 2 no controlada E11.9 2026-11-28 2026-11-28 11 1850000011 Sebastián Toapanta Guamán 4 María Paredes Lozada Cardiología 1 ALTA
+2 ACTIVO Hipercolesterolemia E78.0 2026-11-28 NULL 18 1850000018 Mónica Escobar Viteri 5 Jorge Naranjo Vega Ginecología 1 ESTABLE
+3 ACTIVO Infección de vías urinarias N39.0 2026-11-28 NULL 21 1850000021 Kevin Chiluisa Pilla 2 Lucía Andrade Torres Medicina Interna 2 ESTABLE
+4 FINALIZADO Hipotiroidismo subclínico E03.9 2026-11-28 2026-11-28 9 1850000009 Ricardo Mayorga Silva 3 Fernando Cevallos Ruiz Endocrinología 1 ALTA
+
+(4 rows affected)
+tratamiento medicamento dosis frecuencia duracion_dias via
+----------- ----------- ----- ---------- ------------- ---
+1 Metformina 850 mg Cada 12 horas 90 ORAL
+2 Atorvastatina 20 mg Cada noche 90 ORAL
+3 Nitrofurantoína 100 mg Cada 6 horas 7 ORAL
+3 Paracetamol 500 mg Cada 8 horas si hay dolor 3 ORAL
+4 Levotiroxina 50 mcg Cada mañana en ayunas 60 ORAL
+
+(5 rows affected)
+laboratorista area muestras_tomadas resultados_registrados resultados_validados
+------------- ---- ---------------- ---------------------- --------------------
+Diana Sánchez Espín Hematología 5 5 0
+Esteban Ortiz Barrera Microbiología 5 5 0
+Pablo Guevara Núñez Bioquímica 5 5 0
+Sofía Mena Castillo Inmunología 5 5 0
+
+(4 rows affected)
+codigo nombre veces_solicitado ingreso_bruto
+------ ------ ---------------- -------------
+BIO-001 Glucosa en ayunas 9 27.00
+URO-001 Elemental y microscópico de orina (EMO) 8 40.00
+HEM-001 Biometría hemática completa 7 56.00
+HEM-002 Velocidad de sedimentación globular 3 12.00
+BIO-005 Hemoglobina glicosilada (HbA1c) 3 36.00
+BIO-006 Perfil hepático 3 54.00
+BIO-002 Perfil lipídico 3 45.00
+BIO-003 Urea y creatinina 3 21.00
+INM-001 Proteína C reactiva (PCR) 3 24.00
+HOR-001 Hormona estimulante de tiroides (TSH) 3 36.00
+HOR-002 T4 libre 3 36.00
+HOR-003 Vitamina D 25-OH 2 50.00
+COP-001 Coproparasitario 2 10.00
+BIO-007 Electrolitos (Na, K, Cl) 2 24.00
+HEM-004 Grupo sanguíneo y factor Rh 1 5.00
+BIO-004 Ácido úrico 1 4.00
+INM-004 Antígeno prostático específico (PSA) 1 15.00
+
+(17 rows affected)
+pacientes_activos citas_hoy citas_pendientes solicitudes_en_proceso resultados_por_validar resultados_publicados ingresos_totales pagos_fallidos tratamientos_activos notificaciones_pendientes eventos_sin_replicar
+----------------- --------- ---------------- ---------------------- ---------------------- --------------------- ---------------- -------------- -------------------- ------------------------- --------------------
+27 0 16 18 1 19 394.00 7 2 0 365
+
+(1 rows affected)
+usuario_id email roles nombre_completo activo ultimo_acceso
+---------- ----- ----- --------------- ------ -------------
+1 admin@bioandes.test ADMIN admin@bioandes.test 1 2026-11-29 00:55:09
+2 medico1@bioandes.test MEDICO Carlos Pérez Salazar 1 NULL
+3 medico2@bioandes.test MEDICO Lucía Andrade Torres 1 NULL
+4 medico3@bioandes.test MEDICO Fernando Cevallos Ruiz 1 NULL
+5 medico4@bioandes.test MEDICO María Paredes Lozada 1 NULL
+6 medico5@bioandes.test MEDICO Jorge Naranjo Vega 1 NULL
+7 laboratorista1@bioandes.test LABORATORISTA Diana Sánchez Espín 1 NULL
+8 laboratorista2@bioandes.test LABORATORISTA Pablo Guevara Núñez 1 NULL
+9 laboratorista3@bioandes.test LABORATORISTA Sofía Mena Castillo 1 NULL
+10 laboratorista4@bioandes.test LABORATORISTA Esteban Ortiz Barrera 1 NULL
+11 paciente01@correo.test PACIENTE Juan Moreno Castro 1 2026-11-29 00:55:09
+12 paciente02@correo.test PACIENTE Gabriela Ríos Benítez 1 NULL
+13 paciente03@correo.test PACIENTE Luis Herrera Quispe 1 NULL
+14 paciente04@correo.test PACIENTE Carolina Vásquez León 1 NULL
+15 paciente05@correo.test PACIENTE Diego Chávez Robalino 1 NULL
+16 paciente06@correo.test PACIENTE Valeria Pazmiño Ortega 1 NULL
+17 paciente07@correo.test PACIENTE Andrés Lema Tixe 1 NULL
+18 paciente08@correo.test PACIENTE Daniela Freire Acosta 1 NULL
+19 paciente09@correo.test PACIENTE Ricardo Mayorga Silva 1 NULL
+20 paciente10@correo.test PACIENTE Paola Jácome Villalba 1 NULL
+21 paciente11@correo.test PACIENTE Sebastián Toapanta Guamán 1 NULL
+22 paciente12@correo.test PACIENTE Natalia Cisneros Yépez 1 NULL
+23 paciente13@correo.test PACIENTE Mateo Altamirano Paz 1 NULL
+24 paciente14@correo.test PACIENTE Camila Proaño Bravo 1 NULL
+25 paciente15@correo.test PACIENTE Héctor Sarango Ludeña 1 NULL
+26 paciente16@correo.test PACIENTE Isabel Carrillo Gómez 1 NULL
+27 paciente17@correo.test PACIENTE Fabián Ruales Tapia 1 NULL
+28 paciente18@correo.test PACIENTE Mónica Escobar Viteri 1 NULL
+29 paciente19@correo.test PACIENTE Tomás Zambrano Loor 1 NULL
+30 paciente20@correo.test PACIENTE Elena Bustos Rivadeneira 1 NULL
+31 paciente21@correo.test PACIENTE Kevin Chiluisa Pilla 1 NULL
+32 paciente22@correo.test PACIENTE Verónica Salinas Ponce 1 NULL
+33 paciente23@correo.test PACIENTE Iván Guerrero Saltos 1 NULL
+34 paciente24@correo.test PACIENTE Patricia Montalvo Arias 1 NULL
+35 paciente25@correo.test PACIENTE Álvaro Endara Cruz 1 NULL
+
+(35 rows affected)
+rol permisos lista
+--- -------- -----
+ADMIN 32 citas:crear, citas:ver_propias, citas:cancelar, citas:ver_todas, citas:gestionar, pagos:crear, pagos:ver_propios, pagos:ver_todos, pagos:confirmar_manual, examenes:catalogo, solicitudes:crear, solicitudes:ver_todas, muestras:registrar, resultados:registrar, resultados:validar, resultados:ver_propios, resultados:ver_todos, resultados:descargar_pdf, observaciones:registrar, tratamientos:registrar, tratamientos:ver_propios, tratamientos:ver_todos, seguimientos:registrar, pacientes:ver, pacientes:gestionar, usuarios:gestionar, roles:gestionar, reportes:generar, auditoria:ver, replicacion:monitorear, notificaciones:ver, laboratorio:info_editar
+LABORATORISTA 12 citas:ver_todas, citas:gestionar, pagos:ver_todos, pagos:confirmar_manual, solicitudes:crear, solicitudes:ver_todas, muestras:registrar, resultados:registrar, resultados:validar, resultados:ver_todos, resultados:descargar_pdf, pacientes:ver
+MEDICO 10 citas:ver_todas, solicitudes:crear, solicitudes:ver_todas, resultados:ver_todos, resultados:descargar_pdf, observaciones:registrar, tratamientos:registrar, tratamientos:ver_todos, seguimientos:registrar, pacientes:ver
+PACIENTE 8 citas:crear, citas:ver_propias, citas:cancelar, pagos:crear, pagos:ver_propios, resultados:ver_propios, resultados:descargar_pdf, tratamientos:ver_propios
+
+(4 rows affected)
+email exito motivo ip created_at
+----- ----- ------ -- ----------
+noexiste@correo.test 0 Usuario inexistente 10.0.0.13 2026-11-29 00:55:09
+admin@bioandes.test 1 NULL 10.0.0.12 2026-11-29 00:55:09
+paciente02@correo.test 0 Contraseña incorrecta 10.0.0.11 2026-11-29 00:55:09
+paciente01@correo.test 1 NULL 10.0.0.10 2026-11-29 00:55:09
+
+(4 rows affected)
+id accion usuario_app instancia_api estado_antes estado_despues created_at
+-- ------ ----------- ------------- ------------ -------------- ----------
+236 I seed seed_script NULL PENDIENTE 2026-11-29 00:55:06.343
+237 U seed seed_script PENDIENTE PROCESANDO 2026-11-29 00:55:06.395
+238 U seed seed_script PROCESANDO APROBADO 2026-11-29 00:55:06.511
+
+(3 rows affected)
+tabla accion cambios
+----- ------ -------
+agenda.citas I 53
+agenda.citas U 2
+clinica.pacientes I 27
+clinica.tratamientos I 4
+clinica.tratamientos U 2
+laboratorio.resultado_valores D 5
+laboratorio.resultado_valores I 70
+laboratorio.resultados I 20
+laboratorio.resultados U 21
+laboratorio.solicitudes_examen I 30
+laboratorio.solicitudes_examen U 78
+laboratorio.tipos_examen I 23
+pagos.pagos I 31
+pagos.pagos U 56
+seguridad.usuario_roles I 35
+seguridad.usuarios I 35
+seguridad.usuarios U 3
+
+(17 rows affected)
+entidad estado_supabase estado_mongo eventos
+------- --------------- ------------ -------
+CITA PENDIENTE PENDIENTE 55
+INFO_LAB PENDIENTE PENDIENTE 1
+PACIENTE PENDIENTE PENDIENTE 27
+PAGO NO_APLICA PENDIENTE 87
+RESULTADO PENDIENTE PENDIENTE 25
+SOLICITUD NO_APLICA PENDIENTE 108
+TIPO_EXAMEN PENDIENTE PENDIENTE 46
+TRATAMIENTO PENDIENTE PENDIENTE 16
+
+(8 rows affected)
+destino sincronizados pendientes con_error fallidos pendiente_mas_antiguo ultima_sincronizacion lag_promedio_ms
+------- ------------- ---------- --------- -------- --------------------- --------------------- ---------------
+SUPABASE 0 170 0 0 2026-11-29 00:55:04.159 NULL NULL
+MONGO 0 365 0 0 2026-11-29 00:55:04.159 NULL NULL
+
+(2 rows affected)
+destino ultimo_id ultima_ejecucion
+------- --------- ----------------
+MONGO 0 NULL
+MONGO_AUDITORIA 0 NULL
+SUPABASE 0 NULL
+
+(3 rows affected)
+id destino instancia_worker inicio fin leidos exitosos fallidos desde_outbox_id hasta_outbox_id estado mensaje
+-- ------- ---------------- ------ --- ------ -------- -------- --------------- --------------- ------ -------
+
+(0 rows affected)
+id entidad entidad_id version_origen payload
+-- ------- ---------- -------------- -------
+360 RESULTADO 20 19165 {"id_origen":20,"version_origen":19165,"solicitud_id":28,"solicitud_codigo":"SOL-000028","paciente_id":9,"paciente_cedula":"1850000009","paciente_nombre":"Ricardo Mayorga Silva","tipo_examen_id":2,"examen_codigo":"HEM-002","examen_nombre":"Velocidad de sed
+
+(1 rows affected)
+entidad registros max_version
+------- --------- -----------
+CITA 53 18845
+INFO_LAB 1 18194
+PACIENTE 27 18300
+RESULTADO 19 19168
+TIPO_EXAMEN 23 18218
+TRATAMIENTO 4 19194
+
+(6 rows affected)
+codigo estado total
+------ ------ -----
+CITA_CONFIRMADA FALLIDA 18
+PAGO_APROBADO FALLIDA 23
+PAGO_RECHAZADO FALLIDA 7
+RESULTADO_DISPONIBLE FALLIDA 20
+TRATAMIENTO_ASIGNADO FALLIDA 4
+
+(5 rows affected)
+id ocupados citas_activas
+-- -------- -------------
+
+(0 rows affected)
+id capacidad citas_activas
+-- --------- -------------
+
+(0 rows affected)
+id total calculado
+-- ----- ---------
+
+(0 rows affected)
+id codigo estado
+-- ------ ------
+
+(0 rows affected)
+solicitud_id  
+------------ -
+
+(0 rows affected)
+id
+--
+
+(0 rows affected)
+id
+--
+
+(0 rows affected)
+=== 09_usuarios_permisos_db.sql
+principal type_desc state_desc permission_name class_desc objeto
+--------- --------- ---------- --------------- ---------- ------
+reporte_ro SQL_USER GRANT CONNECT DATABASE sql-ad-2026-adrian
+reporte_ro SQL_USER DENY SELECT OBJECT_OR_COLUMN seguridad.usuarios
+reporte_ro SQL_USER DENY SELECT OBJECT_OR_COLUMN seguridad.refresh_tokens
+rol_api DATABASE_ROLE DENY EXECUTE OBJECT_OR_COLUMN agenda.sp_reservar_cita_sin_control
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA seguridad
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA clinica
+rol_api DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN dbo.sp_health_check
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA laboratorio
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA agenda
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA pagos
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA notificaciones
+rol_api DATABASE_ROLE GRANT EXECUTE SCHEMA auditoria
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA notificaciones
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA pagos
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA agenda
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA laboratorio
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN replicacion.sync_ejecuciones
+rol_api DATABASE_ROLE DENY SELECT OBJECT_OR_COLUMN seguridad.refresh_tokens
+rol_api DATABASE_ROLE GRANT SELECT SCHEMA clinica
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN seguridad.vw_usuarios_roles
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN replicacion.vw_estado_replicacion
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN dbo.vw_dashboard_admin
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN auditoria.auditoria_cambios
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN auditoria.log_eventos
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN auditoria.accesos
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN seguridad.roles
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN auditoria.health_status
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN seguridad.permisos
+rol_api DATABASE_ROLE GRANT SELECT OBJECT_OR_COLUMN seguridad.rol_permisos
+rol_api DATABASE_ROLE DENY SELECT OBJECT_OR_COLUMN seguridad.usuarios
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN notificaciones.sp_obtener_pendientes
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN notificaciones.sp_marcar_enviada
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN notificaciones.sp_marcar_fallida
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN pagos.sp_expirar_pagos_pendientes
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN auditoria.sp_registrar_log
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN auditoria.sp_registrar_health
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE OBJECT_OR_COLUMN dbo.sp_health_check
+rol_sync_worker DATABASE_ROLE GRANT EXECUTE SCHEMA replicacion
+rol_sync_worker DATABASE_ROLE GRANT SELECT SCHEMA replicacion
+
+(39 rows affected)

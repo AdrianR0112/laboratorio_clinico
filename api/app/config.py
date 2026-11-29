@@ -40,9 +40,21 @@ class Config:
     MAIL_FROM = os.getenv("MAIL_FROM", "")
 
     # Pagos
-    STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
-    STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
+    # Pagos: PayPal Sandbox (Orders API v2) + transferencia / QR verificados por el laboratorio
+    PAYPAL_CLIENT_ID = os.getenv("PAYPAL_CLIENT_ID", "")
+    PAYPAL_CLIENT_SECRET = os.getenv("PAYPAL_CLIENT_SECRET", "")
+    PAYPAL_API_BASE = os.getenv("PAYPAL_API_BASE", "https://api-m.sandbox.paypal.com").rstrip("/")
+    PAYPAL_WEBHOOK_ID = os.getenv("PAYPAL_WEBHOOK_ID", "")
+    PORTAL_PACIENTE_URL = os.getenv("PORTAL_PACIENTE_URL", "http://localhost:5000").rstrip("/")
     PAGO_MINUTOS_EXPIRACION = int(os.getenv("PAGO_MINUTOS_EXPIRACION", "30"))
+    PAGO_HORAS_EXPIRACION_MANUAL = int(os.getenv("PAGO_HORAS_EXPIRACION_MANUAL", "48"))
+    BANCO = {
+        "banco": os.getenv("BANCO_NOMBRE", "Banco de Pruebas (ficticio)"),
+        "cuenta": os.getenv("BANCO_CUENTA", "2200000000"),
+        "tipo": os.getenv("BANCO_TIPO", "Ahorros"),
+        "titular": os.getenv("BANCO_TITULAR", "Laboratorio Clínico BioAndes (ficticio)"),
+        "identificacion": os.getenv("BANCO_IDENTIFICACION", "1890000000001"),
+    }
 
     # SOAP (interoperabilidad con sistemas externos)
     SOAP_API_KEY = os.getenv("SOAP_API_KEY", "")

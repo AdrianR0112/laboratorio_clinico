@@ -12,7 +12,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, Json } from '../core/api.service';
 import { EstadoComponent } from '../shared/componentes';
-import { DialogoSolicitud, DialogoTexto } from '../shared/dialogos';
+import { DialogoConfirmar, DialogoSolicitud, DialogoTexto } from '../shared/dialogos';
 import { dinero, fechaHora, hora, hoyIso } from '../shared/formato';
 
 const COMUNES = [MatCardModule, MatButtonModule, MatIconModule, MatProgressBarModule, RouterLink];
@@ -177,27 +177,30 @@ export class Agenda {
   }
 }
 
-// ------------------------------------------------------------------ pagos en ventanilla
+// ------------------------------------------------------------------ verificación de transferencias y QR
 @Component({
-  imports: [...COMUNES],
+  imports: [...COMUNES, EstadoComponent],
   template: `
-    <div class="titulo"><h2>Pagos por verificar</h2><button mat-icon-button (click)="cargar()"><mat-icon>refresh</mat-icon></button></div>
-    <p class="sub">Transferencias, pagos QR y efectivo pendientes de confirmar con el comprobante.</p>
+    <div class="titulo"><h2>Verificación de pagos</h2><button mat-icon-button (click)="cargar()"><mat-icon>refresh</mat-icon></button></div>
+    <p class="sub">Transferencias bancarias y pagos con QR. Primero los que ya tienen comprobante reportado por el paciente;
+      verifique la acreditación en la cuenta del laboratorio antes de confirmar. Los pagos con PayPal se confirman solos.</p>
     @if (cargando()) { <mat-progress-bar mode="indeterminate" /> }
     <table class="tabla">
-      <thead><tr><th>Pago</th><th>Paciente</th><th>Solicitud</th><th>Método</th><th>Monto</th><th>Fecha</th><th></th></tr></thead>
+      <thead><tr><th>Pago</th><th>Paciente</th><th>Solicitud</th><th>Método</th><th>Monto</th><th>Comprobante</th><th>Estado</th><th></th></tr></thead>
       <tbody>
         @for (p of items(); track p.pago_id) {
           <tr>
-            <td>{{ p.codigo }}</td><td>{{ p.paciente }}<br><small>CI {{ p.cedula }}</small></td>
+            <td>{{ p.codigo }}<br><small>{{ fh(p.created_at) }}</small></td><td>{{ p.paciente }}<br><small>CI {{ p.cedula }}</small></td>
             <td><a [routerLink]="['/solicitudes', p.solicitud_id]">{{ p.solicitud_codigo }}</a></td>
-            <td>{{ p.metodo }}</td><td>{{ d(p.monto) }}</td><td>{{ fh(p.created_at) }}</td>
+            <td>{{ p.metodo_nombre }}</td><td>{{ d(p.monto) }}</td>
+            <td>{{ p.referencia_externa ?? 'Sin reportar' }}</td>
+            <td><app-estado [valor]="p.estado" /></td>
             <td class="acciones">
               <button mat-stroked-button (click)="resolver(p, false)">Rechazar</button>
               <button mat-flat-button (click)="resolver(p, true)">Confirmar</button>
             </td>
           </tr>
-        } @empty { <tr><td colspan="7" class="vacio">No hay pagos pendientes de verificación.</td></tr> }
+        } @empty { <tr><td colspan="8" class="vacio">No hay pagos pendientes de verificación.</td></tr> }
       </tbody>
     </table>`,
 })
@@ -213,13 +216,28 @@ export class PagosVentanilla {
   async cargar() {
     this.cargando.set(true);
     try {
-      const xs = await this.api.items('/api/pagos', { estado: 'PENDIENTE' });
-      this.items.set(xs.filter(p => ['TRANSFERENCIA', 'QR', 'EFECTIVO'].includes(p['metodo'])));
+      const consultas = ['TRANSFERENCIA', 'QR'].flatMap(metodo => ['PROCESANDO', 'PENDIENTE'].map(estado =>
+        this.api.items('/api/pagos', { estado, metodo })));
+      const xs = (await Promise.all(consultas)).flat();
+      // Con comprobante reportado (PROCESANDO) primero; luego los más antiguos
+      xs.sort((a, b) => (a['estado'] === b['estado'] ? a['pago_id'] - b['pago_id'] : a['estado'] === 'PROCESANDO' ? -1 : 1));
+      this.items.set(xs);
     } catch (e) { this.api.fallo(e); }
     this.cargando.set(false);
   }
 
   async resolver(p: Json, aprobado: boolean) {
+    if (aprobado && p['referencia_externa']) {
+      // El paciente ya reportó su comprobante: solo se confirma la acreditación
+      const ok = await firstValueFrom(this.dialog.open(DialogoConfirmar, { data: {
+        titulo: `Confirmar pago ${p['codigo']}`, accion: 'Confirmar pago',
+        mensaje: `¿Verificó la acreditación de ${this.d(p['monto'])} con el comprobante ${p['referencia_externa']}?` } }).afterClosed());
+      if (!ok) return;
+      await this.api.ejecutar(() => this.api.post(`/api/pagos/${p['pago_id']}/confirmar-manual`, { aprobado: true }),
+        'Pago aprobado; se notificó al paciente');
+      await this.cargar();
+      return;
+    }
     const texto = await firstValueFrom(this.dialog.open(DialogoTexto, {
       data: { titulo: `${aprobado ? 'Confirmar' : 'Rechazar'} pago ${p['codigo']}`,
               etiqueta: aprobado ? 'Número de comprobante' : 'Motivo del rechazo', minimo: 2, lineas: 1 },

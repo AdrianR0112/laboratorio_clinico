@@ -72,7 +72,7 @@ final router = GoRouter(
     GoRoute(path: '/paciente/solicitudes', builder: (c, s) => const SolicitudesPage()),
     GoRoute(
       path: '/paciente/solicitudes/:id',
-      builder: (c, s) => SolicitudDetallePage(id: _id(s)),
+      builder: (c, s) => SolicitudDetallePage(id: _id(s), resultadoPago: s.uri.queryParameters['pago']),
     ),
     GoRoute(path: '/paciente/resultados', builder: (c, s) => const ResultadosPacientePage()),
     GoRoute(path: '/paciente/tratamientos', builder: (c, s) => const TratamientosPacientePage()),

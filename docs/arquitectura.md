@@ -21,7 +21,7 @@ flowchart LR
       SB[(Supabase PostgreSQL<br/>contingencia · solo lectura)]
       MG[(MongoDB Atlas<br/>eventos · documentos · auditoría)]
       RS[Resend<br/>correo]
-      PG[Pasarela sandbox<br/>Stripe test / simulada]
+      PG[PayPal Sandbox<br/>Orders API v2]
     end
 
     FL -- HTTP/JSON + JWT --> API

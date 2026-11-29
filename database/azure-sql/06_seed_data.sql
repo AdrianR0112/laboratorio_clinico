@@ -191,11 +191,9 @@ UNION ALL
 SELECT 6, '08:00', '12:00', 30, 2;
 
 INSERT INTO pagos.metodos_pago (codigo, nombre, es_pasarela) VALUES
- ('STRIPE_TEST',      N'Stripe (modo prueba)',              1),
- ('PAYPAL_SANDBOX',   N'PayPal Sandbox',                    1),
- ('MERCADOPAGO_TEST', N'Mercado Pago (pruebas)',            1),
- ('TRANSFERENCIA',    N'Transferencia bancaria (simulada)', 0),
- ('QR',               N'Pago con código QR (simulado)',     0),
+ ('PAYPAL_SANDBOX',   N'PayPal (sandbox)',                  1),
+ ('TRANSFERENCIA',    N'Transferencia bancaria',            0),
+ ('QR',               N'Pago con código QR',                0),
  ('EFECTIVO',         N'Efectivo en ventanilla',            0);
 
 INSERT INTO notificaciones.plantillas (codigo, asunto, cuerpo_html) VALUES
@@ -424,14 +422,13 @@ OPEN cur_sol;
 FETCH NEXT FROM cur_sol INTO @sol;
 WHILE @@FETCH_STATUS = 0
 BEGIN
-    SET @metodo = CASE @n % 5 WHEN 0 THEN 'STRIPE_TEST' WHEN 1 THEN 'PAYPAL_SANDBOX' WHEN 2 THEN 'MERCADOPAGO_TEST'
-                              WHEN 3 THEN 'TRANSFERENCIA' ELSE 'QR' END;
+    SET @metodo = CASE @n % 3 WHEN 0 THEN 'PAYPAL_SANDBOX' WHEN 1 THEN 'TRANSFERENCIA' ELSE 'QR' END;
     SET @key = CONCAT('seed-', @sol, '-1');
 
     IF @n % 11 = 10
     BEGIN
         -- Caso: pago expirado (no confirmado en el plazo) -> la solicitud queda pendiente
-        EXEC pagos.sp_iniciar_pago @solicitud_id = @sol, @metodo_codigo = 'STRIPE_TEST', @idempotency_key = @key,
+        EXEC pagos.sp_iniciar_pago @solicitud_id = @sol, @metodo_codigo = 'PAYPAL_SANDBOX', @idempotency_key = @key,
              @minutos_expiracion = -5, @pago_id = @pago OUTPUT, @codigo = @pcod OUTPUT;
     END
     ELSE
@@ -439,20 +436,32 @@ BEGIN
         EXEC pagos.sp_iniciar_pago @solicitud_id = @sol, @metodo_codigo = @metodo, @idempotency_key = @key,
              @pago_id = @pago OUTPUT, @codigo = @pcod OUTPUT;
 
-        IF @metodo IN ('STRIPE_TEST','PAYPAL_SANDBOX','MERCADOPAGO_TEST')
+        IF @metodo = 'PAYPAL_SANDBOX'
         BEGIN
-            SET @ref = CONCAT(CASE @metodo WHEN 'STRIPE_TEST' THEN 'cs_test_seed_' WHEN 'PAYPAL_SANDBOX' THEN 'PAYID-SEED-' ELSE 'MP-SEED-' END, @pago);
+            -- Orden de PayPal (sandbox) creada para el pago
+            SET @ref = CONCAT('SEED-PAYPAL-', @pago);
             EXEC pagos.sp_asignar_referencia_pago @pago_id = @pago, @referencia_externa = @ref,
-                 @url_checkout = N'https://sandbox.pasarela.test/checkout';
+                 @url_checkout = N'https://www.sandbox.paypal.com/checkoutnow';
+        END
+        ELSE
+        BEGIN
+            -- Transferencia / QR: el paciente reporta su comprobante
+            SET @ref = CONCAT('COMP-SEED-', @pago);
+            SET @payload = (SELECT @ref AS comprobante, N'Banco de Pruebas' AS banco_origen FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
+            EXEC pagos.sp_asignar_referencia_pago @pago_id = @pago, @referencia_externa = @ref, @payload_json = @payload;
         END
 
         IF @n % 9 = 8
         BEGIN
-            -- Caso: rechazado por la pasarela y luego reintento aprobado con otro método
+            -- Caso: rechazado (PayPal declina el medio de pago o el laboratorio rechaza el comprobante)
+            --       y luego reintento aprobado con QR
             SET @evt = CONCAT('evt_seed_', @pago, '_rej');
-            SET @payload = (SELECT 'card_declined' AS codigo, @pcod AS pago FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
-            EXEC pagos.sp_confirmar_pago @pago_id = @pago, @estado_nuevo = 'RECHAZADO', @origen = 'WEBHOOK',
-                 @evento_externo_id = @evt, @payload_json = @payload, @motivo_rechazo = N'Tarjeta declinada (tarjeta de prueba 4000000000000002)';
+            SET @origen = CASE WHEN @metodo = 'PAYPAL_SANDBOX' THEN 'WEBHOOK' ELSE 'MANUAL' END;
+            SET @payload = (SELECT CASE WHEN @metodo = 'PAYPAL_SANDBOX' THEN 'INSTRUMENT_DECLINED' ELSE 'COMPROBANTE_INVALIDO' END AS codigo,
+                                   @pcod AS pago FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
+            EXEC pagos.sp_confirmar_pago @pago_id = @pago, @estado_nuevo = 'RECHAZADO', @origen = @origen,
+                 @evento_externo_id = @evt, @payload_json = @payload,
+                 @motivo_rechazo = N'Pago no aprobado (PayPal declinó el medio de pago / comprobante no válido)';
 
             SET @key = CONCAT('seed-', @sol, '-2');
             EXEC pagos.sp_iniciar_pago @solicitud_id = @sol, @metodo_codigo = 'QR', @idempotency_key = @key,
@@ -464,9 +473,10 @@ BEGIN
         BEGIN
             -- Caso: rechazado sin reintento (solicitud sigue PENDIENTE_PAGO)
             SET @evt = CONCAT('evt_seed_', @pago, '_rej');
-            EXEC pagos.sp_confirmar_pago @pago_id = @pago, @estado_nuevo = 'RECHAZADO', @origen = 'WEBHOOK',
-                 @evento_externo_id = @evt, @payload_json = N'{"codigo":"insufficient_funds"}',
-                 @motivo_rechazo = N'Fondos insuficientes';
+            SET @origen = CASE WHEN @metodo = 'PAYPAL_SANDBOX' THEN 'WEBHOOK' ELSE 'MANUAL' END;
+            EXEC pagos.sp_confirmar_pago @pago_id = @pago, @estado_nuevo = 'RECHAZADO', @origen = @origen,
+                 @evento_externo_id = @evt, @payload_json = N'{"codigo":"PAGO_NO_ACREDITADO"}',
+                 @motivo_rechazo = N'El pago no se acreditó';
         END
         ELSE IF @n = 3
         BEGIN
@@ -476,7 +486,7 @@ BEGIN
         ELSE
         BEGIN
             SET @evt = CONCAT('evt_seed_', @pago, '_ok');
-            SET @payload = (SELECT 'succeeded' AS status, @pcod AS pago, @metodo AS metodo FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
+            SET @payload = (SELECT 'COMPLETED' AS status, @pcod AS pago, @metodo AS metodo FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
             SET @origen = CASE WHEN @metodo IN ('TRANSFERENCIA','QR') THEN 'MANUAL' ELSE 'WEBHOOK' END;
             EXEC pagos.sp_confirmar_pago @pago_id = @pago, @estado_nuevo = 'APROBADO',
                  @origen = @origen,

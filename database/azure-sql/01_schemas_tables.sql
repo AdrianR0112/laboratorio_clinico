@@ -495,11 +495,11 @@ CREATE TABLE pagos.metodos_pago (
     id              INT IDENTITY(1,1) NOT NULL,
     codigo          VARCHAR(20)   NOT NULL,
     nombre          NVARCHAR(80)  NOT NULL,
-    es_pasarela     BIT           NOT NULL,   -- 1 = Stripe/PayPal/MercadoPago (sandbox), 0 = simulado
+    es_pasarela     BIT           NOT NULL,   -- 1 = pasarela en línea (PayPal Sandbox), 0 = verificación manual
     activo          BIT           NOT NULL CONSTRAINT df_met_activo DEFAULT (1),
     CONSTRAINT pk_metodos_pago PRIMARY KEY (id),
     CONSTRAINT uq_metodos_codigo UNIQUE (codigo),
-    CONSTRAINT ck_met_codigo CHECK (codigo IN ('STRIPE_TEST','PAYPAL_SANDBOX','MERCADOPAGO_TEST','TRANSFERENCIA','QR','EFECTIVO'))
+    CONSTRAINT ck_met_codigo CHECK (codigo IN ('PAYPAL_SANDBOX','TRANSFERENCIA','QR','EFECTIVO'))
 );
 
 CREATE TABLE pagos.pagos (
@@ -512,7 +512,7 @@ CREATE TABLE pagos.pagos (
     moneda              CHAR(3)        NOT NULL CONSTRAINT df_pag_moneda DEFAULT ('USD'),
     estado              VARCHAR(12)    NOT NULL CONSTRAINT df_pag_estado DEFAULT ('PENDIENTE'),
     idempotency_key     VARCHAR(64)    NOT NULL,   -- evita pagos duplicados por reintentos del cliente
-    referencia_externa  VARCHAR(120)   NULL,       -- id de sesión/orden de Stripe/PayPal/MP
+    referencia_externa  VARCHAR(120)   NULL,       -- id de orden PayPal o n.º de comprobante reportado
     url_checkout        NVARCHAR(500)  NULL,
     motivo_rechazo      NVARCHAR(300)  NULL,
     fecha_expiracion    DATETIME2(0)   NOT NULL,
