@@ -89,3 +89,46 @@ def informe_resultado(lab: dict, r: dict) -> tuple[bytes, str]:
     doc.build(e)
     contenido = buf.getvalue()
     return contenido, hashlib.sha256(contenido).hexdigest()
+
+
+def informe_tabla(lab: dict, titulo: str, subtitulo: str, columnas: list[tuple[str, str]], filas: list[dict],
+                  totales: dict | None = None, generado_por: str | None = None) -> bytes:
+    """Reporte tabular genérico (A4 horizontal) con encabezado del laboratorio y fila de totales."""
+    from reportlab.lib.pagesizes import landscape
+
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=landscape(A4), leftMargin=1.5 * cm, rightMargin=1.5 * cm,
+                            topMargin=1.4 * cm, bottomMargin=1.4 * cm, title=titulo,
+                            author=lab.get("nombre", "Laboratorio"))
+    st = getSampleStyleSheet()
+    chico = st["BodyText"].clone("chico", fontSize=8, leading=10)
+    celda = st["BodyText"].clone("celda", fontSize=8, leading=9.5)
+    enc = celda.clone("enc", textColor=colors.white)
+    e = [Paragraph(f"<b>{lab.get('nombre', 'Laboratorio Clínico')}</b>", st["Title"]),
+         Paragraph(f"{_v(lab.get('direccion'), '')} · Tel. {_v(lab.get('telefono'), '')} · {_v(lab.get('email'), '')}",
+                   chico),
+         Spacer(1, 8), Paragraph(f"<b>{titulo.upper()}</b>", st["Heading2"]), Paragraph(subtitulo, st["BodyText"]),
+         Spacer(1, 8)]
+
+    datos = [[Paragraph(f"<b>{t}</b>", enc) for _, t in columnas]]
+    for f in filas:
+        datos.append([Paragraph(_v(f.get(c), ""), celda) for c, _ in columnas])
+    if totales:
+        datos.append([Paragraph("<b>TOTAL</b>", celda) if i == 0 else Paragraph(f"<b>{_v(totales.get(c), '')}</b>", celda)
+                      for i, (c, _) in enumerate(columnas)])
+    if not filas:
+        datos.append([Paragraph("Sin registros en el periodo.", celda)] + [""] * (len(columnas) - 1))
+    ancho = (landscape(A4)[0] - 3 * cm) / len(columnas)
+    t = Table(datos, colWidths=[ancho] * len(columnas), repeatRows=1)
+    estilo = [("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1f4e79")),
+              ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+              ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f3f6fa")]),
+              ("LINEBELOW", (0, 0), (-1, -1), 0.25, colors.lightgrey), ("VALIGN", (0, 0), (-1, -1), "TOP")]
+    if totales:
+        estilo.append(("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#dde7f2")))
+    t.setStyle(TableStyle(estilo))
+    e += [t, Spacer(1, 12),
+          Paragraph(f"{len(filas)} registros · Generado por {_v(generado_por, 'sistema')} el "
+                    f"{datetime.utcnow():%Y-%m-%d %H:%M} UTC. Datos sintéticos con fines académicos.", chico)]
+    doc.build(e)
+    return buf.getvalue()

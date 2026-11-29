@@ -1,16 +1,12 @@
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api.dart';
 import '../../core/descarga.dart';
 import '../../core/sesion.dart';
 import '../../core/ui.dart';
-import 'dialogos.dart';
 
-/// Detalle de un resultado. Acciones según el rol:
-///  - Paciente: descargar PDF.
-///  - Laboratorista: validar/publicar (If-Match con el ETag), corregir.
-///  - Médico: registrar observación y crear tratamiento.
+/// Detalle de un resultado del paciente (la API solo devuelve los propios y publicados).
+/// La descarga del PDF exige el permiso `resultados:descargar_pdf`.
 class ResultadoDetallePage extends StatefulWidget {
   const ResultadoDetallePage({super.key, required this.id});
   final int id;
@@ -34,28 +30,9 @@ class _ResultadoDetallePageState extends State<ResultadoDetallePage> {
     if (mounted) setState(() => _ocupado = false);
   }
 
-  Future<void> _validar(String? etag) async {
-    if (!await confirmar(context, 'Validar y publicar', 'El paciente podrá ver el resultado y recibirá una notificación.',
-        accion: 'Publicar')) {
-      return;
-    }
-    if (!mounted) return;
-    await ejecutar(context, () => Api.i.post('/api/resultados/${widget.id}/validar', ifMatch: etag),
-        exito: 'Resultado validado y publicado');
-    _recargar();
-  }
-
-  Future<void> _observar() async {
-    final t = await dialogoTexto(context, 'Observación médica', 'Observación sobre el resultado', lineas: 4);
-    if (t == null || !mounted) return;
-    await ejecutar(context, () => Api.i.post('/api/resultados/${widget.id}/observaciones', cuerpo: {'observacion': t}),
-        exito: 'Observación registrada');
-    _recargar();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final rol = Sesion.instancia.rolPrincipal;
+    final pdf = Sesion.instancia.puede('resultados:descargar_pdf');
     return Estructura(
       titulo: 'Resultado de laboratorio',
       acciones: [IconButton(onPressed: _recargar, icon: const Icon(Icons.refresh))],
@@ -89,9 +66,6 @@ class _ResultadoDetallePageState extends State<ResultadoDetallePage> {
             if (r['conclusion'] != null) Seccion(titulo: 'Conclusión del laboratorio', child: Text('${r['conclusion']}')),
             Seccion(
               titulo: 'Observaciones del médico tratante',
-              accion: rol == 'MEDICO' && publicado
-                  ? TextButton.icon(onPressed: _observar, icon: const Icon(Icons.add_comment_outlined), label: const Text('Agregar'))
-                  : null,
               child: obs.isEmpty
                   ? const Text('Sin observaciones.')
                   : Column(children: [
@@ -104,37 +78,14 @@ class _ResultadoDetallePageState extends State<ResultadoDetallePage> {
                         ),
                     ]),
             ),
-            Wrap(spacing: 12, runSpacing: 12, children: [
-              if (publicado || rol != 'PACIENTE')
-                FilledButton.icon(
+            if (publicado && pdf)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.icon(
                     onPressed: _ocupado ? null : () => _pdf(r),
                     icon: const Icon(Icons.picture_as_pdf),
                     label: const Text('Descargar PDF')),
-              if (rol == 'LABORATORISTA' && r['estado'] == 'BORRADOR') ...[
-                FilledButton.icon(
-                    onPressed: () => _validar(resp.etag), icon: const Icon(Icons.verified), label: const Text('Validar y publicar')),
-                OutlinedButton.icon(
-                    onPressed: () => context.go('/laboratorista/resultado/${r['detalle_id']}?tipo=${r['tipo_examen_id']}&resultado=${widget.id}'),
-                    icon: const Icon(Icons.edit),
-                    label: const Text('Editar valores')),
-              ],
-              if (rol == 'LABORATORISTA' && publicado)
-                OutlinedButton.icon(
-                    onPressed: () => context.go(
-                        '/laboratorista/resultado/${r['detalle_id']}?tipo=${r['tipo_examen_id']}&resultado=${widget.id}&correccion=1'),
-                    icon: const Icon(Icons.edit_note),
-                    label: const Text('Corregir resultado')),
-              if (rol == 'MEDICO' && publicado)
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final t = await dialogoNuevoTratamiento(context,
-                        pacienteId: r['paciente_id'] as int, solicitudId: r['solicitud_id'] as int?, pacienteNombre: '${r['paciente']}');
-                    if (t != null && context.mounted) context.go('/tratamientos/${t['tratamiento_id']}');
-                  },
-                  icon: const Icon(Icons.medication),
-                  label: const Text('Indicar tratamiento'),
-                ),
-            ]),
+              ),
           ]);
         },
       ),

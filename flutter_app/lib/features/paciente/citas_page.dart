@@ -2,8 +2,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api.dart';
+import '../../core/sesion.dart';
 import '../../core/ui.dart';
-import '../comun/dialogos.dart';
+import 'dialogos.dart';
 
 class CitasPage extends StatefulWidget {
   const CitasPage({super.key});
@@ -33,8 +34,10 @@ class _CitasPageState extends State<CitasPage> {
     return Estructura(
       titulo: 'Mis citas',
       acciones: [IconButton(onPressed: _recargar, icon: const Icon(Icons.refresh))],
-      fab: FloatingActionButton.extended(
-          onPressed: () => context.go('/paciente/reservar'), icon: const Icon(Icons.add), label: const Text('Nueva cita')),
+      fab: Sesion.instancia.puede('citas:crear')
+          ? FloatingActionButton.extended(
+              onPressed: () => context.go('/paciente/reservar'), icon: const Icon(Icons.add), label: const Text('Nueva cita'))
+          : null,
       child: Cargador<List<Json>>(
         future: _futuro,
         onReintentar: _recargar,
@@ -70,7 +73,8 @@ class _CitasPageState extends State<CitasPage> {
                       },
                       child: const Text('Solicitar exámenes'),
                     ),
-                    IconButton(tooltip: 'Cancelar cita', onPressed: () => _cancelar(x), icon: const Icon(Icons.event_busy)),
+                    if (Sesion.instancia.puede('citas:cancelar'))
+                      IconButton(tooltip: 'Cancelar cita', onPressed: () => _cancelar(x), icon: const Icon(Icons.event_busy)),
                   ],
                 ]),
               ),

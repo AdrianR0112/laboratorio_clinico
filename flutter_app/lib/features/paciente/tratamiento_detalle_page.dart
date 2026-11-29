@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api.dart';
-import '../../core/sesion.dart';
 import '../../core/ui.dart';
-import 'dialogos.dart';
 
 class TratamientoDetallePage extends StatefulWidget {
   const TratamientoDetallePage({super.key, required this.id});
@@ -14,20 +12,11 @@ class TratamientoDetallePage extends StatefulWidget {
 }
 
 class _TratamientoDetallePageState extends State<TratamientoDetallePage> {
-  late Future<Json> _futuro = _cargar();
+  late final Future<Json> _futuro = _cargar();
   Future<Json> _cargar() async => (await Api.i.get<Map>('/api/tratamientos/${widget.id}')).cast<String, dynamic>();
-
-  Future<void> _seguimiento() async {
-    final d = await dialogoSeguimiento(context);
-    if (d == null || !mounted) return;
-    await ejecutar(context, () => Api.i.post('/api/tratamientos/${widget.id}/seguimientos', cuerpo: d),
-        exito: 'Seguimiento registrado');
-    setState(() => _futuro = _cargar());
-  }
 
   @override
   Widget build(BuildContext context) {
-    final medico = Sesion.instancia.rolPrincipal == 'MEDICO';
     return Estructura(
       titulo: 'Tratamiento',
       child: Cargador<Json>(
@@ -62,9 +51,6 @@ class _TratamientoDetallePageState extends State<TratamientoDetallePage> {
           ),
           Seccion(
             titulo: 'Seguimiento',
-            accion: medico && t['estado'] == 'ACTIVO'
-                ? TextButton.icon(onPressed: _seguimiento, icon: const Icon(Icons.add), label: const Text('Registrar control'))
-                : null,
             child: (t['seguimientos'] as List).isEmpty
                 ? const Text('Sin controles registrados.')
                 : Column(children: [

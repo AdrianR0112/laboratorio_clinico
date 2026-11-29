@@ -29,7 +29,7 @@ class _LoginPageState extends State<LoginPage> {
     if (ok) {
       final s = Sesion.instancia;
       final v = widget.volver;
-      final destino = (v != null && v.startsWith('/') && s.rolPrincipal == 'PACIENTE' && v.startsWith('/paciente'))
+      final destino = (v != null && v.startsWith('/') && (v.startsWith('/paciente') || v.startsWith('/resultados/') || v.startsWith('/tratamientos/')))
           ? v
           : s.rutaInicio;
       context.go(destino);
@@ -54,7 +54,7 @@ class _LoginPageState extends State<LoginPage> {
                     const Icon(Icons.biotech, size: 48),
                     const SizedBox(height: 8),
                     Text(nombreApp, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
-                    const Text('Pacientes, médicos y laboratoristas', textAlign: TextAlign.center),
+                    const Text('Portal del paciente', textAlign: TextAlign.center),
                     const SizedBox(height: 24),
                     TextFormField(
                       controller: _email,
@@ -87,6 +87,9 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: 8),
                     TextButton(onPressed: () => context.go('/registro'), child: const Text('¿Paciente nuevo? Crear cuenta')),
+                    const SizedBox(height: 4),
+                    Text('¿Es personal del laboratorio? Use el sistema transaccional: $urlSistemaTransaccional',
+                        textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
                   ]),
                 ),
               ),

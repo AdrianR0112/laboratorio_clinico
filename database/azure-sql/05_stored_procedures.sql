@@ -13,6 +13,7 @@
        50040 solicitud no pagada      50041 detalle inválido       50042 resultado ya publicado
        50043 parámetro no pertenece   50044 resultado sin valores  50045 resultado no publicado
        50050 médico/tratamiento inválido                           50060 destino inválido
+       50070..50076 catálogo de exámenes (ver sección CATÁLOGO)
    ===================================================================== */
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
@@ -1600,6 +1601,172 @@ BEGIN
     SELECT 'UP' AS estado, DB_NAME() AS base_datos, SYSUTCDATETIME() AS hora_utc,
            (SELECT COUNT(*) FROM replicacion.sync_outbox WHERE estado_supabase IN ('PENDIENTE','ERROR')) AS pendientes_supabase,
            (SELECT COUNT(*) FROM replicacion.sync_outbox WHERE estado_mongo    IN ('PENDIENTE','ERROR')) AS pendientes_mongo;
+END;
+GO
+
+/* =====================================================================
+   CATÁLOGO DE EXÁMENES (administración desde el sistema transaccional)
+   La API no tiene permisos de escritura directa sobre las tablas: todo cambio pasa por estos SP.
+   Los triggers de auditoría y outbox publican el TIPO_EXAMEN completo hacia Supabase y MongoDB.
+     50070 tipo de examen no encontrado   50071 código de examen duplicado   50072 categoría inválida
+     50073 parámetro no encontrado        50074 parámetro con resultados     50075 parámetro duplicado
+     50076 rango de referencia inválido
+   ===================================================================== */
+CREATE OR ALTER PROCEDURE laboratorio.sp_guardar_categoria_examen
+    @categoria_id INT           = NULL,     -- NULL = crear
+    @nombre       NVARCHAR(100),
+    @descripcion  NVARCHAR(250) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    IF EXISTS (SELECT 1 FROM laboratorio.categorias_examen
+               WHERE nombre = @nombre AND (@categoria_id IS NULL OR id <> @categoria_id))
+        THROW 50072, N'Ya existe una categoría con ese nombre.', 1;
+    IF @categoria_id IS NULL
+    BEGIN
+        INSERT INTO laboratorio.categorias_examen (nombre, descripcion) VALUES (@nombre, @descripcion);
+        SET @categoria_id = SCOPE_IDENTITY();
+    END
+    ELSE
+    BEGIN
+        UPDATE laboratorio.categorias_examen SET nombre = @nombre, descripcion = @descripcion WHERE id = @categoria_id;
+        IF @@ROWCOUNT = 0 THROW 50072, N'Categoría no encontrada.', 1;
+    END
+    SELECT id AS categoria_id, nombre, descripcion FROM laboratorio.categorias_examen WHERE id = @categoria_id;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE laboratorio.sp_guardar_tipo_examen
+    @tipo_examen_id       INT            = NULL,   -- NULL = crear
+    @codigo               VARCHAR(20),
+    @nombre               NVARCHAR(150),
+    @categoria_id         INT,
+    @precio               DECIMAL(10,2),
+    @tipo_muestra         NVARCHAR(50),
+    @requiere_ayuno       BIT            = 0,
+    @tiempo_entrega_horas INT            = 24,
+    @activo               BIT            = 1,
+    @descripcion          NVARCHAR(500)  = NULL,
+    @preparacion          NVARCHAR(500)  = NULL,
+    @row_ver              BINARY(8)      = NULL    -- If-Match (control optimista al editar)
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRAN;
+            IF NOT EXISTS (SELECT 1 FROM laboratorio.categorias_examen WHERE id = @categoria_id)
+                THROW 50072, N'La categoría indicada no existe.', 1;
+            IF EXISTS (SELECT 1 FROM laboratorio.tipos_examen WITH (UPDLOCK, HOLDLOCK)
+                       WHERE codigo = @codigo AND (@tipo_examen_id IS NULL OR id <> @tipo_examen_id))
+                THROW 50071, N'Ya existe un examen con ese código.', 1;
+
+            IF @tipo_examen_id IS NULL
+            BEGIN
+                INSERT INTO laboratorio.tipos_examen (codigo, nombre, categoria_id, descripcion, precio, tipo_muestra,
+                                                      requiere_ayuno, preparacion, tiempo_entrega_horas, activo)
+                VALUES (@codigo, @nombre, @categoria_id, @descripcion, @precio, @tipo_muestra,
+                        @requiere_ayuno, @preparacion, @tiempo_entrega_horas, @activo);
+                SET @tipo_examen_id = SCOPE_IDENTITY();
+            END
+            ELSE
+            BEGIN
+                DECLARE @rv BINARY(8);
+                SELECT @rv = row_ver FROM laboratorio.tipos_examen WITH (UPDLOCK, ROWLOCK) WHERE id = @tipo_examen_id;
+                IF @rv IS NULL THROW 50070, N'Tipo de examen no encontrado.', 1;
+                IF @row_ver IS NOT NULL AND @row_ver <> @rv
+                    THROW 50020, N'El examen fue modificado por otro usuario. Recargue e intente nuevamente.', 1;
+                UPDATE laboratorio.tipos_examen
+                SET codigo = @codigo, nombre = @nombre, categoria_id = @categoria_id, descripcion = @descripcion,
+                    precio = @precio, tipo_muestra = @tipo_muestra, requiere_ayuno = @requiere_ayuno,
+                    preparacion = @preparacion, tiempo_entrega_horas = @tiempo_entrega_horas, activo = @activo,
+                    updated_at = SYSUTCDATETIME()
+                WHERE id = @tipo_examen_id;
+            END
+        COMMIT;
+        SELECT id AS tipo_examen_id, codigo, row_ver FROM laboratorio.tipos_examen WHERE id = @tipo_examen_id;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() <> 0 ROLLBACK;
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE OR ALTER PROCEDURE laboratorio.sp_guardar_parametro_examen
+    @tipo_examen_id   INT,
+    @nombre           NVARCHAR(100),
+    @parametro_id     INT            = NULL,   -- NULL = crear
+    @unidad           NVARCHAR(30)   = NULL,
+    @valor_min        DECIMAL(12,4)  = NULL,
+    @valor_max        DECIMAL(12,4)  = NULL,
+    @referencia_texto NVARCHAR(150)  = NULL,
+    @orden            SMALLINT       = NULL
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    BEGIN TRY
+        IF @valor_min IS NOT NULL AND @valor_max IS NOT NULL AND @valor_min > @valor_max
+            THROW 50076, N'El valor mínimo no puede ser mayor que el máximo.', 1;
+        IF @valor_min IS NULL AND @valor_max IS NULL AND NULLIF(LTRIM(@referencia_texto), N'') IS NULL
+            THROW 50076, N'Indique un rango numérico o un valor de referencia en texto.', 1;
+        BEGIN TRAN;
+            -- Bloquea el examen: serializa cambios concurrentes sobre sus parámetros
+            IF NOT EXISTS (SELECT 1 FROM laboratorio.tipos_examen WITH (UPDLOCK, ROWLOCK) WHERE id = @tipo_examen_id)
+                THROW 50070, N'Tipo de examen no encontrado.', 1;
+            IF EXISTS (SELECT 1 FROM laboratorio.parametros_examen
+                       WHERE tipo_examen_id = @tipo_examen_id AND nombre = @nombre
+                         AND (@parametro_id IS NULL OR id <> @parametro_id))
+                THROW 50075, N'El examen ya tiene un parámetro con ese nombre.', 1;
+            IF @parametro_id IS NULL
+            BEGIN
+                INSERT INTO laboratorio.parametros_examen (tipo_examen_id, nombre, unidad, valor_min, valor_max, referencia_texto, orden)
+                VALUES (@tipo_examen_id, @nombre, @unidad, @valor_min, @valor_max, @referencia_texto,
+                        COALESCE(@orden, (SELECT ISNULL(MAX(orden), 0) + 1 FROM laboratorio.parametros_examen
+                                          WHERE tipo_examen_id = @tipo_examen_id)));
+                SET @parametro_id = SCOPE_IDENTITY();
+            END
+            ELSE
+            BEGIN
+                UPDATE laboratorio.parametros_examen
+                SET nombre = @nombre, unidad = @unidad, valor_min = @valor_min, valor_max = @valor_max,
+                    referencia_texto = @referencia_texto, orden = COALESCE(@orden, orden)
+                WHERE id = @parametro_id AND tipo_examen_id = @tipo_examen_id;
+                IF @@ROWCOUNT = 0 THROW 50073, N'Parámetro no encontrado en este examen.', 1;
+            END
+            -- El cambio de parámetros es un cambio del examen (nueva versión para replicación/ETag)
+            UPDATE laboratorio.tipos_examen SET updated_at = SYSUTCDATETIME() WHERE id = @tipo_examen_id;
+        COMMIT;
+        SELECT @parametro_id AS parametro_id;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() <> 0 ROLLBACK;
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE OR ALTER PROCEDURE laboratorio.sp_eliminar_parametro_examen
+    @tipo_examen_id INT,
+    @parametro_id   INT
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRAN;
+            IF NOT EXISTS (SELECT 1 FROM laboratorio.parametros_examen WITH (UPDLOCK, HOLDLOCK)
+                           WHERE id = @parametro_id AND tipo_examen_id = @tipo_examen_id)
+                THROW 50073, N'Parámetro no encontrado en este examen.', 1;
+            IF EXISTS (SELECT 1 FROM laboratorio.resultado_valores WHERE parametro_id = @parametro_id)
+                THROW 50074, N'El parámetro ya tiene resultados registrados; edítelo en lugar de eliminarlo.', 1;
+            DELETE FROM laboratorio.parametros_examen WHERE id = @parametro_id;
+            UPDATE laboratorio.tipos_examen SET updated_at = SYSUTCDATETIME() WHERE id = @tipo_examen_id;
+        COMMIT;
+        SELECT @parametro_id AS parametro_id;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() <> 0 ROLLBACK;
+        THROW;
+    END CATCH
 END;
 GO
 

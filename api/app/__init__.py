@@ -69,15 +69,16 @@ def create_app(config=Config) -> Flask:
     contingencia.init(config)
 
     CORS(app, origins=config.CORS_ORIGINS.split(","), expose_headers=["ETag", "X-Request-ID", "X-Instance",
-                                                                     "X-Data-Source", "Location"])
+                                                                     "X-Data-Source", "Location",
+                                                                     "Content-Disposition", "X-Content-SHA256"])
     jwt = JWTManager(app)
     _callbacks_jwt(jwt)
 
     api = Api(app)
-    from .routes import (admin, auth, citas, examenes, notificaciones, pacientes, pagos, publico, resultados, salud,
-                         tratamientos, usuarios)
+    from .routes import (admin, auth, catalogo, citas, examenes, notificaciones, pacientes, pagos, publico, reportes,
+                         resultados, salud, tratamientos, usuarios)
     for modulo in (salud, auth, usuarios, publico, pacientes, citas, examenes, resultados, pagos, tratamientos,
-                   notificaciones, admin):
+                   notificaciones, catalogo, reportes, admin):
         api.register_blueprint(modulo.blp)
 
     from .soap.servicio import bp as soap_bp

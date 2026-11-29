@@ -7,9 +7,9 @@ Aplicaciones Distribuidas. Todos los datos son ficticios/sintéticos.
 |---|---|
 | [database/](database/) | Azure SQL (esquema, procedimientos, triggers de auditoría y outbox, datos de prueba, pruebas de concurrencia), Supabase (contingencia de solo lectura), MongoDB Atlas, modelo ER y diccionario de datos |
 | [api/](api/) | API Flask REST + SOAP (JWT, roles, concurrencia, pagos sandbox, correos con Resend, PDF) y worker de replicación, en Docker |
-| [flutter_app/](flutter_app/) | App Flutter web para pacientes, médicos y laboratoristas |
-| [angular_app/](angular_app/) | Sistema transaccional Angular para laboratoristas, médicos y administradores |
-| [docs/](docs/) | Fase I (requerimientos y casos de uso), arquitectura, verificación por fases, OpenAPI/WSDL y evidencias |
+| [flutter_app/](flutter_app/) | Portal público Flutter web **exclusivo para pacientes** (información, citas, pagos, resultados y tratamientos según permisos) |
+| [angular_app/](angular_app/) | Sistema transaccional Angular para laboratoristas, médicos y administradores (exámenes, resultados, tratamientos, usuarios, catálogo y reportes) |
+| [docs/](docs/) | Fase I (requerimientos y casos de uso), arquitectura, [interfaces por cliente](docs/interfaces_clientes.md), verificación por fases, OpenAPI/WSDL y evidencias |
 
 ## Puesta en marcha
 

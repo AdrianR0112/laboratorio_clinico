@@ -68,6 +68,16 @@ export class ApiService {
     } catch (e) { throw this.error(e); }
   }
 
+  /** PUT/POST/DELETE que devuelve el cuerpo y el nuevo ETag (edición con control optimista). */
+  async enviarEtag<T = Json>(metodo: 'POST' | 'PUT' | 'DELETE', ruta: string, cuerpo: Json | null = null,
+                             ifMatch?: string | null): Promise<ConEtag<T>> {
+    const headers: Record<string, string> = ifMatch ? { 'If-Match': ifMatch } : {};
+    try {
+      const r = await firstValueFrom(this.http.request<T>(metodo, API_BASE + ruta, { body: cuerpo ?? undefined, headers, observe: 'response' }));
+      return { datos: r.body as T, etag: r.headers.get('ETag') };
+    } catch (e) { throw this.error(e); }
+  }
+
   private async enviar<T>(metodo: string, ruta: string, cuerpo: Json, h: { ifMatch?: string | null; idempotencia?: string }): Promise<T> {
     const headers: Record<string, string> = {};
     if (h.ifMatch) headers['If-Match'] = h.ifMatch;

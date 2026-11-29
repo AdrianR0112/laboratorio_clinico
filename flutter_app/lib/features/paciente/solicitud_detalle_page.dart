@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/api.dart';
 import '../../core/sesion.dart';
 import '../../core/ui.dart';
-import '../comun/dialogos.dart';
 
 const _metodos = {
   'STRIPE_TEST': ('Tarjeta (Stripe modo prueba)', Icons.credit_card),
@@ -21,8 +20,7 @@ const _tarjetas = {
   '4000000000009995': 'Fondos insuficientes',
 };
 
-/// Detalle de una solicitud: exámenes, resultados y pagos. El paciente paga desde aquí;
-/// el laboratorista puede cobrar en ventanilla.
+/// Detalle de una solicitud del paciente: exámenes, resultados y pagos. Pagar exige el permiso `pagos:crear`.
 class SolicitudDetallePage extends StatefulWidget {
   const SolicitudDetallePage({super.key, required this.id});
   final int id;
@@ -75,23 +73,11 @@ class _SolicitudDetallePageState extends State<SolicitudDetallePage> {
     if (ok) _recargar();
   }
 
-  /// Cobro en ventanilla (laboratorista): registra el pago y confirma el comprobante.
-  Future<void> _cobrarVentanilla(String metodo) async {
-    final comprobante = await dialogoTexto(context, 'Cobro en ventanilla ($metodo)', 'Número de comprobante / recibo', minimo: 2, lineas: 1);
-    if (comprobante == null || !mounted) return;
-    await ejecutar(context, () async {
-      final r = await Api.i.post<Map>('/api/pagos', cuerpo: {'solicitud_id': widget.id, 'metodo': metodo},
-          idempotencia: Api.i.nuevaClaveIdempotencia());
-      final pagoId = (r['pago'] as Map)['pago_id'];
-      await Api.i.post('/api/pagos/$pagoId/confirmar-manual', cuerpo: {'aprobado': true, 'comprobante': comprobante});
-    }, exito: 'Pago registrado y confirmado');
-    _recargar();
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = Sesion.instancia;
-    final esPaciente = s.rolPrincipal == 'PACIENTE';
+    final puedePagar = s.puede('pagos:crear');
+    final verResultados = s.puede('resultados:ver_propios');
     return Estructura(
       titulo: 'Solicitud de exámenes',
       acciones: [IconButton(onPressed: _recargar, icon: const Icon(Icons.refresh))],
@@ -124,21 +110,13 @@ class _SolicitudDetallePageState extends State<SolicitudDetallePage> {
                     leading: const Icon(Icons.science_outlined),
                     title: Text('${e['nombre']}'),
                     subtitle: Text('${dinero(e['precio_unitario'])}${e['codigo_muestra'] != null ? ' · Muestra ${e['codigo_muestra']}' : ''}'),
-                    trailing: e['resultado_id'] != null
+                    trailing: e['resultado_id'] != null && verResultados
                         ? FilledButton.tonal(onPressed: () => context.go('/resultados/${e['resultado_id']}'), child: const Text('Ver resultado'))
                         : EstadoChip(e['estado']),
                   ),
               ]),
             ),
-            if (pendiente && esPaciente) _seccionPago(c, abierto),
-            if (pendiente && !esPaciente && s.rolPrincipal == 'LABORATORISTA')
-              Seccion(
-                titulo: 'Cobro en ventanilla',
-                child: Wrap(spacing: 8, children: [
-                  for (final m in ['EFECTIVO', 'TRANSFERENCIA', 'QR'])
-                    OutlinedButton(onPressed: () => _cobrarVentanilla(m), child: Text(m)),
-                ]),
-              ),
+            if (pendiente && puedePagar) _seccionPago(c, abierto),
             Seccion(
               titulo: 'Historial de pagos',
               child: pagos.isEmpty

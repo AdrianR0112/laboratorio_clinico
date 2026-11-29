@@ -166,18 +166,19 @@ def ejecutar(sql: str, params: tuple | list = (), idempotente: bool = True) -> l
     raise AzureNoDisponible()
 
 
-def sp(nombre: str, **params) -> list[dict]:
-    """Ejecuta un procedimiento almacenado con parámetros nombrados (escritura, no idempotente)."""
-    return sp_lectura(nombre, _idempotente=False, **params)
+def sp(procedimiento: str, /, **params) -> list[dict]:
+    """Ejecuta un procedimiento almacenado con parámetros nombrados (escritura, no idempotente).
+    El nombre es solo posicional para que los parámetros del SP puedan llamarse como cualquier columna (p. ej. @nombre)."""
+    return sp_lectura(procedimiento, _idempotente=False, **params)
 
 
-def sp_lectura(nombre: str, _idempotente: bool = True, **params) -> list[dict]:
-    if not re.fullmatch(r"[A-Za-z_]+\.[A-Za-z_]+", nombre):
+def sp_lectura(procedimiento: str, /, _idempotente: bool = True, **params) -> list[dict]:
+    if not re.fullmatch(r"[A-Za-z_]+\.[A-Za-z_]+", procedimiento):
         raise ValueError("Nombre de procedimiento inválido")
     # NULL se escribe literal: pyodbc envía None como VARCHAR y SQL Server no lo convierte a BINARY implícitamente
     asignaciones = ", ".join(f"@{k}=NULL" if v is None else f"@{k}=?" for k, v in params.items())
     valores = tuple(v for v in params.values() if v is not None)
-    return ejecutar(f"EXEC {nombre} {asignaciones}", valores, idempotente=_idempotente)
+    return ejecutar(f"EXEC {procedimiento} {asignaciones}", valores, idempotente=_idempotente)
 
 
 def uno(sql: str, *params) -> dict | None:

@@ -260,43 +260,27 @@ class TablaValores extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------------------------ estructura por rol
+// ------------------------------------------------------------------ menú del paciente
 class Destino {
-  const Destino(this.etiqueta, this.icono, this.ruta);
+  const Destino(this.etiqueta, this.icono, this.ruta, [this.permiso]);
   final String etiqueta;
   final IconData icono;
   final String ruta;
+  final String? permiso; // permiso del rol PACIENTE que habilita la opción
 }
 
 const destinosPaciente = [
   Destino('Inicio', Icons.home_outlined, '/paciente'),
-  Destino('Reservar cita', Icons.event_available_outlined, '/paciente/reservar'),
-  Destino('Mis citas', Icons.calendar_month_outlined, '/paciente/citas'),
-  Destino('Solicitudes y pagos', Icons.receipt_long_outlined, '/paciente/solicitudes'),
-  Destino('Mis resultados', Icons.science_outlined, '/paciente/resultados'),
-  Destino('Mis tratamientos', Icons.medication_outlined, '/paciente/tratamientos'),
+  Destino('Reservar cita', Icons.event_available_outlined, '/paciente/reservar', 'citas:crear'),
+  Destino('Mis citas', Icons.calendar_month_outlined, '/paciente/citas', 'citas:ver_propias'),
+  Destino('Solicitudes y pagos', Icons.receipt_long_outlined, '/paciente/solicitudes', 'pagos:ver_propios'),
+  Destino('Mis resultados', Icons.science_outlined, '/paciente/resultados', 'resultados:ver_propios'),
+  Destino('Mis tratamientos', Icons.medication_outlined, '/paciente/tratamientos', 'tratamientos:ver_propios'),
 ];
 
-const destinosLaboratorista = [
-  Destino('Lista de trabajo', Icons.biotech_outlined, '/laboratorista'),
-  Destino('Por validar', Icons.fact_check_outlined, '/laboratorista/validar'),
-  Destino('Agenda', Icons.calendar_month_outlined, '/laboratorista/agenda'),
-  Destino('Pagos en ventanilla', Icons.point_of_sale_outlined, '/laboratorista/pagos'),
-  Destino('Pacientes', Icons.people_outline, '/pacientes'),
-];
-
-const destinosMedico = [
-  Destino('Resultados', Icons.science_outlined, '/medico'),
-  Destino('Pacientes', Icons.people_outline, '/pacientes'),
-  Destino('Tratamientos', Icons.medication_outlined, '/medico/tratamientos'),
-];
-
-List<Destino> destinosDe(String? rol) => switch (rol) {
-      'MEDICO' => destinosMedico,
-      'LABORATORISTA' => destinosLaboratorista,
-      'PACIENTE' => destinosPaciente,
-      _ => const [],
-    };
+/// Opciones del menú que el paciente tiene permitidas.
+List<Destino> destinosPermitidos() =>
+    [for (final d in destinosPaciente) if (d.permiso == null || Sesion.instancia.puede(d.permiso!)) d];
 
 /// Estructura común: barra lateral (pantallas anchas) o menú (móvil), banner de contingencia.
 class Estructura extends StatelessWidget {
@@ -309,7 +293,7 @@ class Estructura extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Sesion.instancia;
-    final destinos = destinosDe(s.rolPrincipal);
+    final destinos = s.autenticado ? destinosPermitidos() : const <Destino>[];
     final ruta = GoRouterState.of(context).uri.path;
     var sel = destinos.lastIndexWhere((d) => ruta == d.ruta || (d.ruta != destinos.first.ruta && ruta.startsWith(d.ruta)));
     if (sel < 0) sel = 0;
@@ -347,7 +331,7 @@ class Estructura extends StatelessWidget {
         }
       },
       itemBuilder: (_) => [
-        PopupMenuItem(enabled: false, child: Text('${s.nombre}\n${s.rolPrincipal ?? ''}')),
+        PopupMenuItem(enabled: false, child: Text('${s.nombre}\nPaciente')),
         const PopupMenuItem(value: 'perfil', child: ListTile(leading: Icon(Icons.person_outline), title: Text('Mi perfil'))),
         const PopupMenuItem(value: 'salir', child: ListTile(leading: Icon(Icons.logout), title: Text('Cerrar sesión'))),
       ],

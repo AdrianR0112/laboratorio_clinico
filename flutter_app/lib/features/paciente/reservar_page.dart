@@ -4,14 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api.dart';
 import '../../core/ui.dart';
-import '../comun/dialogos.dart';
+import 'dialogos.dart';
 
 /// Reserva de cita. Si otro paciente toma el último cupo al mismo tiempo, la API responde 409
 /// (control de concurrencia en la base de datos) y se recargan los horarios.
 class ReservarPage extends StatefulWidget {
-  const ReservarPage({super.key, this.pacienteId, this.pacienteNombre});
-  final int? pacienteId; // reserva en ventanilla (laboratorista)
-  final String? pacienteNombre;
+  const ReservarPage({super.key});
 
   @override
   State<ReservarPage> createState() => _ReservarPageState();
@@ -41,7 +39,6 @@ class _ReservarPageState extends State<ReservarPage> {
       final cita = await Api.i.post<Map>('/api/citas', cuerpo: {
         'franja_id': f['franja_id'],
         if (_motivo.text.trim().isNotEmpty) 'motivo': _motivo.text.trim(),
-        'paciente_id': ?widget.pacienteId,
       });
       if (!mounted) return;
       final pedir = await confirmar(context, 'Cita reservada ${cita['codigo']}',
@@ -50,19 +47,14 @@ class _ReservarPageState extends State<ReservarPage> {
           accion: 'Elegir exámenes');
       if (!mounted) return;
       if (pedir) {
-        final s = await dialogoNuevaSolicitud(context, citaId: cita['cita_id'] as int, pacienteId: widget.pacienteId,
-            pacienteNombre: widget.pacienteNombre);
+        final s = await dialogoNuevaSolicitud(context, citaId: cita['cita_id'] as int);
         if (!mounted) return;
         if (s != null) {
-          context.go(widget.pacienteId == null ? '/paciente/solicitudes/${s['solicitud_id']}' : '/solicitudes/${s['solicitud_id']}');
+          context.go('/paciente/solicitudes/${s['solicitud_id']}');
           return;
         }
       }
-      if (widget.pacienteId == null) {
-        context.go('/paciente/citas');
-      } else {
-        Navigator.of(context).maybePop();
-      }
+      context.go('/paciente/citas');
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.codigo == 50010) {
@@ -91,8 +83,6 @@ class _ReservarPageState extends State<ReservarPage> {
         _dia = dias.containsKey(_dia) ? _dia : dias.keys.first;
         final tema = Theme.of(c);
         return ListView(padding: const EdgeInsets.all(16), children: [
-          if (widget.pacienteNombre != null)
-            Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Paciente: ${widget.pacienteNombre}', style: tema.textTheme.titleMedium)),
           Text('1. Elija el día', style: tema.textTheme.titleMedium),
           const SizedBox(height: 8),
           SizedBox(
@@ -148,9 +138,6 @@ class _ReservarPageState extends State<ReservarPage> {
       },
     );
 
-    if (widget.pacienteId != null) {
-      return Scaffold(appBar: AppBar(title: const Text('Reservar cita en ventanilla')), body: cuerpo);
-    }
     return Estructura(
       titulo: 'Reservar cita',
       acciones: [IconButton(onPressed: _recargar, icon: const Icon(Icons.refresh), tooltip: 'Actualizar horarios')],

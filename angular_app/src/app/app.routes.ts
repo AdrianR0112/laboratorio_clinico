@@ -33,6 +33,10 @@ export const routes: Routes = [
       { path: 'admin/usuarios', canActivate: [rolGuard('ADMIN')], loadComponent: () => import('./paginas/admin').then(m => m.Usuarios), title: 'Usuarios' },
       { path: 'admin/replicacion', canActivate: [rolGuard('ADMIN')], loadComponent: () => import('./paginas/admin').then(m => m.Replicacion), title: 'Replicación' },
       { path: 'admin/notificaciones', canActivate: [rolGuard('ADMIN')], loadComponent: () => import('./paginas/admin').then(m => m.Notificaciones), title: 'Notificaciones' },
+      { path: 'admin/catalogo', canActivate: [rolGuard('ADMIN')], loadComponent: () => import('./paginas/catalogo').then(m => m.Catalogo), title: 'Catálogo de exámenes' },
+      { path: 'admin/catalogo/:id', canActivate: [rolGuard('ADMIN')], loadComponent: () => import('./paginas/catalogo').then(m => m.ExamenEditor), title: 'Examen' },
+      // Reportes (cada rol ve los suyos)
+      { path: 'reportes', canActivate: [rolGuard('ADMIN', 'MEDICO', 'LABORATORISTA')], loadComponent: () => import('./paginas/reportes').then(m => m.Reportes), title: 'Reportes' },
       { path: 'admin/auditoria', canActivate: [rolGuard('ADMIN')], loadComponent: () => import('./paginas/admin').then(m => m.Auditoria), title: 'Auditoría' },
     ],
   },

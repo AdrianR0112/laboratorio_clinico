@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api.dart';
 import '../../core/ui.dart';
-import '../comun/dialogos.dart';
+import 'dialogos.dart';
 
 class SolicitudesPage extends StatefulWidget {
   const SolicitudesPage({super.key});

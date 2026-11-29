@@ -174,6 +174,13 @@ class Api {
   // --------------------------------------------------------------- autenticación
   Future<void> login(String email, String password) async {
     final r = await post<Map>('/api/auth/login', cuerpo: {'email': email, 'password': password});
+    if (!Sesion.esCuentaPaciente(r['usuario'] as Map?)) {
+      // Cuenta de personal: se revoca el token emitido y no se guarda la sesión
+      try {
+        await _dio.post('/api/auth/logout', options: Options(headers: {'Authorization': 'Bearer ${r['refresh_token']}'}));
+      } catch (_) {}
+      throw ApiException(403, mensajePersonal, codigo: 'SOLO_PACIENTES');
+    }
     await Sesion.instancia.guardar(r.cast<String, dynamic>());
   }
 

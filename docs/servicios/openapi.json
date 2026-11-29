@@ -729,6 +729,131 @@
           "nota"
         ],
         "additionalProperties": false
+      },
+      "Categoria": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "descripcion": {
+            "type": "string",
+            "default": null,
+            "maxLength": 250,
+            "nullable": true
+          }
+        },
+        "required": [
+          "nombre"
+        ],
+        "additionalProperties": false
+      },
+      "TipoExamen": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "pattern": "^[A-Z0-9_-]{2,20}$"
+          },
+          "nombre": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "categoria_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "precio": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 99999.0
+          },
+          "tipo_muestra": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "requiere_ayuno": {
+            "type": "boolean",
+            "default": false
+          },
+          "tiempo_entrega_horas": {
+            "type": "integer",
+            "default": 24,
+            "minimum": 1,
+            "maximum": 720
+          },
+          "activo": {
+            "type": "boolean",
+            "default": true
+          },
+          "descripcion": {
+            "type": "string",
+            "default": null,
+            "maxLength": 500,
+            "nullable": true
+          },
+          "preparacion": {
+            "type": "string",
+            "default": null,
+            "maxLength": 500,
+            "nullable": true
+          }
+        },
+        "required": [
+          "categoria_id",
+          "codigo",
+          "nombre",
+          "precio",
+          "tipo_muestra"
+        ],
+        "additionalProperties": false
+      },
+      "Parametro": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "unidad": {
+            "type": "string",
+            "default": null,
+            "maxLength": 30,
+            "nullable": true
+          },
+          "valor_min": {
+            "type": "number",
+            "default": null,
+            "nullable": true
+          },
+          "valor_max": {
+            "type": "number",
+            "default": null,
+            "nullable": true
+          },
+          "referencia_texto": {
+            "type": "string",
+            "default": null,
+            "maxLength": 150,
+            "nullable": true
+          },
+          "orden": {
+            "type": "integer",
+            "default": null,
+            "minimum": 1,
+            "maximum": 999,
+            "nullable": true
+          }
+        },
+        "required": [
+          "nombre"
+        ],
+        "additionalProperties": false
       }
     },
     "responses": {
@@ -2405,6 +2530,368 @@
         ]
       }
     },
+    "/api/catalogo/categorias": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Categorías con el número de exámenes (activos y total).",
+        "tags": [
+          "catalogo"
+        ]
+      },
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Categoria"
+              }
+            }
+          }
+        },
+        "tags": [
+          "catalogo"
+        ]
+      }
+    },
+    "/api/catalogo/categorias/{categoria_id}": {
+      "put": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Categoria"
+              }
+            }
+          }
+        },
+        "tags": [
+          "catalogo"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "categoria_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/catalogo/examenes": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "buscar",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "maxLength": 80,
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "categoria_id",
+            "schema": {
+              "type": "integer",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "activo",
+            "schema": {
+              "type": "boolean",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Todos los tipos de examen (incluye inactivos), con número de parámetros y de solicitudes.",
+        "tags": [
+          "catalogo"
+        ]
+      },
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TipoExamen"
+              }
+            }
+          }
+        },
+        "tags": [
+          "catalogo"
+        ]
+      }
+    },
+    "/api/catalogo/examenes/{examen_id}": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Detalle con parámetros. Devuelve ETag para editar con If-Match.",
+        "tags": [
+          "catalogo"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "examen_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ],
+      "put": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TipoExamen"
+              }
+            }
+          }
+        },
+        "summary": "Edita el examen (precio, muestra, preparación, activo...). Exige If-Match con el ETag vigente.",
+        "tags": [
+          "catalogo"
+        ]
+      }
+    },
+    "/api/catalogo/examenes/{examen_id}/parametros": {
+      "post": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Parametro"
+              }
+            }
+          }
+        },
+        "tags": [
+          "catalogo"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "examen_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/catalogo/examenes/{examen_id}/parametros/{parametro_id}": {
+      "put": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Parametro"
+              }
+            }
+          }
+        },
+        "tags": [
+          "catalogo"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "examen_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        {
+          "in": "path",
+          "name": "parametro_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ],
+      "delete": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Elimina un parámetro sin resultados registrados (409 si ya se usó).",
+        "tags": [
+          "catalogo"
+        ]
+      }
+    },
+    "/api/reportes": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Reportes que puede generar el usuario según su rol.",
+        "tags": [
+          "reportes"
+        ]
+      }
+    },
+    "/api/reportes/{clave}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "desde",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "hasta",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "formato",
+            "schema": {
+              "type": "string",
+              "default": "json",
+              "enum": [
+                "json",
+                "csv",
+                "pdf"
+              ]
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Genera un reporte para el rango de fechas (por defecto, últimos 30 días) en JSON, CSV o PDF.",
+        "tags": [
+          "reportes"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "clave",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    },
     "/api/admin/dashboard": {
       "get": {
         "responses": {
@@ -2639,6 +3126,14 @@
     {
       "name": "notificaciones",
       "description": "Servicio de notificaciones"
+    },
+    {
+      "name": "catalogo",
+      "description": "Catálogo de exámenes: categorías, tipos de examen y parámetros (ADMIN)"
+    },
+    {
+      "name": "reportes",
+      "description": "Reportes de ingresos, producción, exámenes, resultados fuera de rango y citas"
     },
     {
       "name": "admin",

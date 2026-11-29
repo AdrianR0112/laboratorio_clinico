@@ -306,3 +306,57 @@ class LogsQuery(PaginacionQuery):
 
 class NotificacionesQuery(PaginacionQuery):
     estado = fields.String(load_default=None, validate=validate.OneOf(["PENDIENTE", "ENVIANDO", "ENVIADA", "FALLIDA"]))
+
+
+# --------------------------------------------------------------------------- catálogo de exámenes (ADMIN)
+class CategoriaSchema(Schema):
+    nombre = _texto(100, required=True)
+    descripcion = fields.String(load_default=None, validate=validate.Length(max=250))
+
+
+class TipoExamenSchema(Schema):
+    codigo = fields.String(required=True, validate=validate.Regexp(r"^[A-Z0-9_-]{2,20}$",
+                                                                   error="Código: 2-20 caracteres A-Z, 0-9, guion."))
+    nombre = _texto(150, required=True)
+    categoria_id = fields.Integer(required=True, validate=validate.Range(min=1))
+    precio = fields.Decimal(required=True, places=2, as_string=False, validate=validate.Range(min=0, max=99999))
+    tipo_muestra = _texto(50, required=True)
+    requiere_ayuno = fields.Boolean(load_default=False)
+    tiempo_entrega_horas = fields.Integer(load_default=24, validate=validate.Range(min=1, max=720))
+    activo = fields.Boolean(load_default=True)
+    descripcion = fields.String(load_default=None, validate=validate.Length(max=500))
+    preparacion = fields.String(load_default=None, validate=validate.Length(max=500))
+
+
+class ParametroSchema(Schema):
+    nombre = _texto(100, required=True)
+    unidad = fields.String(load_default=None, validate=validate.Length(max=30))
+    valor_min = fields.Decimal(load_default=None, places=4, as_string=False)
+    valor_max = fields.Decimal(load_default=None, places=4, as_string=False)
+    referencia_texto = fields.String(load_default=None, validate=validate.Length(max=150))
+    orden = fields.Integer(load_default=None, validate=validate.Range(min=1, max=999))
+
+    @validates_schema
+    def _rango(self, d, **_):
+        if d.get("valor_min") is not None and d.get("valor_max") is not None and d["valor_min"] > d["valor_max"]:
+            raise ValidationError("valor_min no puede ser mayor que valor_max.")
+        if d.get("valor_min") is None and d.get("valor_max") is None and not (d.get("referencia_texto") or "").strip():
+            raise ValidationError("Indique un rango numérico o una referencia en texto.")
+
+
+class CatalogoQuery(Schema):
+    buscar = fields.String(load_default=None, validate=validate.Length(max=80))
+    categoria_id = fields.Integer(load_default=None)
+    activo = fields.Boolean(load_default=None)
+
+
+# --------------------------------------------------------------------------- reportes
+class ReporteQuery(Schema):
+    desde = fields.Date(load_default=None)
+    hasta = fields.Date(load_default=None)
+    formato = fields.String(load_default="json", validate=validate.OneOf(["json", "csv", "pdf"]))
+
+    @validates_schema
+    def _fechas(self, d, **_):
+        if d.get("desde") and d.get("hasta") and d["hasta"] < d["desde"]:
+            raise ValidationError("hasta debe ser igual o posterior a desde.")

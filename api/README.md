@@ -38,6 +38,8 @@ docker exec laboratorio-api python scripts/cliente_soap.py           # cliente S
 | Pagos | `/api/pagos` | inicio idempotente (`Idempotency-Key`), sandbox simulado, Stripe test, confirmación manual, webhook, expiración |
 | Tratamientos | `/api/tratamientos` | prescripción con indicaciones, seguimiento (ALTA finaliza) |
 | Notificaciones | `/api/notificaciones` | cola de correos (Resend) |
+| Catálogo | `/api/catalogo` | ADMIN (`examenes:catalogo`): categorías, tipos de examen (PUT con If-Match obligatorio), parámetros y rangos |
+| Reportes | `/api/reportes` | ingresos, producción del laboratorio, exámenes más solicitados, resultados fuera de rango, citas — JSON/CSV/PDF según rol |
 | Admin | `/api/admin` | dashboard, replicación, auditoría, logs, accesos |
 
 ## Concurrencia y consistencia
@@ -75,3 +77,5 @@ Pagos no confirmados expiran a los `PAGO_MINUTOS_EXPIRACION` minutos (worker cad
 
 El worker envía la cola con Resend. Las direcciones de dominios reservados (`.test`, `.example`, …) de los datos
 sintéticos se marcan como FALLIDA sin enviarse. Para probar un envío real registre un paciente con un correo real.
+
+Interfaces consumidas por cada cliente (Flutter pacientes / Angular personal): [docs/interfaces_clientes.md](../docs/interfaces_clientes.md).
