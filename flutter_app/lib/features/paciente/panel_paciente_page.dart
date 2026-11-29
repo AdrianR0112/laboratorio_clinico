@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api.dart';
 import '../../core/sesion.dart';
 import '../../core/ui.dart';
+import '../../theme/app_colors.dart';
 
 /// Panel del paciente: próximas citas, pagos pendientes, últimos resultados y tratamientos activos.
 class PanelPacientePage extends StatefulWidget {
@@ -60,7 +61,7 @@ class _PanelPacientePageState extends State<PanelPacientePage> {
                   ? const Text('No tiene citas próximas.')
                   : Column(children: [
                       for (final x in citas.take(3))
-                        ListTile(
+                        FichaClinica(
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.event),
                           title: Text('${fecha(x['fecha'])} · ${hora(x['hora_inicio'])}'),
@@ -74,9 +75,9 @@ class _PanelPacientePageState extends State<PanelPacientePage> {
                 titulo: 'Pagos pendientes',
                 child: Column(children: [
                   for (final s in d[1])
-                    ListTile(
+                    FichaClinica(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.payments_outlined, color: Colors.orange.shade800),
+                      leading: Icon(Icons.payments_outlined, color: AppColors.syncWarning),
                       title: Text('${s['codigo']} · ${s['total_examenes']} exámenes'),
                       subtitle: Text('Total ${dinero(s['total'])}'),
                       trailing: FilledButton.tonal(onPressed: () => context.go('/paciente/solicitudes/${s['solicitud_id']}'), child: const Text('Pagar')),
@@ -91,7 +92,7 @@ class _PanelPacientePageState extends State<PanelPacientePage> {
                   ? const Text('Aún no tiene resultados publicados.')
                   : Column(children: [
                       for (final r in d[2])
-                        ListTile(
+                        FichaClinica(
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.science_outlined),
                           title: Text('${r['examen'] ?? r['examen_nombre']}'),
@@ -108,7 +109,7 @@ class _PanelPacientePageState extends State<PanelPacientePage> {
                   ? const Text('No tiene tratamientos activos.')
                   : Column(children: [
                       for (final t in d[3])
-                        ListTile(
+                        FichaClinica(
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.medication_outlined),
                           title: Text('${t['diagnostico']}'),

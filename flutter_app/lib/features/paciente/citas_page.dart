@@ -52,8 +52,9 @@ class _CitasPageState extends State<CitasPage> {
             final activa = ['RESERVADA', 'CONFIRMADA'].contains(x['estado']);
             return Card(
               child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(children: [
+                padding: const EdgeInsets.all(20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
                   const Icon(Icons.event, size: 32),
                   const SizedBox(width: 12),
                   Expanded(
@@ -63,6 +64,9 @@ class _CitasPageState extends State<CitasPage> {
                       Text('${x['codigo']}${x['motivo'] != null ? ' · ${x['motivo']}' : ''}'),
                     ]),
                   ),
+                  ]),
+                  const SizedBox(height: 16),
+                  Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   EstadoChip(x['estado']),
                   if (activa) ...[
                     const SizedBox(width: 8),
@@ -76,6 +80,7 @@ class _CitasPageState extends State<CitasPage> {
                     if (Sesion.instancia.puede('citas:cancelar'))
                       IconButton(tooltip: 'Cancelar cita', onPressed: () => _cancelar(x), icon: const Icon(Icons.event_busy)),
                   ],
+                  ]),
                 ]),
               ),
             );

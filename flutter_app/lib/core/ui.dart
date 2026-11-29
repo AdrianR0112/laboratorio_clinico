@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
+import '../theme/app_colors.dart';
 import 'api.dart';
 import 'sesion.dart';
 
@@ -89,7 +90,6 @@ Future<bool> ejecutar(BuildContext context, Future<void> Function() accion, {Str
 
 // ------------------------------------------------------------------ estados
 Color colorEstado(BuildContext context, String? estado) {
-  final cs = Theme.of(context).colorScheme;
   switch (estado) {
     case 'APROBADO':
     case 'PUBLICADO':
@@ -100,21 +100,50 @@ Color colorEstado(BuildContext context, String? estado) {
     case 'PAGADA':
     case 'CONFIRMADA':
     case 'FINALIZADO':
-      return Colors.green.shade700;
+      return AppColors.badgeGreen;
     case 'RECHAZADO':
     case 'CANCELADA':
     case 'EXPIRADO':
     case 'ANULADA':
     case 'NO_ASISTIO':
     case 'SUSPENDIDO':
-      return cs.error;
+      return AppColors.badgeRed;
     case 'PENDIENTE_PAGO':
     case 'PENDIENTE':
     case 'PROCESANDO':
     case 'BORRADOR':
-      return Colors.orange.shade800;
+      return AppColors.badgeAmber;
     default:
-      return cs.primary;
+      return AppColors.badgeBlue;
+  }
+}
+
+Color fondoEstado(String? estado) {
+  switch (estado) {
+    case 'APROBADO':
+    case 'PUBLICADO':
+    case 'CORREGIDO':
+    case 'COMPLETADA':
+    case 'COMPLETADO':
+    case 'ATENDIDA':
+    case 'PAGADA':
+    case 'CONFIRMADA':
+    case 'FINALIZADO':
+      return AppColors.badgeGreenBackground;
+    case 'RECHAZADO':
+    case 'CANCELADA':
+    case 'EXPIRADO':
+    case 'ANULADA':
+    case 'NO_ASISTIO':
+    case 'SUSPENDIDO':
+      return AppColors.badgeRedBackground;
+    case 'PENDIENTE_PAGO':
+    case 'PENDIENTE':
+    case 'PROCESANDO':
+    case 'BORRADOR':
+      return AppColors.badgeAmberBackground;
+    default:
+      return AppColors.badgeBlueBackground;
   }
 }
 
@@ -125,9 +154,10 @@ class EstadoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = colorEstado(context, estado);
+    final bg = fondoEstado(estado);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
       child: Text((estado ?? '—').replaceAll('_', ' '),
           style: TextStyle(color: c, fontWeight: FontWeight.w600, fontSize: 12)),
     );
@@ -172,7 +202,11 @@ class Cargador<T> extends StatelessWidget {
           return Center(
               child: Padding(
                   padding: const EdgeInsets.all(32),
-                  child: Text(vacio ?? 'Sin registros', style: TextStyle(color: Theme.of(c).hintColor))));
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.inbox_outlined, size: 44, color: AppColors.loginDescription),
+                    const SizedBox(height: 16),
+                    Text(vacio ?? 'Sin registros', textAlign: TextAlign.center, style: Theme.of(c).textTheme.bodyLarge?.copyWith(color: AppColors.loginDescription)),
+                  ])));
         }
         return builder(c, d);
       },
@@ -191,13 +225,21 @@ class Seccion extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 20 : 28),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(child: Text(titulo, style: Theme.of(context).textTheme.titleMedium)),
-            ?accion,
-          ]),
-          const SizedBox(height: 12),
+          LayoutBuilder(builder: (context, bounds) {
+            final heading = Text(titulo, style: Theme.of(context).textTheme.titleLarge);
+            if (bounds.maxWidth < 400 || MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                heading,
+                if (accion != null) ...[const SizedBox(height: 8), accion!],
+              ]);
+            }
+            return Row(children: [Expanded(child: heading), if (accion != null) ...[const SizedBox(width: 16), accion!]]);
+          }),
+          const SizedBox(height: 16),
+          const Divider(),
+          const SizedBox(height: 16),
           child,
         ]),
       ),
@@ -211,13 +253,16 @@ class Dato extends StatelessWidget {
   final String valor;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 150, child: Text(etiqueta, style: TextStyle(color: Theme.of(context).hintColor))),
-          Expanded(child: Text(valor)),
-        ]),
-      );
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
+    final label = Text(etiqueta, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.loginDescription));
+    final value = Text(valor, style: const TextStyle(fontWeight: FontWeight.w500, height: 1.5));
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: constraints.maxWidth < 400
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [label, const SizedBox(height: 4), value])
+          : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 168, child: label), Expanded(child: value)]),
+    );
+  });
 }
 
 /// Tabla de valores de un resultado con resaltado de los fuera de rango.
@@ -304,10 +349,14 @@ class Estructura extends StatelessWidget {
         valueListenable: Api.i.modoContingencia,
         builder: (c, v, _) => v
             ? MaterialBanner(
-                backgroundColor: Colors.amber.shade100,
-                leading: const Icon(Icons.cloud_off),
-                content: const Text('Modo contingencia: la base principal no está disponible. '
-                    'Se muestran datos replicados en modo solo lectura.'),
+                backgroundColor: AppColors.noticeBackground,
+                leading: const Icon(Icons.cloud_off, color: AppColors.notice),
+                content: const Text(
+                  'Modo contingencia: la base principal no está disponible. '
+                  'Se muestran datos replicados en modo solo lectura.',
+                  style: TextStyle(color: AppColors.notice),
+                ),
+                dividerColor: AppColors.noticeBorder,
                 actions: [TextButton(onPressed: () => Api.i.modoContingencia.value = false, child: const Text('OK'))],
               )
             : const SizedBox.shrink(),
@@ -315,14 +364,17 @@ class Estructura extends StatelessWidget {
       Expanded(
         child: Align(
           alignment: Alignment.topCenter,
-          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1100), child: child),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: ancho ? 24 : 0, vertical: ancho ? 16 : 0),
+            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1100), child: child),
+          ),
         ),
       ),
     ]);
 
     final menuUsuario = PopupMenuButton<String>(
       tooltip: s.nombre,
-      icon: CircleAvatar(child: Text(s.nombre.isEmpty ? '?' : s.nombre[0].toUpperCase())),
+      icon: CircleAvatar(backgroundColor: AppColors.appointmentsBackground, foregroundColor: AppColors.brandTeal, child: Text(s.nombre.isEmpty ? '?' : s.nombre[0].toUpperCase())),
       onSelected: (v) async {
         if (v == 'perfil') context.go('/perfil');
         if (v == 'salir') {
@@ -359,7 +411,9 @@ class Estructura extends StatelessWidget {
           ? Row(children: [
               NavigationRail(
                 selectedIndex: sel,
-                labelType: NavigationRailLabelType.all,
+                extended: MediaQuery.sizeOf(context).width >= 1200,
+                labelType: MediaQuery.sizeOf(context).width >= 1200 ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+                minExtendedWidth: 240,
                 onDestinationSelected: (i) => context.go(destinos[i].ruta),
                 leading: const Padding(padding: EdgeInsets.only(bottom: 8), child: Icon(Icons.biotech, size: 32)),
                 destinations: [
@@ -372,4 +426,49 @@ class Estructura extends StatelessWidget {
           : cuerpo,
     );
   }
+}
+
+/// Presentación adaptable de una entrada; no decide acciones ni estados.
+class FichaClinica extends StatelessWidget {
+  const FichaClinica({super.key, this.leading, required this.title, this.subtitle,
+    this.trailing, this.onTap, this.contentPadding});
+  final Widget? leading, subtitle, trailing;
+  final Widget title;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry? contentPadding;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, bounds) {
+    final compact = bounds.maxWidth < 560 || MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final text = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      DefaultTextStyle.merge(style: Theme.of(context).textTheme.titleMedium!, child: title),
+      if (subtitle != null) ...[
+        const SizedBox(height: 6),
+        DefaultTextStyle.merge(style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: AppColors.loginDescription, height: 1.5), child: subtitle!),
+      ],
+
+    ]);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: contentPadding == EdgeInsets.zero
+            ? const EdgeInsets.symmetric(vertical: 14)
+            : contentPadding ?? const EdgeInsets.all(20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (leading != null) ...[
+            IconTheme(data: const IconThemeData(color: AppColors.brandTeal, size: 24), child: leading!),
+            const SizedBox(width: 16),
+          ],
+          Expanded(child: text),
+          if (!compact && trailing != null) ...[const SizedBox(width: 20), trailing!],
+          ]),
+          if (compact && trailing != null) ...[
+            const SizedBox(height: 12), Align(alignment: Alignment.centerLeft, child: trailing!),
+          ],
+        ]),
+      ),
+    );
+  });
 }

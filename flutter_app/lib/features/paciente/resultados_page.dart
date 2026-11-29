@@ -27,7 +27,7 @@ class _ResultadosPacientePageState extends State<ResultadosPacientePage> {
         builder: (c, xs) => ListView(padding: const EdgeInsets.all(16), children: [
           for (final r in xs)
             Card(
-              child: ListTile(
+              child: FichaClinica(
                 leading: const CircleAvatar(child: Icon(Icons.science_outlined)),
                 title: Text('${r['examen'] ?? r['examen_nombre']}'),
                 subtitle: Text('Solicitud ${r['solicitud_codigo']} · ${fechaHora(r['fecha_validacion'] ?? r['fecha_resultado'])}'),

@@ -70,7 +70,7 @@ class _ResultadoDetallePageState extends State<ResultadoDetallePage> {
                   ? const Text('Sin observaciones.')
                   : Column(children: [
                       for (final o in obs)
-                        ListTile(
+                        FichaClinica(
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.comment_outlined),
                           title: Text('${o['observacion']}'),
