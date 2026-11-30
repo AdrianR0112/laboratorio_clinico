@@ -35,7 +35,7 @@ class _SolicitudesPageState extends State<SolicitudesPage> {
         builder: (c, xs) => ListView(padding: const EdgeInsets.all(16), children: [
           for (final s in xs)
             Card(
-              child: ListTile(
+              child: FichaClinica(
                 leading: const Icon(Icons.receipt_long),
                 title: Text('${s['codigo']} · ${s['total_examenes']} examen(es) · ${dinero(s['total'])}'),
                 subtitle: Text('Creada ${fechaHora(s['created_at'])} · ${s['examenes_completados']}/${s['total_examenes']} completados'

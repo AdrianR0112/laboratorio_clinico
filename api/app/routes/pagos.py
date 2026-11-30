@@ -111,6 +111,18 @@ def iniciar(d):
     return resp
 
 
+@blp.route("/metodos")
+@requiere("PACIENTE", "LABORATORISTA", "ADMIN")
+def metodos_disponibles():
+    """Medios de pago habilitados en la base de datos para el usuario autenticado."""
+    metodos = azure.consulta(
+        "SELECT codigo, nombre FROM pagos.metodos_pago WHERE activo = 1 ORDER BY id"
+    )
+    if es_solo_paciente():
+        metodos = [m for m in metodos if m["codigo"] != "EFECTIVO"]
+    return jsonify(metodos)
+
+
 @blp.route("")
 @blp.arguments(PagosQuery, location="query")
 @requiere()

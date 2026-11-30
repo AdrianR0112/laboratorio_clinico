@@ -67,6 +67,9 @@ Los `THROW 50xxx` de los procedimientos se traducen a HTTP (ver `app/errors.py`)
 
 Sin dinero real. Métodos: `PAYPAL_SANDBOX`, `TRANSFERENCIA`, `QR` (paciente) y `EFECTIVO` (solo ventanilla).
 
+`GET /api/pagos/metodos` devuelve los medios activos para el usuario autenticado; el efectivo no se ofrece al
+paciente. El portal usa esta lista para evitar opciones deshabilitadas en la base de datos.
+
 | Método | Flujo |
 |---|---|
 | `PAYPAL_SANDBOX` | `POST /api/pagos` crea la orden en PayPal (Orders API v2, `PayPal-Request-Id` idempotente) y devuelve `checkout.url`. El paciente aprueba en sandbox.paypal.com; PayPal redirige a `GET /api/pagos/paypal/retorno`, donde **la API captura la orden**, valida monto y moneda, registra el pago (`evento_externo_id` = id de captura) y redirige al portal (`PORTAL_PACIENTE_URL/#/paciente/solicitudes/{id}?pago=aprobado`). Cancelar → `GET /api/pagos/paypal/cancelado` → RECHAZADO. Respaldo: `GET /api/pagos/{id}/estado` (captura si quedó aprobada) y `POST /api/pagos/webhook/paypal` (firma verificada; requiere dominio público y `PAYPAL_WEBHOOK_ID`) |

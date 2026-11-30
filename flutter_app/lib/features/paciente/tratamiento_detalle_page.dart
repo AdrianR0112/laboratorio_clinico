@@ -39,7 +39,7 @@ class _TratamientoDetallePageState extends State<TratamientoDetallePage> {
                 ? const Text('Sin medicación indicada.')
                 : Column(children: [
                     for (final i in (t['indicaciones'] as List).cast<Map>())
-                      ListTile(
+                      FichaClinica(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.medication_liquid_outlined),
                         title: Text('${i['medicamento']} · ${i['dosis']}'),
@@ -55,7 +55,7 @@ class _TratamientoDetallePageState extends State<TratamientoDetallePage> {
                 ? const Text('Sin controles registrados.')
                 : Column(children: [
                     for (final s in (t['seguimientos'] as List).cast<Map>())
-                      ListTile(
+                      FichaClinica(
                         contentPadding: EdgeInsets.zero,
                         leading: EstadoChip(s['evolucion']),
                         title: Text('${s['nota']}'),

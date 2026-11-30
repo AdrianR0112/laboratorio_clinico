@@ -46,7 +46,7 @@ class _ListaTratamientosState extends State<ListaTratamientos> {
           builder: (c, xs) => ListView(padding: const EdgeInsets.all(16), children: [
             for (final t in xs)
               Card(
-                child: ListTile(
+                child: FichaClinica(
                   leading: const CircleAvatar(child: Icon(Icons.medication_outlined)),
                   title: Text('${t['diagnostico']}${t['cie10'] != null ? ' (${t['cie10']})' : ''}'),
                   subtitle: Text('${t['paciente'] != null ? '${t['paciente']} · ' : ''}Dr(a). ${t['medico'] ?? t['medico_nombre']}'

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'config.dart';
 import 'core/router.dart';
 import 'core/sesion.dart';
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,17 +20,11 @@ class LaboratorioApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const semilla = Color(0xFF1F4E79);
     return MaterialApp.router(
       title: nombreApp,
       debugShowCheckedModeBanner: false,
       routerConfig: router,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: semilla),
-        cardTheme: const CardThemeData(elevation: 0.5),
-        inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder(), isDense: true),
-      ),
-      darkTheme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: semilla, brightness: Brightness.dark)),
+      theme: AppTheme.light,
     );
   }
 }
