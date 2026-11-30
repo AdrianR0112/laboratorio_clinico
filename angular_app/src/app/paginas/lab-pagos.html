@@ -1,0 +1,17 @@
+<section class="gestion"><header class="cabecera"><div class="presentacion"><span class="icono-cabecera"><mat-icon aria-hidden="true">account_balance_wallet</mat-icon></span><div><p class="ceja">LABORATORIO CLÍNICO</p><h1>Verificación de pagos</h1><p class="descripcion">Revisa las transferencias y los pagos con código QR.</p></div></div></header><div class="resumen"><article class="indicador"><span class="icono-indicador azul"><mat-icon aria-hidden="true">receipt_long</mat-icon></span><div><span>Pagos por revisar</span><strong>{{ auto.listo() ? auto.datos().length : '—' }}</strong><small>Transferencia y QR</small></div></article><article class="indicador"><span class="icono-indicador verde"><mat-icon aria-hidden="true">fact_check</mat-icon></span><div><span>Con comprobante</span><strong>{{ auto.listo() ? conComprobante() : '—' }}</strong><small>Primero en el listado</small></div></article><article class="indicador"><span class="icono-indicador violeta"><mat-icon aria-hidden="true">payments</mat-icon></span><div><span>Monto por revisar</span><strong>{{ auto.listo() ? d(monto()) : '—' }}</strong><small>No representa ingresos aprobados</small></div></article></div>
+<div class="nota-operativa"><mat-icon aria-hidden="true">account_balance</mat-icon><p>Confirma el pago después de verificar la acreditación en la cuenta del laboratorio.</p></div><lab-avisos [cargando]="auto.inicial()" [error]="auto.error()" />
+<section class="panel"><div class="panel-titulo"><div><h2>Pagos pendientes de verificación</h2><p>Los pagos con comprobante aparecen primero.</p></div></div>
+@if (auto.datos().length) {
+<div class="tabla-scroll" tabindex="0" role="region" aria-label="Pagos pendientes">
+<table class="tabla-lab"><thead><tr><th scope="col">Pago</th><th scope="col">Paciente</th><th scope="col">Solicitud</th><th scope="col">Método</th><th scope="col" class="numero">Monto</th><th scope="col">Comprobante</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead><tbody>
+@for (p of visibles(); track p.pago_id) {
+<tr><td><strong>{{ p.codigo }}</strong><small class="fecha">{{ fh(p.created_at) }}</small></td><td class="principal"><span class="nombre">{{ p.paciente }}</span><small>CI {{ p.cedula }}</small></td>
+<td><a class="codigo" [routerLink]="['/solicitudes',p.solicitud_id]">{{ p.solicitud_codigo }}</a></td>
+<td><span class="metodo"><mat-icon aria-hidden="true">{{ p.metodo === 'QR' ? 'qr_code' : 'account_balance' }}</mat-icon>{{ p.metodo === 'QR' ? 'Código QR' : 'Transferencia' }}</span></td>
+<td class="numero monto">{{ d(p.monto) }}</td><td><span class="referencia" [class.tenue]="!p.referencia_externa">{{ p.referencia_externa || 'Sin reportar' }}</span></td><td><app-estado [valor]="p.estado" /></td>
+<td><div class="botonera"><button class="boton rechazo compacto" type="button" [disabled]="ocupado()" (click)="resolver(p,false)">Rechazar</button><button class="boton primario compacto" type="button" [disabled]="ocupado()" (click)="resolver(p,true)">Confirmar</button></div></td>
+</tr>
+}
+</tbody></table></div>
+} @else if (auto.listo()) { <lab-vacio icono="receipt_long" titulo="No hay pagos pendientes" detalle="Los nuevos pagos por transferencia o QR aparecerán aquí para su revisión." /> }
+@if (auto.listo()) { <lab-paginacion [total]="auto.datos().length" [pagina]="pagina()" [bloqueado]="ocupado()" (cambiar)="pagina.set($event)" /> }</section></section>

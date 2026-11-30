@@ -1,0 +1,141 @@
+﻿<section class="gestion">
+  <header class="cabecera">
+    <div class="presentacion">
+      <span class="icono-cabecera"><mat-icon aria-hidden="true">science</mat-icon></span>
+      <div>
+        <p class="ceja">GESTIÓN DEL LABORATORIO</p>
+        <h1>Catálogo de exámenes</h1>
+        <p class="descripcion">Organiza los estudios, sus precios y tiempos de entrega.</p>
+      </div>
+    </div>
+    <div class="botonera">
+      <button type="button" class="boton secundario" (click)="nuevaCategoria()">
+        <mat-icon aria-hidden="true">create_new_folder</mat-icon>Nueva categoría
+      </button>
+      <a class="boton primario" routerLink="/admin/catalogo/nuevo">
+        <mat-icon aria-hidden="true">add</mat-icon>Nuevo examen
+      </a>
+    </div>
+  </header>
+
+  <div class="resumen" aria-label="Resumen de la última consulta">
+    <article class="indicador">
+      <span class="icono-indicador azul"><mat-icon aria-hidden="true">biotech</mat-icon></span>
+      <div><span>Exámenes encontrados</span><strong>{{ cargando() ? '—' : items().length }}</strong></div>
+      <small>Última consulta</small>
+    </article>
+    <article class="indicador">
+      <span class="icono-indicador verde"><mat-icon aria-hidden="true">check_circle</mat-icon></span>
+      <div><span>Activos</span><strong>{{ cargando() ? '—' : activosConsulta() }}</strong></div>
+      <small>En esta consulta</small>
+    </article>
+    <article class="indicador">
+      <span class="icono-indicador violeta"><mat-icon aria-hidden="true">pause_circle</mat-icon></span>
+      <div><span>Inactivos</span><strong>{{ cargando() ? '—' : items().length - activosConsulta() }}</strong></div>
+      <small>En esta consulta</small>
+    </article>
+  </div>
+
+  <section class="panel filtros-panel" aria-labelledby="titulo-filtros">
+    <div class="panel-titulo">
+      <div><h2 id="titulo-filtros">Encuentra un examen</h2><p>Busca por nombre o código y combina los filtros.</p></div>
+      <span class="icono-suave"><mat-icon aria-hidden="true">tune</mat-icon></span>
+    </div>
+    <form class="filtros filtros-catalogo" (ngSubmit)="cargar()">
+      <label class="campo amplio">
+        <span>Nombre o código</span>
+        <span class="entrada">
+          <mat-icon aria-hidden="true">search</mat-icon>
+          <input appCampo="texto" [campoMax]="80" name="buscar" [(ngModel)]="buscar"
+            placeholder="Ej. Glucosa o BIO-001" autocomplete="off">
+        </span>
+      </label>
+      <label class="campo">
+        <span>Categoría</span>
+        <select name="categoria" [(ngModel)]="categoria" (ngModelChange)="cargar()">
+          <option [ngValue]="null">Todas las categorías</option>
+          @for (c of categorias(); track c.id) { <option [ngValue]="c.id">{{ c.nombre }}</option> }
+        </select>
+      </label>
+      <label class="campo">
+        <span>Estado</span>
+        <select name="activo" [(ngModel)]="activo" (ngModelChange)="cargar()">
+          <option [ngValue]="null">Todos los estados</option>
+          <option [ngValue]="true">Activos</option>
+          <option [ngValue]="false">Inactivos</option>
+        </select>
+      </label>
+      <div class="acciones-filtro">
+        <button class="boton primario" type="submit" [disabled]="cargando()">
+          <mat-icon aria-hidden="true">search</mat-icon>Buscar
+        </button>
+        <button class="boton discreto" type="button" (click)="limpiarFiltros()" [disabled]="cargando()">Limpiar</button>
+      </div>
+    </form>
+  </section>
+
+  @if (error()) {
+    <div class="aviso-error" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span>{{ error() }}</span>
+      <button class="boton discreto" type="button" (click)="cargar()">Reintentar</button>
+    </div>
+  }
+
+  <section class="panel listado" [attr.aria-busy]="cargando()" aria-labelledby="titulo-listado">
+    <div class="panel-titulo">
+      <div><h2 id="titulo-listado">Exámenes del catálogo <span class="contador">{{ items().length }}</span></h2>
+        <p>Selecciona el nombre de un examen para consultar o editar su ficha.</p>
+      </div>
+      <span class="etiqueta-suave"><mat-icon aria-hidden="true">payments</mat-icon>Precios en USD</span>
+    </div>
+    @if (cargando()) { <mat-progress-bar mode="indeterminate" aria-label="Cargando catálogo" /> }
+    @if (items().length) {
+      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Tabla del catálogo; desliza para ver todas las columnas">
+        <table class="tabla-gestion">
+          <thead><tr>
+            <th scope="col">Código</th><th scope="col">Examen</th><th scope="col">Categoría</th>
+            <th scope="col">Muestra</th><th scope="col" class="numero">Precio</th>
+            <th scope="col" class="numero">Entrega</th><th scope="col" class="numero">Parámetros</th>
+            <th scope="col" class="numero">Solicitudes</th><th scope="col">Estado</th>
+          </tr></thead>
+          <tbody>
+            @for (e of items(); track e.id) {
+              <tr>
+                <td><span class="codigo">{{ e.codigo }}</span></td>
+                <td class="nombre-examen">
+                  <a [routerLink]="['/admin/catalogo', e.id]">{{ e.nombre }}</a>
+                  @if (e.requiere_ayuno) {
+                    <span class="ayuno"><mat-icon aria-hidden="true">schedule</mat-icon>Requiere ayuno</span>
+                  }
+                </td>
+                <td><span class="categoria">{{ e.categoria }}</span></td>
+                <td>{{ e.tipo_muestra }}</td>
+                <td class="numero precio">{{ dinero(e.precio) }}</td>
+                <td class="numero">{{ e.tiempo_entrega_horas }} <span class="tenue">h</span></td>
+                <td class="numero">{{ e.total_parametros }}</td>
+                <td class="numero">{{ e.veces_solicitado }}</td>
+                <td><span class="badge" [class.activo]="e.activo" [class.inactivo]="!e.activo">
+                  <span aria-hidden="true"></span>{{ e.activo ? 'Activo' : 'Inactivo' }}
+                </span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="pie-panel"><mat-icon aria-hidden="true">info_outline</mat-icon>
+        Los exámenes activos están disponibles en el portal de pacientes.
+      </footer>
+    } @else if (!cargando() && !error()) {
+      <div class="estado-vacio">
+        <span class="ilustracion"><mat-icon aria-hidden="true">search_off</mat-icon></span>
+        <h3>No encontramos exámenes</h3>
+        <p>Prueba otro nombre, código o categoría.</p>
+        <button type="button" class="boton secundario" (click)="limpiarFiltros()">Limpiar filtros</button>
+      </div>
+    } @else if (cargando()) {
+      <div class="estado-vacio compacto" role="status"><p>Consultando el catálogo…</p></div>
+    }
+  </section>
+</section>
+

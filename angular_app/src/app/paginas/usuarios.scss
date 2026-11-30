@@ -515,3 +515,6 @@ mat-progress-bar {
     width: 100%;
   }
 }
+
+/* Acciones de gestión visibles también en tablas anchas. */
+.filtros{flex-wrap:wrap}.campo-estado{min-width:150px}.acciones{display:flex;gap:6px;align-items:center;white-space:nowrap}.accion{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:8px 10px;border:1px solid #d9e4f2;border-radius:9px;background:#fff;color:#175cd3;cursor:pointer;font-size:12px;font-weight:600}.accion mat-icon{width:17px;height:17px;font-size:17px}.accion:hover{background:#ebf3fd}.accion.baja{color:#ad3140;border-color:#ecd0d5}.accion.baja:hover{background:#fff1f3}.accion.reactivar{color:#277e56}.accion:disabled,.etiqueta:disabled{opacity:.5;cursor:not-allowed}.accion:focus-visible{outline:3px solid #35b8cc;outline-offset:2px}.col-acciones{position:sticky;right:0;background:#fff;box-shadow:-5px 0 8px -8px #18324b;z-index:1}.estado-badge{display:inline-block;white-space:nowrap;background:#e3f4e8;color:#1e6b34;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600}.estado-badge.inactivo{background:#f0f2f5;color:#5c6878}

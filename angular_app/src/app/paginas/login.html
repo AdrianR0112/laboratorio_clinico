@@ -98,7 +98,6 @@
               autocomplete="username"
               autocapitalize="none"
               [spellcheck]="false"
-              [maxLength]="maxCorreo"
               [value]="correo()"
               [readOnly]="cargando()"
               [attr.aria-invalid]="mensajeCorreo() ? 'true' : 'false'"
@@ -141,7 +140,6 @@
               autocapitalize="none"
               [spellcheck]="false"
               [minLength]="minClave"
-              [maxLength]="maxClave"
               [value]="clave()"
               [readOnly]="cargando()"
               [attr.aria-invalid]="mensajeClave() ? 'true' : 'false'"
@@ -179,7 +177,7 @@
             [class.field-error]="!!mensajeClave()"
             aria-live="polite"
           >
-            {{ mensajeClave() || 'Entre 8 y 128 caracteres, sin espacios ni emojis.' }}
+            {{ mensajeClave() || 'Tu contraseña registrada, hasta 128 caracteres. Sin espacios ni emojis.' }}
           </p>
 
           <p id="caps-mensaje" class="caps-message" aria-live="polite">

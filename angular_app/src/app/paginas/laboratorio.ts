@@ -1,251 +1,209 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, QueryList, ViewChildren, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { firstValueFrom } from 'rxjs';
-import { ApiService, Json } from '../core/api.service';
+import { firstValueFrom, forkJoin, map } from 'rxjs';
+import { ApiService, Json, Pagina } from '../core/api.service';
+import { API_BASE } from '../core/config';
+import { CampoDirective, validarCampos } from '../shared/campo.directive';
+import { ConsultaAuto, paginaVacia, parametros, todas } from '../shared/consulta-auto';
+import { LabAvisos, LabVacio, LabPaginacion } from '../shared/lab-ui';
 import { EstadoComponent } from '../shared/componentes';
 import { DialogoConfirmar, DialogoSolicitud, DialogoTexto } from '../shared/dialogos';
-import { dinero, fechaHora, hora, hoyIso } from '../shared/formato';
+import { dinero, fechaHora, hora } from '../shared/formato';
+import { fechaValida, hoyEcuador } from '../shared/reglas-entrada';
 
-const COMUNES = [MatCardModule, MatButtonModule, MatIconModule, MatProgressBarModule, RouterLink];
+const UI = [RouterLink, MatIconModule, LabAvisos, LabVacio, LabPaginacion];
 
-// ------------------------------------------------------------------ lista de trabajo
-@Component({
-  imports: [...COMUNES, EstadoComponent],
-  template: `
-    <div class="titulo"><h2>Lista de trabajo</h2><button mat-icon-button (click)="cargar()"><mat-icon>refresh</mat-icon></button></div>
-    @if (cargando()) { <mat-progress-bar mode="indeterminate" /> }
-    <p class="sub">{{ items().length }} exámenes pagados pendientes (urgentes primero)</p>
-    <table class="tabla">
-      <thead><tr><th></th><th>Examen</th><th>Paciente</th><th>Solicitud</th><th>Muestra</th><th>Estado</th><th></th></tr></thead>
-      <tbody>
-        @for (d of items(); track d.detalle_id) {
-          <tr>
-            <td>@if (d.prioridad === 'URGENTE') { <mat-icon class="urgente" title="Urgente">priority_high</mat-icon> }</td>
-            <td>{{ d.examen }}</td>
-            <td>{{ d.paciente }}<br><small>CI {{ d.cedula }}</small></td>
-            <td><a [routerLink]="['/solicitudes', d.solicitud_id]">{{ d.solicitud }}</a></td>
-            <td>{{ d.codigo_muestra ?? '—' }}</td>
-            <td><app-estado [valor]="d.estado_resultado ?? d.estado" /></td>
-            <td class="acciones">
-              @if (d.estado === 'PENDIENTE') {
-                <button mat-flat-button [disabled]="ocupado().has(d.detalle_id)" (click)="muestra(d)"><mat-icon>colorize</mat-icon>Tomar muestra</button>
-              } @else if (!d.resultado_id) {
-                <a mat-flat-button [routerLink]="['/laboratorio/resultado', d.detalle_id]" [queryParams]="{ tipo: d.tipo_examen_id }"><mat-icon>edit_note</mat-icon>Ingresar resultado</a>
-              } @else {
-                <a mat-stroked-button [routerLink]="['/resultados', d.resultado_id]"><mat-icon>fact_check</mat-icon>Revisar y validar</a>
-              }
-            </td>
-          </tr>
-        } @empty { <tr><td colspan="7" class="vacio">No hay exámenes pendientes.</td></tr> }
-      </tbody>
-    </table>`,
-})
-export class Trabajo {
-  private api = inject(ApiService);
-  protected items = signal<Json[]>([]);
-  protected cargando = signal(false);
-  protected ocupado = signal(new Set<number>());
-
-  constructor() { this.cargar(); }
-
-  async cargar() {
-    this.cargando.set(true);
-    try { this.items.set(await this.api.items('/api/solicitudes/trabajo')); } catch (e) { this.api.fallo(e); }
-    this.cargando.set(false);
+class BandejaPaginada {
+  protected http = inject(HttpClient);
+  protected pagina = signal(1);
+  protected auto: ConsultaAuto<Pagina, Json>;
+  protected items = computed(() => this.auto.datos().items);
+  constructor(private ruta: string, private filtro: Json = {}) {
+    this.auto = new ConsultaAuto<Pagina, Json>(paginaVacia(), { ...filtro, page: 1, size: 25 },
+      q => this.http.get<Pagina>(API_BASE + ruta, { params: parametros(q) }),
+      p => {
+        const ultima = Math.max(1, Math.ceil(p.total / 25));
+        if (this.pagina() > ultima) queueMicrotask(() => this.irPagina(ultima));
+      });
   }
-
-  async muestra(d: Json) {
-    this.ocupado.update(s => new Set(s).add(d['detalle_id']));
-    await this.api.ejecutar(async () => {
-      const r = await this.api.post(`/api/solicitudes/detalle/${d['detalle_id']}/muestra`);
-      this.api.ok(`Muestra registrada: ${r['codigo_muestra']}`);
-    });
-    this.ocupado.update(s => { const n = new Set(s); n.delete(d['detalle_id']); return n; });
-    await this.cargar();
+  protected irPagina(n: number): void {
+    this.pagina.set(n);
+    this.auto.cambiar({ ...this.filtro, page: n, size: 25 });
   }
 }
 
-// ------------------------------------------------------------------ por validar
 @Component({
-  imports: [...COMUNES],
-  template: `
-    <div class="titulo"><h2>Resultados por validar</h2><button mat-icon-button (click)="cargar()"><mat-icon>refresh</mat-icon></button></div>
-    @if (cargando()) { <mat-progress-bar mode="indeterminate" /> }
-    <table class="tabla">
-      <thead><tr><th>Examen</th><th>Paciente</th><th>Solicitud</th><th>Registrado por</th><th>Fecha</th><th></th></tr></thead>
-      <tbody>
-        @for (r of items(); track r.resultado_id) {
-          <tr>
-            <td>{{ r.examen }}</td><td>{{ r.paciente }}</td><td>{{ r.solicitud_codigo }}</td>
-            <td>{{ r.laboratorista }}</td><td>{{ fh(r.fecha_resultado) }}</td>
-            <td><a mat-flat-button [routerLink]="['/resultados', r.resultado_id]">Revisar</a></td>
-          </tr>
-        } @empty { <tr><td colspan="6" class="vacio">No hay resultados pendientes de validación.</td></tr> }
-      </tbody>
-    </table>`,
+  imports: [...UI, EstadoComponent],
+  templateUrl: './lab-trabajo.html',
+  styleUrl: './laboratorio.scss',
 })
-export class PorValidar {
+export class Trabajo extends BandejaPaginada {
   private api = inject(ApiService);
-  protected items = signal<Json[]>([]);
-  protected cargando = signal(false);
+  protected guardandoId = signal<number | null>(null);
+  protected urgentes = computed(() => this.items().filter(d => d['prioridad'] === 'URGENTE').length);
+  protected sinMuestra = computed(() => this.items().filter(d => d['estado'] === 'PENDIENTE').length);
+  constructor() { super('/api/solicitudes/trabajo'); }
+
+  async muestra(d: Json): Promise<void> {
+    if (this.guardandoId() !== null) return;
+    const liberar = this.auto.pausar();
+    this.guardandoId.set(d['detalle_id']);
+    try {
+      await this.api.ejecutar(async () => {
+        const r = await this.api.post('/api/solicitudes/detalle/' + d['detalle_id'] + '/muestra');
+        this.api.ok('Muestra registrada: ' + r['codigo_muestra']);
+      });
+    } finally {
+      this.guardandoId.set(null);
+      liberar();
+    }
+  }
+}
+
+@Component({
+  imports: UI,
+  templateUrl: './lab-validar.html',
+  styleUrl: './laboratorio.scss',
+})
+export class PorValidar extends BandejaPaginada {
   protected fh = fechaHora;
-  constructor() { this.cargar(); }
-  async cargar() {
-    this.cargando.set(true);
-    try { this.items.set(await this.api.items('/api/resultados', { estado: 'BORRADOR' })); } catch (e) { this.api.fallo(e); }
-    this.cargando.set(false);
-  }
+  constructor() { super('/api/resultados', { estado: 'BORRADOR' }); }
 }
 
-// ------------------------------------------------------------------ agenda del día
 @Component({
-  imports: [...COMUNES, EstadoComponent, MatMenuModule, MatFormFieldModule, MatInputModule, FormsModule],
-  template: `
-    <div class="titulo"><h2>Agenda</h2>
-      <mat-form-field subscriptSizing="dynamic"><mat-label>Fecha</mat-label>
-        <input matInput type="date" [(ngModel)]="dia" (change)="cargar()"></mat-form-field>
-      <button mat-icon-button (click)="cargar()"><mat-icon>refresh</mat-icon></button></div>
-    @if (cargando()) { <mat-progress-bar mode="indeterminate" /> }
-    <table class="tabla">
-      <thead><tr><th>Hora</th><th>Paciente</th><th>Cita</th><th>Motivo</th><th>Estado</th><th></th></tr></thead>
-      <tbody>
-        @for (c of items(); track c.cita_id) {
-          <tr>
-            <td><strong>{{ h(c.hora_inicio) }}</strong></td>
-            <td><a [routerLink]="['/pacientes', c.paciente_id]">{{ c.paciente }}</a><br><small>CI {{ c.cedula }}</small></td>
-            <td>{{ c.codigo }}</td><td>{{ c.motivo ?? '—' }}</td>
-            <td><app-estado [valor]="c.estado" /></td>
-            <td>
-              <button mat-icon-button [matMenuTriggerFor]="m"><mat-icon>more_vert</mat-icon></button>
-              <mat-menu #m="matMenu">
-                @if (c.estado === 'RESERVADA') { <button mat-menu-item (click)="estado(c, 'CONFIRMADA')">Confirmar</button> }
-                @if (c.estado === 'RESERVADA' || c.estado === 'CONFIRMADA') {
-                  <button mat-menu-item (click)="estado(c, 'ATENDIDA')">Marcar atendida</button>
-                  <button mat-menu-item (click)="estado(c, 'NO_ASISTIO')">No asistió</button>
-                  <button mat-menu-item (click)="solicitud(c)">Crear solicitud de exámenes</button>
-                }
-                <a mat-menu-item [routerLink]="['/pacientes', c.paciente_id]">Ver ficha</a>
-              </mat-menu>
-            </td>
-          </tr>
-        } @empty { <tr><td colspan="6" class="vacio">No hay citas para esta fecha.</td></tr> }
-      </tbody>
-    </table>`,
+  imports: [...UI, EstadoComponent, CampoDirective, FormsModule, MatMenuModule],
+  templateUrl: './lab-agenda.html',
+  styleUrl: './laboratorio.scss',
 })
 export class Agenda {
+  @ViewChildren(CampoDirective) protected campos?: QueryList<CampoDirective>;
+  private http = inject(HttpClient);
   private api = inject(ApiService);
   private dialog = inject(MatDialog);
   private router = inject(Router);
-  protected dia = hoyIso();
-  protected items = signal<Json[]>([]);
-  protected cargando = signal(false);
+  protected dia = hoyEcuador();
+  private seguirHoy = true;
+  protected pagina = signal(1);
+  protected ocupado = signal(false);
+  protected auto = new ConsultaAuto<Json[], string>([], this.dia,
+    dia => {
+      const fecha = this.seguirHoy ? hoyEcuador() : dia;
+      this.dia = fecha;
+      return todas(this.http, '/api/citas', { fecha }, 'cita_id').pipe(
+        map(xs => xs.sort((a, b) => String(a['hora_inicio']).localeCompare(String(b['hora_inicio'])) ||
+          Number(a['cita_id']) - Number(b['cita_id']))),
+      );
+    }, xs => this.pagina.set(Math.min(this.pagina(), Math.max(1, Math.ceil(xs.length / 25)))));
+  protected visibles = computed(() => this.auto.datos().slice((this.pagina() - 1) * 25, this.pagina() * 25));
+  protected porAtender = computed(() => this.auto.datos().filter(c => ['RESERVADA', 'CONFIRMADA'].includes(c['estado'])).length);
+  protected atendidas = computed(() => this.auto.datos().filter(c => c['estado'] === 'ATENDIDA').length);
   protected h = hora;
-  constructor() { this.cargar(); }
+  private liberarMenu?: () => void;
 
-  async cargar() {
-    this.cargando.set(true);
+  protected cambiarDia(): void {
+    this.seguirHoy = this.dia === hoyEcuador();
+    this.pagina.set(1);
+    this.auto.cambiar(fechaValida(this.dia) && validarCampos(this.campos, false) ? this.dia : null);
+  }
+  protected abrirMenu(): void { this.liberarMenu?.(); this.liberarMenu = this.auto.pausar(); }
+  protected cerrarMenu(): void { this.liberarMenu?.(); this.liberarMenu = undefined; }
+
+  async estado(c: Json, estado: string): Promise<void> {
+    if (this.ocupado()) return;
+    const liberar = this.auto.pausar();
+    this.ocupado.set(true);
     try {
-      const xs = await this.api.items('/api/citas', { fecha: this.dia });
-      this.items.set(xs.sort((a, b) => String(a['hora_inicio']).localeCompare(String(b['hora_inicio']))));
-    } catch (e) { this.api.fallo(e); }
-    this.cargando.set(false);
+      await this.api.ejecutar(async () => {
+        const r = await this.api.getEtag('/api/citas/' + c['cita_id']);
+        await this.api.patch('/api/citas/' + c['cita_id'] + '/estado', { estado }, { ifMatch: r.etag });
+      }, 'Estado de la cita actualizado');
+    } finally { this.ocupado.set(false); liberar(); }
   }
-
-  /** Control optimista: se lee el ETag vigente y se envía en If-Match. */
-  async estado(c: Json, estado: string) {
-    await this.api.ejecutar(async () => {
-      const r = await this.api.getEtag(`/api/citas/${c['cita_id']}`);
-      await this.api.patch(`/api/citas/${c['cita_id']}/estado`, { estado }, { ifMatch: r.etag });
-    }, `Cita ${c['codigo']}: ${estado}`);
-    await this.cargar();
-  }
-
-  async solicitud(c: Json) {
-    const s = await firstValueFrom(this.dialog.open(DialogoSolicitud, {
-      data: { pacienteId: c['paciente_id'], pacienteNombre: c['paciente'], citaId: c['cita_id'] }, maxWidth: '95vw',
-    }).afterClosed());
-    if (s) await this.router.navigate(['/solicitudes', s['solicitud_id']]);
+  async solicitud(c: Json): Promise<void> {
+    if (this.ocupado()) return;
+    const liberar = this.auto.pausar();
+    this.ocupado.set(true);
+    try {
+      const s = await firstValueFrom(this.dialog.open(DialogoSolicitud, {
+        data: { pacienteId: c['paciente_id'], pacienteNombre: c['paciente'], citaId: c['cita_id'] },
+        maxWidth: '95vw',
+      }).afterClosed());
+      if (s) await this.router.navigate(['/solicitudes', s['solicitud_id']]);
+    } finally { this.ocupado.set(false); liberar(); }
   }
 }
 
-// ------------------------------------------------------------------ verificación de transferencias y QR
 @Component({
-  imports: [...COMUNES, EstadoComponent],
-  template: `
-    <div class="titulo"><h2>Verificación de pagos</h2><button mat-icon-button (click)="cargar()"><mat-icon>refresh</mat-icon></button></div>
-    <p class="sub">Transferencias bancarias y pagos con QR. Primero los que ya tienen comprobante reportado por el paciente;
-      verifique la acreditación en la cuenta del laboratorio antes de confirmar. Los pagos con PayPal se confirman solos.</p>
-    @if (cargando()) { <mat-progress-bar mode="indeterminate" /> }
-    <table class="tabla">
-      <thead><tr><th>Pago</th><th>Paciente</th><th>Solicitud</th><th>Método</th><th>Monto</th><th>Comprobante</th><th>Estado</th><th></th></tr></thead>
-      <tbody>
-        @for (p of items(); track p.pago_id) {
-          <tr>
-            <td>{{ p.codigo }}<br><small>{{ fh(p.created_at) }}</small></td><td>{{ p.paciente }}<br><small>CI {{ p.cedula }}</small></td>
-            <td><a [routerLink]="['/solicitudes', p.solicitud_id]">{{ p.solicitud_codigo }}</a></td>
-            <td>{{ p.metodo_nombre }}</td><td>{{ d(p.monto) }}</td>
-            <td>{{ p.referencia_externa ?? 'Sin reportar' }}</td>
-            <td><app-estado [valor]="p.estado" /></td>
-            <td class="acciones">
-              <button mat-stroked-button (click)="resolver(p, false)">Rechazar</button>
-              <button mat-flat-button (click)="resolver(p, true)">Confirmar</button>
-            </td>
-          </tr>
-        } @empty { <tr><td colspan="8" class="vacio">No hay pagos pendientes de verificación.</td></tr> }
-      </tbody>
-    </table>`,
+  imports: [...UI, EstadoComponent],
+  templateUrl: './lab-pagos.html',
+  styleUrl: './laboratorio.scss',
 })
 export class PagosVentanilla {
+  private http = inject(HttpClient);
   private api = inject(ApiService);
   private dialog = inject(MatDialog);
-  protected items = signal<Json[]>([]);
-  protected cargando = signal(false);
+  protected pagina = signal(1);
+  protected ocupado = signal(false);
+  protected auto = new ConsultaAuto<Json[], boolean>([], true, () =>
+    forkJoin(['TRANSFERENCIA', 'QR'].flatMap(metodo =>
+      ['PROCESANDO', 'PENDIENTE'].map(estado => todas(this.http, '/api/pagos', { metodo, estado }, 'pago_id')),
+    )).pipe(map(grupos =>
+      [...new Map(grupos.flat().map(p => [p['pago_id'], p])).values()].sort((a, b) =>
+        Number(Boolean(b['referencia_externa'])) - Number(Boolean(a['referencia_externa'])) ||
+        Number(a['pago_id']) - Number(b['pago_id'])),
+    )), xs => this.pagina.set(Math.min(this.pagina(), Math.max(1, Math.ceil(xs.length / 25)))));
+  protected visibles = computed(() => this.auto.datos().slice((this.pagina() - 1) * 25, this.pagina() * 25));
+  protected conComprobante = computed(() => this.auto.datos().filter(p => p['referencia_externa']).length);
+  protected monto = computed(() => this.auto.datos().reduce((s, p) => s + Number(p['monto'] || 0), 0));
   protected d = dinero;
   protected fh = fechaHora;
-  constructor() { this.cargar(); }
 
-  async cargar() {
-    this.cargando.set(true);
+  async resolver(fila: Json, aprobado: boolean): Promise<void> {
+    if (this.ocupado()) return;
+    const liberar = this.auto.pausar();
+    this.ocupado.set(true);
     try {
-      const consultas = ['TRANSFERENCIA', 'QR'].flatMap(metodo => ['PROCESANDO', 'PENDIENTE'].map(estado =>
-        this.api.items('/api/pagos', { estado, metodo })));
-      const xs = (await Promise.all(consultas)).flat();
-      // Con comprobante reportado (PROCESANDO) primero; luego los más antiguos
-      xs.sort((a, b) => (a['estado'] === b['estado'] ? a['pago_id'] - b['pago_id'] : a['estado'] === 'PROCESANDO' ? -1 : 1));
-      this.items.set(xs);
+      // Comprobar el estado vigente antes de pedir la decisión.
+      const p = await this.api.get('/api/pagos/' + fila['pago_id']);
+      if (!['PENDIENTE', 'PROCESANDO'].includes(p['estado'])) {
+        this.api.ok('Este pago ya fue procesado. Se actualizará el listado.');
+        return;
+      }
+      let cuerpo: Json;
+      if (aprobado && p['referencia_externa']) {
+        const ok = await firstValueFrom(this.dialog.open(DialogoConfirmar, { data: {
+          titulo: 'Confirmar pago ' + p['codigo'], accion: 'Confirmar pago',
+          mensaje: '¿Verificaste la acreditación de ' + this.d(p['monto']) +
+            ' con el comprobante ' + p['referencia_externa'] + '?',
+        }}).afterClosed());
+        if (!ok) return;
+        cuerpo = { aprobado: true };
+      } else {
+        const texto = await firstValueFrom(this.dialog.open(DialogoTexto, { data: {
+          titulo: (aprobado ? 'Confirmar' : 'Rechazar') + ' pago ' + p['codigo'],
+          etiqueta: aprobado ? 'Número de comprobante' : 'Motivo del rechazo',
+          minimo: aprobado ? 2 : 3, maximo: aprobado ? 120 : 300,
+          tipo: aprobado ? 'comprobante' : 'texto', lineas: 1,
+        }}).afterClosed());
+        if (!texto) return;
+        cuerpo = aprobado ? { aprobado, comprobante: texto } : { aprobado, motivo: texto };
+      }
+      // El usuario debe revisar de nuevo si otro cliente cambió el comprobante.
+      const actual = await this.api.get('/api/pagos/' + p['pago_id']);
+      if (actual['estado'] !== p['estado'] || actual['referencia_externa'] !== p['referencia_externa'] ||
+          Number(actual['monto']) !== Number(p['monto'])) {
+        this.api.ok('El pago cambió durante la revisión. Revísalo nuevamente.');
+        return;
+      }
+      await this.api.ejecutar(() => this.api.post('/api/pagos/' + p['pago_id'] + '/confirmar-manual', cuerpo),
+        aprobado ? 'Pago aprobado; se notificó al paciente' : 'Pago rechazado');
     } catch (e) { this.api.fallo(e); }
-    this.cargando.set(false);
-  }
-
-  async resolver(p: Json, aprobado: boolean) {
-    if (aprobado && p['referencia_externa']) {
-      // El paciente ya reportó su comprobante: solo se confirma la acreditación
-      const ok = await firstValueFrom(this.dialog.open(DialogoConfirmar, { data: {
-        titulo: `Confirmar pago ${p['codigo']}`, accion: 'Confirmar pago',
-        mensaje: `¿Verificó la acreditación de ${this.d(p['monto'])} con el comprobante ${p['referencia_externa']}?` } }).afterClosed());
-      if (!ok) return;
-      await this.api.ejecutar(() => this.api.post(`/api/pagos/${p['pago_id']}/confirmar-manual`, { aprobado: true }),
-        'Pago aprobado; se notificó al paciente');
-      await this.cargar();
-      return;
-    }
-    const texto = await firstValueFrom(this.dialog.open(DialogoTexto, {
-      data: { titulo: `${aprobado ? 'Confirmar' : 'Rechazar'} pago ${p['codigo']}`,
-              etiqueta: aprobado ? 'Número de comprobante' : 'Motivo del rechazo', minimo: 2, lineas: 1 },
-    }).afterClosed());
-    if (!texto) return;
-    await this.api.ejecutar(() => this.api.post(`/api/pagos/${p['pago_id']}/confirmar-manual`,
-      aprobado ? { aprobado, comprobante: texto } : { aprobado, motivo: texto }),
-      aprobado ? 'Pago aprobado; se notificó al paciente' : 'Pago rechazado');
-    await this.cargar();
+    finally { this.ocupado.set(false); liberar(); }
   }
 }
+

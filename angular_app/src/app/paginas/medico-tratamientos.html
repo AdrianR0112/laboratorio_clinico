@@ -1,0 +1,57 @@
+﻿<section class="gestion">
+  <header class="cabecera"><div class="presentacion">
+    <span class="icono-cabecera"><mat-icon aria-hidden="true">medication</mat-icon></span>
+    <div><p class="ceja">SEGUIMIENTO MÉDICO</p><h1>Tratamientos</h1>
+      <p class="descripcion">Consulta diagnósticos, indicaciones y la última evolución registrada de cada tratamiento.</p></div>
+  </div></header>
+  <section class="resumen" aria-label="Resumen del filtro seleccionado">
+    <article class="indicador"><span class="icono-indicador azul"><mat-icon aria-hidden="true">medical_services</mat-icon></span>
+      <div><span>Tratamientos</span><strong>{{ auto.listo() ? auto.datos().length : '—' }}</strong><small>En el filtro seleccionado</small></div></article>
+    <article class="indicador"><span class="icono-indicador violeta"><mat-icon aria-hidden="true">groups</mat-icon></span>
+      <div><span>Pacientes</span><strong>{{ auto.listo() ? pacientes() : '—' }}</strong><small>Con tratamientos en este filtro</small></div></article>
+    <article class="indicador"><span class="icono-indicador verde"><mat-icon aria-hidden="true">checklist</mat-icon></span>
+      <div><span>Indicaciones registradas</span><strong>{{ auto.listo() ? indicaciones() : '—' }}</strong><small>Sumadas en este filtro</small></div></article>
+  </section>
+  <section class="panel filtros-medico" aria-label="Filtros de tratamientos">
+    <div class="filtro-encabezado"><h2>Estado del tratamiento</h2>
+      <div class="segmentos" role="group" aria-label="Filtrar tratamientos">
+        @for (filtro of filtros; track filtro.valor) {
+          <button type="button" class="segmento" [attr.aria-pressed]="estado() === filtro.valor" (click)="filtrar(filtro.valor)">{{ filtro.titulo }}</button>
+        }
+      </div>
+    </div>
+    <p class="ayuda-filtro">Abre un tratamiento para consultar sus indicaciones y seguimientos.</p>
+  </section>
+  <lab-avisos [cargando]="auto.inicial()" [error]="auto.error()" />
+  <section class="panel" aria-labelledby="titulo-tratamientos">
+    <div class="panel-titulo"><div><h2 id="titulo-tratamientos">Listado de tratamientos</h2><p>Ordenados por fecha de inicio, del más reciente al más antiguo.</p></div>
+      @if (auto.listo()) { <span class="contador">{{ auto.datos().length }} tratamientos</span> }</div>
+    @if (visibles().length) {
+      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Tratamientos de pacientes">
+        <table class="tabla-lab tabla-medico"><thead><tr>
+          <th scope="col">Paciente</th><th scope="col">Diagnóstico</th><th scope="col">Médico / inicio</th>
+          <th scope="col">Indicaciones</th><th scope="col">Última evolución</th><th scope="col">Estado</th><th scope="col">Detalle</th>
+        </tr></thead><tbody>
+          @for (t of visibles(); track t.tratamiento_id) {
+            <tr><td class="principal"><div class="persona"><span class="avatar" aria-hidden="true">{{ iniciales(t.paciente) }}</span>
+              <div><a class="nombre" [routerLink]="['/pacientes',t.paciente_id]">{{ t.paciente }}</a><small class="cedula">CI {{ t.cedula }}</small></div>
+            </div></td>
+            <td class="diagnostico"><strong>{{ t.diagnostico }}</strong>
+              @if (t.cie10) { <br><span class="codigo neutro">CIE-10 · {{ t.cie10 }}</span> }</td>
+            <td class="medico">{{ t.medico }}<small>Inicio: {{ f(t.fecha_inicio) }}</small></td>
+            <td><span class="numero-indicaciones">{{ t.total_indicaciones ?? 0 }}</span></td>
+            <td><span class="evolucion">{{ evolucion(t.ultima_evolucion) }}</span></td>
+            <td><app-estado [valor]="t.estado" /></td>
+            <td><a class="boton secundario compacto" [routerLink]="['/tratamientos',t.tratamiento_id]" [attr.aria-label]="'Ver tratamiento de ' + t.paciente + ': ' + t.diagnostico">Ver detalle<mat-icon aria-hidden="true">arrow_forward</mat-icon></a></td></tr>
+          }
+        </tbody></table>
+      </div>
+    } @else if (auto.listo()) {
+      <lab-vacio icono="medication" titulo="No hay tratamientos en este filtro"
+        detalle="Selecciona otro estado para consultar los tratamientos disponibles." />
+    }
+    @if (auto.listo()) { <lab-paginacion [total]="auto.datos().length" [pagina]="pagina()" (cambiar)="irPagina($event)" /> }
+    <p class="pie-medico"><mat-icon aria-hidden="true">person_search</mat-icon>Puedes iniciar un tratamiento desde la ficha del paciente.</p>
+  </section>
+</section>
+

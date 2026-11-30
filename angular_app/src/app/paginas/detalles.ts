@@ -87,7 +87,7 @@ export class ResultadoDetalle {
   }
 
   async observar() {
-    const t = await firstValueFrom(this.dialog.open(DialogoTexto, { data: { titulo: 'Observación médica', etiqueta: 'Observación', lineas: 4 } }).afterClosed());
+    const t = await firstValueFrom(this.dialog.open(DialogoTexto, { data: { titulo: 'Observación médica', etiqueta: 'Observación', minimo: 3, maximo: 2000, tipo: 'texto', lineas: 4 } }).afterClosed());
     if (!t) return;
     await this.api.ejecutar(() => this.api.post(`/api/resultados/${this.id()}/observaciones`, { observacion: t }), 'Observación registrada');
     await this.cargar();
@@ -205,7 +205,7 @@ export class SolicitudDetalle {
   /** Registra el pago (Idempotency-Key) y confirma el comprobante en un solo paso. */
   async cobrar(metodo: string) {
     const comp = await firstValueFrom(this.dialog.open(DialogoTexto, {
-      data: { titulo: `Cobro en ventanilla (${metodo})`, etiqueta: 'Número de comprobante / recibo', minimo: 2, lineas: 1 } }).afterClosed());
+      data: { titulo: `Cobro en ventanilla (${metodo})`, etiqueta: 'Número de comprobante / recibo', minimo: 2, maximo: 120, tipo: 'comprobante', lineas: 1 } }).afterClosed());
     if (!comp) return;
     await this.api.ejecutar(async () => {
       const r = await this.api.post('/api/pagos', { solicitud_id: Number(this.id()), metodo }, { idempotencia: this.api.clave() });

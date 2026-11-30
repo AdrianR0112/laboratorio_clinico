@@ -8,7 +8,9 @@ from flask import jsonify
 from flask_smorest import Blueprint
 
 from ..db import azure
-from ..errors import ApiError
+from ..errors import ApiError, NegocioError
+from ..db.concurrencia import transaccion
+from ..concurrencia import version_categoria, version_requerida, comprobar
 from ..schemas import CatalogoQuery, CategoriaSchema, ParametroSchema, TipoExamenSchema
 from ..security import etag, if_match, requiere
 from ..util import filtros
@@ -26,17 +28,18 @@ _SELECT_EXAMEN = ("SELECT t.id, t.codigo, t.nombre, t.categoria_id, c.nombre AS 
                   "FROM laboratorio.tipos_examen t JOIN laboratorio.categorias_examen c ON c.id = t.categoria_id")
 
 
-def _examen(examen_id: int, status: int = 200):
-    e = azure.uno(_SELECT_EXAMEN + " WHERE t.id = ?", examen_id)
+def _examen(examen_id: int, status: int = 200, db=azure):
+    e = db.uno(_SELECT_EXAMEN + " WHERE t.id = ?", examen_id)
     if not e:
         raise ApiError(404, "Tipo de examen no encontrado.", "NO_ENCONTRADO")
-    e["parametros"] = azure.consulta(
+    e["parametros"] = db.consulta(
         "SELECT p.id, p.nombre, p.unidad, p.valor_min, p.valor_max, p.referencia_texto, p.orden, "
         "(SELECT COUNT(*) FROM laboratorio.resultado_valores v WHERE v.parametro_id = p.id) AS resultados "
         "FROM laboratorio.parametros_examen p WHERE p.tipo_examen_id = ? ORDER BY p.orden, p.id", examen_id)
     rv = e.pop("row_ver", None)
     resp = jsonify(e)
     resp.status_code = status
+    resp.headers["Cache-Control"] = "no-store"
     if rv:
         resp.headers["ETag"] = etag(rv)
     if status == 201:
@@ -49,11 +52,38 @@ def _examen(examen_id: int, status: int = 200):
 @requiere("ADMIN", permiso=_PERMISO)
 def categorias():
     """Categorías con el número de exámenes (activos y total)."""
-    return jsonify(azure.consulta(
+    filas = azure.consulta(
         "SELECT c.id, c.nombre, c.descripcion, "
         "(SELECT COUNT(*) FROM laboratorio.tipos_examen t WHERE t.categoria_id = c.id) AS examenes, "
         "(SELECT COUNT(*) FROM laboratorio.tipos_examen t WHERE t.categoria_id = c.id AND t.activo = 1) AS activos "
-        "FROM laboratorio.categorias_examen c ORDER BY c.nombre"))
+        "FROM laboratorio.categorias_examen c ORDER BY c.nombre")
+    for c in filas:
+        c["etag"] = version_categoria(c)
+    return jsonify(filas)
+
+
+def _leer_categoria(db, categoria_id):
+    c = db.uno("SELECT id, nombre, descripcion FROM laboratorio.categorias_examen WHERE id = ?", categoria_id)
+    if not c:
+        raise ApiError(404, "Categoría no encontrada.", "NO_ENCONTRADO")
+    return c
+
+
+def _categoria(categoria_id, status=200, db=azure):
+    c = _leer_categoria(db, categoria_id)
+    version = version_categoria(c)
+    c["etag"] = version
+    respuesta = jsonify(c)
+    respuesta.status_code = status
+    respuesta.headers["ETag"] = version
+    respuesta.headers["Cache-Control"] = "no-store"
+    return respuesta
+
+
+@blp.route("/categorias/<int:categoria_id>")
+@requiere("ADMIN", permiso=_PERMISO)
+def obtener_categoria(categoria_id):
+    return _categoria(categoria_id)
 
 
 @blp.route("/categorias", methods=["POST"])
@@ -62,17 +92,19 @@ def categorias():
 def crear_categoria(d):
     r = azure.sp("laboratorio.sp_guardar_categoria_examen", categoria_id=None, nombre=d["nombre"].strip(),
                  descripcion=d["descripcion"])[0]
-    resp = jsonify(r)
-    resp.status_code = 201
-    return resp
+    return _categoria(r["categoria_id"], 201)
 
 
 @blp.route("/categorias/<int:categoria_id>", methods=["PUT"])
 @blp.arguments(CategoriaSchema)
 @requiere("ADMIN", permiso=_PERMISO)
 def editar_categoria(d, categoria_id):
-    return jsonify(azure.sp("laboratorio.sp_guardar_categoria_examen", categoria_id=categoria_id,
-                            nombre=d["nombre"].strip(), descripcion=d["descripcion"])[0])
+    recibida = version_requerida()
+    with transaccion(f"admin:categoria:{categoria_id}") as db:
+        comprobar(recibida, version_categoria(_leer_categoria(db, categoria_id)))
+        db.sp("laboratorio.sp_guardar_categoria_examen", categoria_id=categoria_id,
+              nombre=d["nombre"].strip(), descripcion=d["descripcion"])
+        return _categoria(categoria_id, db=db)
 
 
 # --------------------------------------------------------------------------- tipos de examen
@@ -96,7 +128,8 @@ def listar(q):
 @requiere("ADMIN", permiso=_PERMISO)
 def obtener(examen_id):
     """Detalle con parámetros. Devuelve ETag para editar con If-Match."""
-    return _examen(examen_id)
+    with transaccion(f"admin:examen:{examen_id}", modo="Shared") as db:
+        return _examen(examen_id, db=db)
 
 
 def _campos(d: dict) -> dict:
@@ -119,11 +152,23 @@ def crear(d):
 @requiere("ADMIN", permiso=_PERMISO)
 def editar(d, examen_id):
     """Edita el examen (precio, muestra, preparación, activo...). Exige If-Match con el ETag vigente."""
-    azure.sp("laboratorio.sp_guardar_tipo_examen", tipo_examen_id=examen_id, row_ver=if_match(True), **_campos(d))
-    return _examen(examen_id)
+    recibida = if_match(True)
+    with transaccion(f"admin:examen:{examen_id}") as db:
+        _comprobar_examen(db, examen_id, recibida)
+        db.sp("laboratorio.sp_guardar_tipo_examen", tipo_examen_id=examen_id, row_ver=recibida, **_campos(d))
+        return _examen(examen_id, db=db)
 
 
 # --------------------------------------------------------------------------- parámetros
+def _comprobar_examen(db, examen_id, recibida):
+    # row_ver ya existe en la base original. Retener el bloqueo de fila hasta COMMIT.
+    actual = db.uno("SELECT row_ver FROM laboratorio.tipos_examen WITH (UPDLOCK, HOLDLOCK) WHERE id = ?", examen_id)
+    if not actual:
+        raise ApiError(404, "Tipo de examen no encontrado.", "NO_ENCONTRADO")
+    if bytes(actual["row_ver"]) != recibida:
+        raise NegocioError(50020, "El examen cambió desde otra sesión. Revise los datos antes de guardar.")
+
+
 def _parametro(d: dict) -> dict:
     return dict(nombre=d["nombre"].strip(), unidad=d["unidad"], valor_min=d["valor_min"], valor_max=d["valor_max"],
                 referencia_texto=d["referencia_texto"], orden=d["orden"])
@@ -133,22 +178,30 @@ def _parametro(d: dict) -> dict:
 @blp.arguments(ParametroSchema)
 @requiere("ADMIN", permiso=_PERMISO)
 def crear_parametro(d, examen_id):
-    azure.sp("laboratorio.sp_guardar_parametro_examen", tipo_examen_id=examen_id, parametro_id=None, **_parametro(d))
-    return _examen(examen_id, 201)
+    recibida = if_match(True)
+    with transaccion(f"admin:examen:{examen_id}") as db:
+        _comprobar_examen(db, examen_id, recibida)
+        db.sp("laboratorio.sp_guardar_parametro_examen", tipo_examen_id=examen_id, parametro_id=None, **_parametro(d))
+        return _examen(examen_id, 201, db=db)
 
 
 @blp.route("/examenes/<int:examen_id>/parametros/<int:parametro_id>", methods=["PUT"])
 @blp.arguments(ParametroSchema)
 @requiere("ADMIN", permiso=_PERMISO)
 def editar_parametro(d, examen_id, parametro_id):
-    azure.sp("laboratorio.sp_guardar_parametro_examen", tipo_examen_id=examen_id, parametro_id=parametro_id,
-             **_parametro(d))
-    return _examen(examen_id)
+    recibida = if_match(True)
+    with transaccion(f"admin:examen:{examen_id}") as db:
+        _comprobar_examen(db, examen_id, recibida)
+        db.sp("laboratorio.sp_guardar_parametro_examen", tipo_examen_id=examen_id, parametro_id=parametro_id, **_parametro(d))
+        return _examen(examen_id, db=db)
 
 
 @blp.route("/examenes/<int:examen_id>/parametros/<int:parametro_id>", methods=["DELETE"])
 @requiere("ADMIN", permiso=_PERMISO)
 def eliminar_parametro(examen_id, parametro_id):
     """Elimina un parámetro sin resultados registrados (409 si ya se usó)."""
-    azure.sp("laboratorio.sp_eliminar_parametro_examen", tipo_examen_id=examen_id, parametro_id=parametro_id)
-    return _examen(examen_id)
+    recibida = if_match(True)
+    with transaccion(f"admin:examen:{examen_id}") as db:
+        _comprobar_examen(db, examen_id, recibida)
+        db.sp("laboratorio.sp_eliminar_parametro_examen", tipo_examen_id=examen_id, parametro_id=parametro_id)
+        return _examen(examen_id, db=db)

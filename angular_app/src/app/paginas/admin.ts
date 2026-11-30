@@ -1,3 +1,6 @@
+import { QueryList, ViewChildren } from '@angular/core';
+import { CampoDirective, validarCampos } from '../shared/campo.directive';
+import { rangoFechas } from '../shared/reglas-entrada';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -54,12 +57,13 @@ export class Tablero {
     ['tratamientos_activos', 'Tratamientos activos', false], ['eventos_sin_replicar', 'Eventos sin replicar', false],
   ];
   constructor() { this.cargar(); }
-  async cargar() { try { this.d.set(await this.api.get('/api/admin/dashboard')); } catch (e) { this.api.fallo(e); } }
+  async cargar() {
+    try { this.d.set(await this.api.get('/api/admin/dashboard')); } catch (e) { this.api.fallo(e); } }
 }
 
 // ------------------------------------------------------------------ replicación y operación
 @Component({
-  imports: [...BASE, FormsModule, MatFormFieldModule, MatInputModule],
+  imports: [CampoDirective, ...BASE, FormsModule, MatFormFieldModule, MatInputModule],
   template: `
     <div class="titulo"><h2>Replicación y operación</h2><button mat-icon-button (click)="cargar()"><mat-icon>refresh</mat-icon></button></div>
     @if (salud(); as s) {
@@ -85,8 +89,8 @@ export class Tablero {
     }
     <mat-card><mat-card-content><h3>Operaciones</h3>
       <div class="acciones">
-        <mat-form-field subscriptSizing="dynamic"><mat-label>Desde</mat-label><input matInput type="date" [(ngModel)]="desde"></mat-form-field>
-        <mat-form-field subscriptSizing="dynamic"><mat-label>Hasta</mat-label><input matInput type="date" [(ngModel)]="hasta"></mat-form-field>
+        <mat-form-field subscriptSizing="dynamic"><mat-label>Desde</mat-label><input appCampo="fecha" [campoMax]="10" [campoRequerido]="true" [campoHasta]="hasta" matInput type="date" [(ngModel)]="desde"></mat-form-field>
+        <mat-form-field subscriptSizing="dynamic"><mat-label>Hasta</mat-label><input appCampo="fecha" [campoMax]="10" [campoRequerido]="true" [campoDesde]="desde" matInput type="date" [(ngModel)]="hasta"></mat-form-field>
         <button mat-stroked-button (click)="generar()"><mat-icon>event</mat-icon>Generar franjas</button>
         <button mat-stroked-button (click)="expirar()"><mat-icon>timer_off</mat-icon>Expirar pagos vencidos</button>
       </div>
@@ -94,6 +98,7 @@ export class Tablero {
   styles: `mat-card { margin-bottom: 12px; }`,
 })
 export class Replicacion {
+  @ViewChildren(CampoDirective) protected campos?: QueryList<CampoDirective>;
   private api = inject(ApiService);
   protected rep = signal<Json | null>(null);
   protected salud = signal<Json | null>(null);
@@ -103,12 +108,16 @@ export class Replicacion {
   constructor() { this.cargar(); }
 
   async cargar() {
+    if (!validarCampos(this.campos, false)) return;
     try {
       const [r, s] = await Promise.all([this.api.get('/api/admin/replicacion'), this.api.get('/health/ready').catch(() => null)]);
       this.rep.set(r); this.salud.set(s);
     } catch (e) { this.api.fallo(e); }
   }
   async generar() {
+    if (!validarCampos(this.campos)) return;
+    const rango = rangoFechas(this.desde, this.hasta, 120);
+    if (rango) return this.api.ok(rango);
     await this.api.ejecutar(async () => {
       const r = await this.api.post('/api/citas/franjas/generar', { desde: this.desde, hasta: this.hasta });
       this.api.ok(`Franjas creadas: ${r['franjas_creadas']}`);
@@ -162,14 +171,14 @@ export class Notificaciones {
 
 // ------------------------------------------------------------------ auditoría, logs y accesos
 @Component({
-  imports: [...BASE, FormsModule, MatTabsModule, MatFormFieldModule, MatInputModule],
+  imports: [CampoDirective, ...BASE, FormsModule, MatTabsModule, MatFormFieldModule, MatInputModule],
   template: `
     <h2>Auditoría y registros</h2>
     <mat-tab-group (selectedIndexChange)="tab = $event; cargar()">
       <mat-tab label="Cambios en datos">
         <div class="filtros">
-          <mat-form-field subscriptSizing="dynamic"><mat-label>Tabla (ej. pagos.pagos)</mat-label><input matInput [(ngModel)]="tabla"></mat-form-field>
-          <mat-form-field subscriptSizing="dynamic"><mat-label>Registro id</mat-label><input matInput type="number" [(ngModel)]="registro"></mat-form-field>
+          <mat-form-field subscriptSizing="dynamic"><mat-label>Tabla (ej. pagos.pagos)</mat-label><input appCampo="tabla" [campoMax]="80" matInput [(ngModel)]="tabla"></mat-form-field>
+          <mat-form-field subscriptSizing="dynamic"><mat-label>Registro id</mat-label><input appCampo="entero" [campoMax]="10" [campoMinimo]="1" [campoMaximo]="2147483647" inputmode="numeric" matInput type="text" [(ngModel)]="registro"></mat-form-field>
           <button mat-stroked-button (click)="cargar()">Filtrar</button>
         </div>
         <table class="tabla"><thead><tr><th>#</th><th>Fecha</th><th>Tabla</th><th>Registro</th><th>Acción</th><th>Usuario app</th><th>Instancia</th><th>Antes → después</th></tr></thead>
@@ -195,6 +204,7 @@ export class Notificaciones {
   styles: `.filtros { display: flex; gap: 12px; align-items: center; margin: 12px 0; } .json { font-size: 11px; max-width: 380px; word-break: break-all; }`,
 })
 export class Auditoria {
+  @ViewChildren(CampoDirective) protected campos?: QueryList<CampoDirective>;
   private api = inject(ApiService);
   protected tab = 0;
   protected tabla = ''; protected registro: number | null = null;
@@ -204,6 +214,7 @@ export class Auditoria {
   constructor() { this.cargar(); }
 
   async cargar() {
+    if (!validarCampos(this.campos, false)) return;
     this.cargando.set(true);
     this.items.set([]);
     try {

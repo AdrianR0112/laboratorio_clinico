@@ -1,0 +1,55 @@
+<header class="cabecera">
+  <span class="icono"><mat-icon aria-hidden="true">{{ data.lectura ? 'person' : 'manage_accounts' }}</mat-icon></span>
+  <div><p>USUARIOS Y ROLES</p><h2 id="titulo-ficha">{{ data.lectura ? 'Ficha del usuario' : 'Editar usuario' }}</h2></div>
+  <button class="cerrar" type="button" aria-label="Cerrar ficha" (click)="cerrar()" [disabled]="guardando()"><mat-icon>close</mat-icon></button>
+</header>
+<form (submit)="$event.preventDefault(); guardar()">
+  <div class="contenido">
+    <div class="identidad"><strong>{{ data.ficha.nombre_completo }}</strong><span>Cuenta #{{ f.usuario_id }}</span></div>
+    @if (error()) { <div class="aviso" role="alert"><p>{{ error() }}</p>
+      @if (conflicto()) { <button type="button" (click)="recargar()" [disabled]="guardando()">Cargar versión actual y descartar borrador</button> }
+    </div> }
+    <fieldset [disabled]="bloqueado()">
+      <legend>Cuenta y acceso</legend>
+      <label class="campo"><span>Correo electrónico</span>
+        <input appCampo="correo" [campoMax]="150" [campoRequerido]="true" name="email" inputmode="email" autocomplete="off" [(ngModel)]="f.email">
+      </label>
+      <label class="opcion estado"><input type="checkbox" name="activo" [(ngModel)]="f.activo" [disabled]="data.propio || bloqueado()"><span>Cuenta activa</span></label>
+      <span class="ayuda">Una cuenta dada de baja conserva sus fichas e historial y puede reactivarse.</span>
+      <div class="roles">
+        @for (rol of roles; track rol) {
+          <label class="opcion" [class.no-disponible]="!permite(rol)">
+            <input type="checkbox" [name]="'rol-'+rol" [checked]="tiene(rol)" [disabled]="bloqueado() || !permite(rol) || (data.propio && rol==='ADMIN')" (change)="cambiarRol(rol,$any($event.target).checked)">
+            <span>{{ etiquetas[rol] }} @if (!permite(rol)) { <small>Sin perfil asociado</small> }</span>
+          </label>
+        }
+      </div>
+      @if (data.propio) { <p class="ayuda">Tu cuenta debe conservar el acceso de administrador y permanecer activa.</p> }
+    </fieldset>
+    @for (p of f.perfiles; track p.tipo + ':' + p.id) {
+      <fieldset [disabled]="bloqueado()">
+        <legend>Datos de {{ etiquetas[p.tipo].toLowerCase() }}</legend>
+        <div class="rejilla">
+          <label class="campo"><span>Nombres</span><input appCampo="nombre" [campoMax]="100" [campoRequerido]="true" [name]="p.tipo+'-nombres'" [(ngModel)]="p.nombres"></label>
+          <label class="campo"><span>Apellidos</span><input appCampo="nombre" [campoMax]="100" [campoRequerido]="true" [name]="p.tipo+'-apellidos'" [(ngModel)]="p.apellidos"></label>
+          <label class="campo"><span>Cédula o RUC</span><input appCampo="cedula" [campoMax]="13" [campoRequerido]="true" inputmode="numeric" [name]="p.tipo+'-cedula'" [(ngModel)]="p.cedula"></label>
+          <label class="campo"><span>Teléfono</span><input appCampo="telefono" [campoMax]="10" inputmode="tel" [name]="p.tipo+'-telefono'" [(ngModel)]="p.telefono"></label>
+          @if (p.tipo !== 'PACIENTE') {
+            <label class="campo"><span>Registro profesional</span><input appCampo="registro" [campoMax]="30" [campoMin]="3" [campoRequerido]="true" [name]="p.tipo+'-registro'" [(ngModel)]="p.registro_profesional"></label>
+          }
+          @if (p.tipo === 'MEDICO') {
+            <label class="campo"><span>Especialidad</span><select [name]="p.tipo+'-especialidad'" [(ngModel)]="p.especialidad_id" required>
+              @for (e of data.especialidades; track e.id) { <option [ngValue]="e.id">{{ e.nombre }}</option> }
+            </select></label>
+          }
+          @if (p.tipo === 'LABORATORISTA') {
+            <label class="campo"><span>Área</span><input appCampo="texto" [campoMax]="80" [name]="p.tipo+'-area'" [(ngModel)]="p.area"></label>
+          }
+        </div>
+      </fieldset>
+    } @empty { <p class="ayuda sin-perfil">Esta cuenta administra el sistema y no tiene una ficha clínica asociada.</p> }
+  </div>
+  <footer><button type="button" class="secundario" (click)="cerrar()" [disabled]="guardando()">{{ data.lectura ? 'Cerrar' : 'Cancelar' }}</button>
+    @if (!data.lectura) { <button type="submit" class="principal" [disabled]="guardando() || conflicto() || !f.roles_lista.length">{{ guardando() ? 'Guardando…' : 'Guardar cambios' }}</button> }
+  </footer>
+</form>

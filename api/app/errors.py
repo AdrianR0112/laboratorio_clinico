@@ -1,6 +1,7 @@
 """Excepciones de la API y traducción de errores de negocio (THROW 50xxx) a HTTP."""
 import logging
 import traceback
+import pyodbc
 
 from flask import g, jsonify, request
 from marshmallow import ValidationError
@@ -76,6 +77,15 @@ def registrar_manejadores(app):
             detalle = data["messages"]
             return _respuesta(e.code, "Datos de entrada inválidos.", "VALIDACION", detalle)
         return _respuesta(e.code, e.description or e.name, e.name.upper().replace(" ", "_"))
+
+    @app.errorhandler(pyodbc.IntegrityError)
+    def _integridad(e):
+        # Dos altas pueden superar el EXISTS a la vez; la restricción UNIQUE decide.
+        from .db.azure import numero_error
+        if numero_error(e) in (2601, 2627):
+            return _respuesta(409, "Ya existe un registro con estos datos únicos. Revise la lista antes de intentar de nuevo.",
+                              "REGISTRO_DUPLICADO")
+        return _no_controlado(e)
 
     @app.errorhandler(Exception)
     def _no_controlado(e: Exception):

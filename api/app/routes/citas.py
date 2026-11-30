@@ -5,6 +5,7 @@ from flask import g, jsonify
 from flask_smorest import Blueprint
 
 from ..db import azure, contingencia
+from ..db.concurrencia import transaccion
 from ..errors import ApiError
 from ..schemas import (CancelarCitaSchema, CitasQuery, EstadoCitaSchema, FranjasQuery, GenerarFranjasSchema,
                        ReservaSchema)
@@ -53,7 +54,8 @@ def franjas(q):
 @requiere("ADMIN")
 def generar_franjas(d):
     """Genera franjas a partir de los horarios de atención (idempotente)."""
-    return jsonify(azure.sp("agenda.sp_generar_franjas", desde=d["desde"], hasta=d["hasta"])[0])
+    with transaccion("admin:generar-franjas") as db:
+        return jsonify(db.sp("agenda.sp_generar_franjas", desde=d["desde"], hasta=d["hasta"])[0])
 
 
 @blp.route("", methods=["POST"])

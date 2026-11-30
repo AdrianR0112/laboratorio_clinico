@@ -1,0 +1,25 @@
+<section class="gestion"><header class="cabecera"><div class="presentacion"><span class="icono-cabecera"><mat-icon aria-hidden="true">calendar_month</mat-icon></span><div><p class="ceja">LABORATORIO CLÍNICO</p><h1>Agenda del día</h1><p class="descripcion">Consulta las citas y registra la atención de los pacientes.</p></div></div></header>
+<section class="panel filtro-panel"><label class="campo fecha-filtro"><span>Fecha de atención</span>
+<input appCampo="fecha" [campoMax]="10" [campoRequerido]="true" type="date" name="dia" [(ngModel)]="dia" (ngModelChange)="cambiarDia()" [disabled]="ocupado()"></label>
+<p class="nota-filtro">Las citas se muestran en orden de horario.</p></section>
+<div class="resumen"><article class="indicador"><span class="icono-indicador azul"><mat-icon aria-hidden="true">event</mat-icon></span><div><span>Citas del día</span><strong>{{ auto.listo() ? auto.datos().length : '—' }}</strong><small>Fecha seleccionada</small></div></article><article class="indicador"><span class="icono-indicador ambar"><mat-icon aria-hidden="true">schedule</mat-icon></span><div><span>Por atender</span><strong>{{ auto.listo() ? porAtender() : '—' }}</strong><small>Reservadas y confirmadas</small></div></article><article class="indicador"><span class="icono-indicador verde"><mat-icon aria-hidden="true">task_alt</mat-icon></span><div><span>Atendidas</span><strong>{{ auto.listo() ? atendidas() : '—' }}</strong><small>Fecha seleccionada</small></div></article></div><lab-avisos [cargando]="auto.inicial()" [error]="auto.error()" />
+<section class="panel"><div class="panel-titulo"><div><h2>Citas programadas</h2><p>Gestiona cada cita desde su menú de acciones.</p></div></div>
+@if (auto.datos().length) {
+<div class="tabla-scroll" tabindex="0" role="region" aria-label="Citas de la fecha seleccionada"><table class="tabla-lab"><thead><tr><th scope="col">Hora</th><th scope="col">Paciente</th><th scope="col">Cita</th><th scope="col">Motivo</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead><tbody>
+@for (c of visibles(); track c.cita_id) {
+<tr><td><span class="hora">{{ h(c.hora_inicio) }}</span></td><td class="principal"><a class="nombre" [routerLink]="['/pacientes',c.paciente_id]">{{ c.paciente }}</a><small>CI {{ c.cedula }}</small></td>
+<td><span class="codigo neutro">{{ c.codigo }}</span></td><td class="texto-largo">{{ c.motivo || 'Sin motivo registrado' }}</td><td><app-estado [valor]="c.estado" /></td>
+<td><button class="boton secundario compacto" type="button" [disabled]="ocupado()" [matMenuTriggerFor]="menu" (menuOpened)="abrirMenu()" (menuClosed)="cerrarMenu()" [attr.aria-label]="'Acciones de la cita '+c.codigo">Acciones<mat-icon aria-hidden="true">expand_more</mat-icon></button>
+<mat-menu #menu="matMenu">
+@if (c.estado === 'RESERVADA') { <button mat-menu-item (click)="estado(c,'CONFIRMADA')">Confirmar cita</button> }
+@if (c.estado === 'RESERVADA' || c.estado === 'CONFIRMADA') {
+<button mat-menu-item (click)="estado(c,'ATENDIDA')">Marcar atendida</button>
+<button mat-menu-item (click)="estado(c,'NO_ASISTIO')">Marcar no asistió</button>
+<button mat-menu-item (click)="solicitud(c)">Crear solicitud de exámenes</button>
+}
+<a mat-menu-item [routerLink]="['/pacientes',c.paciente_id]">Ver ficha del paciente</a>
+</mat-menu></td></tr>
+}
+</tbody></table></div>
+} @else if (auto.listo()) { <lab-vacio icono="event_available" titulo="No hay citas para esta fecha" detalle="Puedes seleccionar otro día para consultar su agenda." /> }
+@if (auto.listo()) { <lab-paginacion [total]="auto.datos().length" [pagina]="pagina()" [bloqueado]="ocupado()" (cambiar)="pagina.set($event)" /> }</section></section>

@@ -22,15 +22,16 @@
       </span>
     </label>
 
+    @if (f.rol !== 'ADMIN') {
     <div class="fila">
       <label class="campo" [class.invalido]="errores()['nombres']">
         <span>Nombres</span>
-        <span class="caja"><input [(ngModel)]="f.nombres" name="nombres" (ngModelChange)="limpiar('nombres')"></span>
+        <span class="caja"><input appCampo="nombre" [campoMax]="100" [campoRequerido]="true" [(ngModel)]="f.nombres" name="nombres" (ngModelChange)="limpiar('nombres')"></span>
         @if (errores()['nombres']; as mensaje) { <small>{{ mensaje }}</small> }
       </label>
       <label class="campo" [class.invalido]="errores()['apellidos']">
         <span>Apellidos</span>
-        <span class="caja"><input [(ngModel)]="f.apellidos" name="apellidos" (ngModelChange)="limpiar('apellidos')"></span>
+        <span class="caja"><input appCampo="nombre" [campoMax]="100" [campoRequerido]="true" [(ngModel)]="f.apellidos" name="apellidos" (ngModelChange)="limpiar('apellidos')"></span>
         @if (errores()['apellidos']; as mensaje) { <small>{{ mensaje }}</small> }
       </label>
     </div>
@@ -38,26 +39,27 @@
     <div class="fila">
       <label class="campo" [class.invalido]="errores()['cedula']">
         <span>Cédula</span>
-        <span class="caja"><input [(ngModel)]="f.cedula" name="cedula" maxlength="13" inputmode="numeric" (ngModelChange)="limpiar('cedula')"></span>
+        <span class="caja"><input appCampo="cedula" [campoMax]="13" [campoRequerido]="true" inputmode="numeric" [(ngModel)]="f.cedula" name="cedula" (ngModelChange)="limpiar('cedula')"></span>
         @if (errores()['cedula']; as mensaje) { <small>{{ mensaje }}</small> }
       </label>
       <label class="campo" [class.invalido]="errores()['telefono']">
         <span>Teléfono</span>
-        <span class="caja"><input [(ngModel)]="f.telefono" name="telefono" placeholder="0991234567" (ngModelChange)="limpiar('telefono')"></span>
+        <span class="caja"><input appCampo="telefono" [campoMax]="10"  inputmode="numeric" [(ngModel)]="f.telefono" name="telefono" placeholder="0991234567" (ngModelChange)="limpiar('telefono')"></span>
         @if (errores()['telefono']; as mensaje) { <small>{{ mensaje }}</small> }
       </label>
     </div>
 
+    }
     <div class="fila">
       <label class="campo" [class.invalido]="errores()['email']">
         <span>Correo</span>
-        <span class="caja"><input type="email" [(ngModel)]="f.email" name="email" (ngModelChange)="limpiar('email')"></span>
+        <span class="caja"><input appCampo="correo" [campoMax]="150" [campoRequerido]="true" type="text" inputmode="email" autocomplete="email" [(ngModel)]="f.email" name="email" (ngModelChange)="limpiar('email')"></span>
         @if (errores()['email']; as mensaje) { <small>{{ mensaje }}</small> }
       </label>
       <label class="campo" [class.invalido]="errores()['password']">
         <span>Contraseña inicial</span>
         <span class="caja">
-          <input [type]="verClave() ? 'text' : 'password'" [(ngModel)]="f.password" name="password" (ngModelChange)="limpiar('password')">
+          <input appCampo="clave" [campoMax]="128" [campoRequerido]="true" [type]="verClave() ? 'text' : 'password'" [(ngModel)]="f.password" name="password" (ngModelChange)="limpiar('password')">
           <button type="button" class="ver" (click)="verClave.set(!verClave())" [attr.aria-label]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
             <mat-icon aria-hidden="true">{{ verClave() ? 'visibility_off' : 'visibility' }}</mat-icon>
           </button>
@@ -85,13 +87,13 @@
       <div class="fila">
         <label class="campo" [class.invalido]="errores()['registro_profesional']">
           <span>Registro profesional</span>
-          <span class="caja"><input [(ngModel)]="f.registro_profesional" name="registro" (ngModelChange)="limpiar('registro_profesional')"></span>
+          <span class="caja"><input appCampo="registro" [campoMax]="30" [campoRequerido]="true" [campoMin]="3" [(ngModel)]="f.registro_profesional" name="registro" (ngModelChange)="limpiar('registro_profesional')"></span>
           @if (errores()['registro_profesional']; as mensaje) { <small>{{ mensaje }}</small> }
         </label>
         @if (f.rol === 'LABORATORISTA') {
           <label class="campo">
             <span>Área</span>
-            <span class="caja"><input [(ngModel)]="f.area" name="area"></span>
+            <span class="caja"><input appCampo="texto" [campoMax]="80" [(ngModel)]="f.area" name="area"></span>
           </label>
         }
       </div>

@@ -79,7 +79,7 @@
                 <span>Tabla</span>
                 <span class="caja">
                     <mat-icon aria-hidden="true">table_chart</mat-icon>
-                    <input [(ngModel)]="tabla" name="tabla" placeholder="Ej. pagos.pagos o seguridad.usuarios"
+                    <input appCampo="tabla" [campoMax]="80" [(ngModel)]="tabla" name="tabla" placeholder="Ej. pagos.pagos o seguridad.usuarios"
                         (keyup.enter)="aplicarFiltros()" />
                 </span>
             </label>
@@ -88,7 +88,7 @@
                 <span>Registro ID</span>
                 <span class="caja">
                     <mat-icon aria-hidden="true">tag</mat-icon>
-                    <input type="number" [(ngModel)]="registro" name="registro" placeholder="Ej. 35"
+                    <input appCampo="entero" [campoMax]="10" [campoMinimo]="1" [campoMaximo]="2147483647" inputmode="numeric" type="text" [(ngModel)]="registro" name="registro" placeholder="Ej. 35"
                         (keyup.enter)="aplicarFiltros()" />
                 </span>
             </label>
@@ -185,7 +185,7 @@
                 <span>Origen</span>
                 <span class="caja">
                     <mat-icon aria-hidden="true">dns</mat-icon>
-                    <input [(ngModel)]="origen" name="origen" placeholder="Ej. api1, sync_worker, soap"
+                    <input appCampo="origen" [campoMax]="30" [(ngModel)]="origen" name="origen" placeholder="Ej. api1, sync_worker, soap"
                         (keyup.enter)="aplicarFiltros()" />
                 </span>
             </label>
@@ -261,7 +261,7 @@
                 <span>Buscar en accesos</span>
                 <span class="caja">
                     <mat-icon aria-hidden="true">search</mat-icon>
-                    <input type="search" [ngModel]="buscarAcceso()" (ngModelChange)="buscarAcceso.set($event)"
+                    <input appCampo="texto" [campoMax]="100" type="search" [ngModel]="buscarAcceso()" (ngModelChange)="buscarAcceso.set($event)"
                         name="buscarAcceso" placeholder="Filtrar por correo, IP o motivo" />
                 </span>
             </label>

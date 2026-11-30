@@ -1,57 +1,71 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { API_BASE } from '../core/config';
+import { ConsultaAuto, paginaVacia, parametros } from '../shared/consulta-auto';
+import { LabAvisos, LabVacio, LabPaginacion } from '../shared/lab-ui';
+import { QueryList, ViewChildren } from '@angular/core';
+import { CampoDirective, validarCampos } from '../shared/campo.directive';
+import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
-import { firstValueFrom } from 'rxjs';
-import { ApiService, Json } from '../core/api.service';
+import { firstValueFrom, Subject, debounceTime } from 'rxjs';
+import { ApiService, Json, Pagina } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { EstadoComponent } from '../shared/componentes';
 import { DialogoSolicitud, DialogoTratamiento } from '../shared/dialogos';
 import { dinero, fecha, fechaHora } from '../shared/formato';
 
 @Component({
-  imports: [FormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatIconModule, MatProgressBarModule],
-  template: `
-    <h2>Pacientes</h2>
-    <mat-form-field class="full"><mat-label>Buscar por cédula o nombre</mat-label>
-      <mat-icon matPrefix>search</mat-icon>
-      <input matInput [(ngModel)]="buscar" (input)="programar()"></mat-form-field>
-    @if (cargando()) { <mat-progress-bar mode="indeterminate" /> }
-    <table class="tabla">
-      <thead><tr><th>Paciente</th><th>Cédula</th><th>Nacimiento</th><th>Sexo</th><th>Sangre</th><th>Teléfono</th></tr></thead>
-      <tbody>
-        @for (p of items(); track p.id) {
-          <tr class="clic" [routerLink]="['/pacientes', p.id]">
-            <td>{{ p.nombre_completo }}</td><td>{{ p.cedula }}</td><td>{{ f(p.fecha_nacimiento) }}</td>
-            <td>{{ p.sexo }}</td><td>{{ p.tipo_sangre ?? '—' }}</td><td>{{ p.telefono ?? '—' }}</td>
-          </tr>
-        } @empty { <tr><td colspan="6" class="vacio">Sin coincidencias.</td></tr> }
-      </tbody>
-    </table>`,
-  styles: `.full { width: 100%; }`,
+  imports: [CampoDirective, FormsModule, RouterLink, MatIconModule, LabAvisos, LabVacio, LabPaginacion],
+  templateUrl: './lab-pacientes.html',
+  styleUrls: ['./laboratorio.scss', './medico-compartido.scss'],
 })
 export class Pacientes {
-  private api = inject(ApiService);
+  protected auth = inject(AuthService);
+  @ViewChildren(CampoDirective) protected campos?: QueryList<CampoDirective>;
+  private http = inject(HttpClient);
+  private destroyRef = inject(DestroyRef);
+  private cambios$ = new Subject<void>();
   protected buscar = '';
-  protected items = signal<Json[]>([]);
-  protected cargando = signal(false);
+  private aplicado = '';
+  protected pagina = signal(1);
   protected f = fecha;
-  private timer: any;
-  constructor() { this.cargar(); }
-  programar() { clearTimeout(this.timer); this.timer = setTimeout(() => this.cargar(), 350); }
-  async cargar() {
-    this.cargando.set(true);
-    try { this.items.set(await this.api.items('/api/pacientes', { buscar: this.buscar.trim(), size: 50 })); } catch (e) { this.api.fallo(e); }
-    this.cargando.set(false);
+  protected auto = new ConsultaAuto<Pagina, Json>(paginaVacia(), { buscar: '', page: 1, size: 25 },
+    q => this.http.get<Pagina>(API_BASE + '/api/pacientes', { params: parametros(q) }),
+    p => {
+      const ultima = Math.max(1, Math.ceil(p.total / 25));
+      if (this.pagina() > ultima) queueMicrotask(() => this.irPagina(ultima));
+    });
+
+  constructor() {
+    this.cambios$.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (!validarCampos(this.campos, false)) return;
+      this.aplicado = this.buscar.trim();
+      this.pagina.set(1);
+      this.auto.cambiar({ buscar: this.aplicado, page: 1, size: 25 });
+    });
   }
+  protected programar(): void {
+    this.auto.cambiar(null);
+    this.cambios$.next();
+  }
+  protected irPagina(n: number): void {
+    if (!validarCampos(this.campos, false)) return;
+    this.pagina.set(n);
+    this.auto.cambiar({ buscar: this.aplicado, page: n, size: 25 });
+  }
+  protected iniciales(nombre: unknown): string {
+    return String(nombre || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase() || '?';
+  }
+  protected sexo(v: string): string { return ({ M: 'Masculino', F: 'Femenino', O: 'Otro' } as Record<string, string>)[v] ?? '—'; }
 }
+
 
 @Component({
   imports: [RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTabsModule, MatProgressBarModule, EstadoComponent],

@@ -1,3 +1,5 @@
+import { QueryList, ViewChildren } from '@angular/core';
+import { CampoDirective, validarCampos } from '../shared/campo.directive';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -12,7 +14,7 @@ import { num } from '../shared/formato';
 
 /** Formulario de resultados generado a partir de los parámetros del examen (marca valores fuera de rango). */
 @Component({
-  imports: [FormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [CampoDirective, FormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatProgressBarModule],
   template: `
     <h2>{{ correccion() === '1' ? 'Corregir resultado' : 'Registrar resultado' }}</h2>
     @if (!examen()) { <mat-progress-bar mode="indeterminate" /> }
@@ -26,13 +28,13 @@ import { num } from '../shared/formato';
         @for (p of ex.parametros; track p.id) {
           <mat-form-field class="full" [class.fuera]="fuera(p)">
             <mat-label>{{ p.nombre }}{{ p.unidad ? ' (' + p.unidad + ')' : '' }}</mat-label>
-            <input matInput [(ngModel)]="valores[p.id]" [type]="numerico(p) ? 'number' : 'text'" step="any">
+            <input [appCampo]="numerico(p) ? 'decimal' : 'texto'" [campoMax]="numerico(p) ? 14 : 200" [campoMinimo]="-99999999" [campoMaximo]="99999999" [campoRequerido]="true" [attr.inputmode]="numerico(p) ? 'decimal' : 'text'" matInput [(ngModel)]="valores[p.id]" type="text">
             @if (fuera(p)) { <mat-icon matSuffix class="alerta">warning</mat-icon> }
             <mat-hint>Referencia: {{ numerico(p) ? num(p.valor_min) + ' – ' + num(p.valor_max) : p.referencia_texto }}</mat-hint>
           </mat-form-field>
         }
         <mat-form-field class="full"><mat-label>Conclusión / comentario</mat-label>
-          <textarea matInput rows="3" maxlength="1000" [(ngModel)]="conclusion"></textarea></mat-form-field>
+          <textarea appCampo="texto" [campoMax]="1000"  [campoMultilinea]="true" matInput rows="3" [(ngModel)]="conclusion"></textarea></mat-form-field>
         @if (error()) { <p class="error">{{ error() }}</p> }
         <div class="acciones">
           <button mat-stroked-button [disabled]="enviando()" (click)="guardar(false)"><mat-icon>save</mat-icon>Guardar borrador</button>
@@ -44,6 +46,7 @@ import { num } from '../shared/formato';
            .alerta, .fuera .mat-mdc-form-field-hint { color: var(--mat-sys-error); } .error { color: var(--mat-sys-error); }`,
 })
 export class ResultadoForm {
+  @ViewChildren(CampoDirective) protected campos?: QueryList<CampoDirective>;
   // parámetros de ruta y query (withComponentInputBinding)
   readonly detalle = input.required<string>();
   readonly tipo = input<string>();
@@ -84,6 +87,9 @@ export class ResultadoForm {
   }
 
   async guardar(publicar: boolean) {
+    if (this.enviando() || !this.examen() || !validarCampos(this.campos)) return;
+    const cantidad = this.examen()!["parametros"]?.length ?? 0;
+    if (cantidad < 1 || cantidad > 100) return this.error.set("El examen debe tener entre 1 y 100 parámetros.");
     const ex = this.examen()!;
     const faltan = ex['parametros'].filter((p: Json) => this.valores[p['id']] === undefined || this.valores[p['id']] === '' || this.valores[p['id']] === null);
     if (faltan.length) return this.error.set(`Complete: ${faltan.map((p: Json) => p['nombre']).join(', ')}`);

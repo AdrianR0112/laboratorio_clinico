@@ -1,0 +1,24 @@
+<section class="gestion"><header class="cabecera"><div class="presentacion"><span class="icono-cabecera"><mat-icon aria-hidden="true">groups</mat-icon></span><div><p class="ceja">{{ auth.rol() === 'MEDICO' ? 'ATENCIÓN MÉDICA' : 'LABORATORIO CLÍNICO' }}</p><h1>Pacientes</h1><p class="descripcion">Encuentra a un paciente y consulta sus solicitudes, resultados y tratamientos.</p></div></div></header>
+@if (auth.rol() === 'MEDICO') {
+<section class="guia-clinica" aria-label="Accesos a información médica">
+  <div><h2>La información del paciente, en un solo lugar</h2><p>Abre su ficha para consultar solicitudes, resultados y tratamientos registrados.</p></div>
+  <nav aria-label="Consultas médicas"><a class="boton secundario compacto" routerLink="/medico"><mat-icon aria-hidden="true">biotech</mat-icon>Resultados</a>
+    <a class="boton secundario compacto" routerLink="/medico/tratamientos"><mat-icon aria-hidden="true">medication</mat-icon>Tratamientos</a></nav>
+</section>
+}
+<section class="panel filtro-panel"><label class="campo busqueda-paciente"><span>Buscar paciente</span><span class="entrada"><mat-icon aria-hidden="true">search</mat-icon>
+<input appCampo="texto" [campoMax]="80" name="buscar" [(ngModel)]="buscar" (ngModelChange)="programar()" placeholder="Nombre, apellido o cédula" autocomplete="off"></span></label>
+@if (auto.listo()) { <span class="contador">{{ auto.datos().total }} pacientes encontrados</span> }</section>
+<lab-avisos [cargando]="auto.inicial()" [error]="auto.error()" />
+<section class="panel"><div class="panel-titulo"><div><h2>Directorio de pacientes</h2><p>Consulta la ficha para ver sus solicitudes, resultados y tratamientos.</p></div></div>
+@if (auto.datos().items.length) {
+<div class="tabla-scroll" tabindex="0" role="region" aria-label="Directorio de pacientes">
+<table class="tabla-lab"><thead><tr><th scope="col">Paciente</th><th scope="col">Cédula</th><th scope="col">Nacimiento</th><th scope="col">Sexo</th><th scope="col">Sangre</th><th scope="col">Teléfono</th><th scope="col">Ficha</th></tr></thead><tbody>
+@for (p of auto.datos().items; track p.id) {
+<tr><td class="principal"><div class="persona"><span class="avatar" aria-hidden="true">{{ iniciales(p.nombre_completo) }}</span><a class="nombre" [routerLink]="['/pacientes',p.id]">{{ p.nombre_completo }}</a></div></td>
+<td><span class="cedula">{{ p.cedula }}</span></td><td class="fecha">{{ f(p.fecha_nacimiento) }}</td><td>{{ sexo(p.sexo) }}</td><td><span class="sangre">{{ p.tipo_sangre || '—' }}</span></td><td>{{ p.telefono || '—' }}</td>
+<td><a class="boton secundario compacto" [routerLink]="['/pacientes',p.id]">Ver ficha<mat-icon aria-hidden="true">arrow_forward</mat-icon></a></td></tr>
+}
+</tbody></table></div>
+} @else if (auto.listo()) { <lab-vacio icono="person_search" titulo="No encontramos pacientes" detalle="Prueba otro nombre, apellido o número de cédula." /> }
+@if (auto.listo()) { <lab-paginacion [total]="auto.datos().total" [pagina]="pagina()" [bloqueado]="false" (cambiar)="irPagina($event)" /> }</section></section>

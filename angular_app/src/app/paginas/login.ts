@@ -1,3 +1,4 @@
+import { CORREO_CARACTERES, correoValido } from '../shared/reglas-entrada';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -10,7 +11,7 @@ type Campo = 'correo' | 'clave';
 
 // Política de caracteres para el correo.
 // El formato completo se comprueba por separado.
-const CARACTERES_CORREO = /^[A-Za-z0-9@._%+\-]*$/;
+const CARACTERES_CORREO = CORREO_CARACTERES;
 
 // ASCII visible: letras, números y signos.
 // Excluye espacios, controles, emojis y caracteres invisibles.
@@ -30,7 +31,7 @@ export class Login {
 
   protected readonly maxCorreo = 150;
   protected readonly maxClave = 128;
-  protected readonly minClave = 8;
+  protected readonly minClave = 1;
 
   protected readonly correo = signal('');
   protected readonly clave = signal('');
@@ -61,36 +62,7 @@ export class Login {
       return 'El correo contiene caracteres no permitidos.';
     }
 
-    const partes = valor.split('@');
-
-    if (partes.length !== 2) {
-      return 'Ingresa un correo válido, por ejemplo: nombre@dominio.com.';
-    }
-
-    const [usuario, dominio] = partes;
-
-    if (
-      !usuario ||
-      usuario.length > 64 ||
-      usuario.startsWith('.') ||
-      usuario.endsWith('.') ||
-      usuario.includes('..')
-    ) {
-      return 'Revisa la parte del correo anterior al símbolo @.';
-    }
-
-    // Cada sección del dominio debe tener entre 1 y 63 caracteres.
-    const secciones = dominio.split('.');
-    const seccionValida =
-      /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
-
-    if (
-      secciones.length < 2 ||
-      secciones.some((seccion) => !seccionValida.test(seccion)) ||
-      !/^[A-Za-z]{2,63}$/.test(secciones[secciones.length - 1])
-    ) {
-      return 'Ingresa un dominio válido, por ejemplo: bioandes.test.';
-    }
+    if (!correoValido(valor)) return 'Ingresa un correo válido, por ejemplo: nombre@bioandes.test.';
 
     return '';
   });
@@ -157,7 +129,7 @@ export class Login {
 
     if (!patron.test(valor)) {
       return campo === 'correo'
-        ? 'Usa letras, números y los signos @ . _ % + -. Sin espacios ni emojis.'
+        ? 'Usa letras, números y signos válidos de correo. Sin espacios ni emojis.'
         : 'Usa letras sin tildes, números o símbolos. Sin espacios ni emojis.';
     }
 

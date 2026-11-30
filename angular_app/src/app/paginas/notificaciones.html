@@ -2,7 +2,7 @@
     <header class="encabezado">
         <div>
             <p class="ceja">ADMINISTRACIÓN</p>
-            <h1 id="notificaciones-titulo">Notificaciones (Resend)</h1>
+            <h1 id="notificaciones-titulo">Notificaciones</h1>
             <p class="intro">
                 Monitoreo de la cola de correos, entregas completadas, errores de envío y procesamiento manual.
             </p>
@@ -128,7 +128,7 @@
                 <span class="sr">Buscar notificación</span>
                 <span class="caja">
                     <mat-icon aria-hidden="true">search</mat-icon>
-                    <input type="search" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="busqueda"
+                    <input appCampo="texto" [campoMax]="100" type="search" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="busqueda"
                         placeholder="Buscar por correo, plantilla o entidad" />
                 </span>
             </label>

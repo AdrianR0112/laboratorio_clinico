@@ -1,0 +1,13 @@
+.guia-clinica { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 24px; border: 1px solid #d9e6f6; border-radius: 16px; background: linear-gradient(115deg,#eef5ff,#f9fbff); }
+.guia-clinica h2 { margin: 0 0 5px; font-size: 16px; color: #18324b; }
+.guia-clinica p { margin: 0; color: #60768d; font-size: 13px; line-height: 1.5; }
+.guia-clinica nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.resumen-reporte { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+.dato-reporte { display: flex; align-items: center; gap: 14px; padding: 18px 22px; border: 1px solid #e2e9f1; background: white; border-radius: 16px; }
+.dato-reporte > mat-icon { padding: 11px; box-sizing: content-box; color: #175cd3; background: #eaf2ff; border-radius: 12px; flex-shrink: 0; }
+.dato-reporte div { display: grid; gap: 5px; }
+.dato-reporte span { color: #687b8e; font-size: 12px; }
+.dato-reporte strong { font-size: 17px; font-weight: 600; color: #18324b; }
+.dato-reporte small { color: #687b8e; font-size: 11px; }
+@container(max-width:800px) { .guia-clinica { flex-direction: column; align-items: flex-start; padding: 18px; } }
+@container(max-width:550px) { .resumen-reporte { grid-template-columns: 1fr; gap: 10px; } .guia-clinica nav, .guia-clinica nav a { width: 100%; } }

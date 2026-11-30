@@ -1,3 +1,5 @@
+import { QueryList, ViewChildren } from '@angular/core';
+import { CampoDirective } from '../shared/campo.directive';
 import { DecimalPipe, DOCUMENT } from '@angular/common';
 import {
     HttpClient,
@@ -65,11 +67,12 @@ const FILTROS: readonly { valor: FiltroEstado; etiqueta: string }[] = [
 @Component({
     selector: 'app-notificaciones',
     standalone: true,
-    imports: [FormsModule, MatIconModule, DecimalPipe],
+    imports: [CampoDirective, FormsModule, MatIconModule, DecimalPipe],
     templateUrl: './notificaciones.html',
     styleUrl: './notificaciones.scss',
 })
 export class Notificaciones {
+  @ViewChildren(CampoDirective) protected campos?: QueryList<CampoDirective>;
     private readonly http = inject(HttpClient);
     private readonly api = inject(ApiService);
     private readonly auth = inject(AuthService);

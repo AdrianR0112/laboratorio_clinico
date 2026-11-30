@@ -1,3 +1,5 @@
+import { QueryList, ViewChildren } from '@angular/core';
+import { CampoDirective, validarCampos } from '../shared/campo.directive';
 import { DecimalPipe, DOCUMENT } from '@angular/common';
 import {
     HttpClient,
@@ -89,11 +91,12 @@ const NIVELES = ['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'] as const;
 @Component({
     selector: 'app-auditoria',
     standalone: true,
-    imports: [FormsModule, MatIconModule, DecimalPipe],
+    imports: [CampoDirective, FormsModule, MatIconModule, DecimalPipe],
     templateUrl: './auditoria.html',
     styleUrl: './auditoria.scss',
 })
 export class Auditoria {
+  @ViewChildren(CampoDirective) protected campos?: QueryList<CampoDirective>;
     private readonly http = inject(HttpClient);
     private readonly auth = inject(AuthService);
     private readonly router = inject(Router);
@@ -323,6 +326,7 @@ export class Auditoria {
     }
 
     protected aplicarFiltros() {
+        if (!validarCampos(this.campos)) return;
         this.recargar$.next();
     }
 
@@ -418,6 +422,8 @@ export class Auditoria {
     }
 
     private consultar(): Observable<Pagina<unknown> | null> {
+        if (!validarCampos(this.campos, false)) return EMPTY;
+        if (this.nivel && !["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"].includes(this.nivel)) return EMPTY;
         const actual = this.tab();
         const ruta = ['/api/admin/auditoria', '/api/admin/logs', '/api/admin/accesos'][
             actual

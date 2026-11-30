@@ -1,3 +1,6 @@
+import { QueryList, ViewChildren } from '@angular/core';
+import { CampoDirective, validarCampos } from '../shared/campo.directive';
+import { rangoFechas } from '../shared/reglas-entrada';
 import { DecimalPipe, DOCUMENT } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
@@ -93,11 +96,12 @@ interface SaludResponse {
 @Component({
     selector: 'app-replicacion',
     standalone: true,
-    imports: [FormsModule, MatIconModule, DecimalPipe],
+    imports: [CampoDirective, FormsModule, MatIconModule, DecimalPipe],
     templateUrl: './replicacion.html',
     styleUrl: './replicacion.scss',
 })
 export class Replicacion {
+  @ViewChildren(CampoDirective) protected campos?: QueryList<CampoDirective>;
     private readonly http = inject(HttpClient);
     private readonly api = inject(ApiService);
     private readonly auth = inject(AuthService);
@@ -299,6 +303,9 @@ export class Replicacion {
     }
 
     private validarFechas(): boolean {
+        if (!validarCampos(this.campos)) return false;
+        const rango = rangoFechas(this.desde, this.hasta, 120);
+        if (rango) { this.errorFechas.set(rango); return false; }
         if (!this.desde || !this.hasta) {
             this.errorFechas.set('Selecciona tanto la fecha de inicio como la de fin.');
             return false;

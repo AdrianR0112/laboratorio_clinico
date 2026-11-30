@@ -1,0 +1,14 @@
+<section class="gestion"><header class="cabecera"><div class="presentacion"><span class="icono-cabecera"><mat-icon aria-hidden="true">fact_check</mat-icon></span><div><p class="ceja">LABORATORIO CLÍNICO</p><h1>Resultados por validar</h1><p class="descripcion">Revisa los resultados registrados antes de publicarlos.</p></div></div></header><lab-avisos [cargando]="auto.inicial()" [error]="auto.error()" />
+<section class="panel"><div class="panel-titulo"><div><h2>Pendientes de revisión</h2><p>Comprueba los valores y la información del paciente.</p></div><span class="contador">{{ auto.datos().total }} pendientes</span></div>
+@if (items().length) {
+<div class="tabla-scroll" tabindex="0" role="region" aria-label="Resultados por validar">
+<table class="tabla-lab"><thead><tr><th scope="col">Examen</th><th scope="col">Paciente</th><th scope="col">Solicitud</th><th scope="col">Registrado por</th><th scope="col">Fecha de registro</th><th scope="col">Acción</th></tr></thead><tbody>
+@for (r of items(); track r.resultado_id) {
+<tr><td class="principal"><strong>{{ r.examen }}</strong><span class="etiqueta borrador">Borrador</span></td>
+<td>{{ r.paciente }}</td><td><span class="codigo neutro">{{ r.solicitud_codigo }}</span></td>
+<td>{{ r.laboratorista }}</td><td class="fecha">{{ fh(r.fecha_resultado) }}</td>
+<td><a class="boton primario compacto" [routerLink]="['/resultados', r.resultado_id]"><mat-icon aria-hidden="true">fact_check</mat-icon>Revisar resultado</a></td></tr>
+}
+</tbody></table></div>
+} @else if (auto.listo()) { <lab-vacio icono="verified" titulo="No hay resultados por validar" detalle="Los nuevos borradores aparecerán aquí cuando estén listos para revisión." /> }
+@if (auto.listo()) { <lab-paginacion [total]="auto.datos().total" [pagina]="pagina()" [bloqueado]="false" (cambiar)="irPagina($event)" /> }</section></section>

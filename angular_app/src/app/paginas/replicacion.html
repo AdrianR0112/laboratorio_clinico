@@ -289,7 +289,7 @@
                     <span>Desde</span>
                     <span class="caja" [class.invalido]="errorFechas()">
                         <mat-icon aria-hidden="true">event</mat-icon>
-                        <input type="date" [(ngModel)]="desde" name="desde" (ngModelChange)="limpiarErrorFechas()" />
+                        <input appCampo="fecha" [campoMax]="10" [campoRequerido]="true" [campoHasta]="hasta" type="date" [(ngModel)]="desde" name="desde" (ngModelChange)="limpiarErrorFechas()" />
                     </span>
                 </label>
 
@@ -297,7 +297,7 @@
                     <span>Hasta</span>
                     <span class="caja" [class.invalido]="errorFechas()">
                         <mat-icon aria-hidden="true">date_range</mat-icon>
-                        <input type="date" [(ngModel)]="hasta" name="hasta" (ngModelChange)="limpiarErrorFechas()" />
+                        <input appCampo="fecha" [campoMax]="10" [campoRequerido]="true" [campoDesde]="desde" type="date" [(ngModel)]="hasta" name="hasta" (ngModelChange)="limpiarErrorFechas()" />
                     </span>
                 </label>
             </div>

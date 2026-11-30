@@ -3,9 +3,9 @@
     <div>
       <p class="ceja">ADMINISTRACIÓN</p>
       <h1 id="usuarios-titulo">Usuarios y roles</h1>
-      <p class="intro">Consulta el personal y los pacientes, activa cuentas y asigna quién puede entrar a cada parte del laboratorio.</p>
+      <p class="intro">Gestiona las cuentas, consulta sus fichas y administra sus datos, roles y acceso al laboratorio.</p>
     </div>
-    <button type="button" class="btn-principal" (click)="nuevo()">
+    <button type="button" class="btn-principal" (click)="nuevo()" [disabled]="ocupado()">
       <mat-icon aria-hidden="true">person_add</mat-icon>
       Nuevo personal
     </button>
@@ -48,7 +48,7 @@
         <span>Buscar</span>
         <span class="caja">
           <mat-icon aria-hidden="true">search</mat-icon>
-          <input [(ngModel)]="buscar" name="buscar" placeholder="Nombre o correo" (keyup.enter)="cargar()">
+          <input appCampo="texto" [campoMax]="100" [(ngModel)]="buscar" name="buscar" placeholder="Nombre o correo">
         </span>
       </label>
       <label class="campo">
@@ -63,12 +63,15 @@
           </select>
         </span>
       </label>
+      <label class="campo campo-estado"><span>Estado</span><span class="caja">
+        <select name="estado" [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event)">
+          <option value="todos">Todos</option><option value="activos">Activos</option><option value="inactivos">Dados de baja</option>
+        </select>
+      </span></label>
       <button type="submit" class="btn-contorno">Buscar</button>
     </form>
 
-    @if (cargando()) {
-      <mat-progress-bar mode="indeterminate" />
-    }
+    <lab-avisos [cargando]="cargando()" [error]="auto.error()" />
 
     <div class="tabla-contenedor">
       <table class="tabla">
@@ -79,11 +82,11 @@
             <th>Roles</th>
             <th>Último acceso</th>
             <th>Activo</th>
-            <th>Agregar rol</th>
+            <th class="col-acciones">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          @for (u of items(); track u.usuario_id) {
+          @for (u of visibles(); track u.usuario_id) {
             <tr>
               <td>
                 <div class="persona">
@@ -98,7 +101,7 @@
               <td>
                 <div class="etiquetas">
                   @for (r of listaRoles(u); track r) {
-                    <button type="button" class="etiqueta" [attr.data-rol]="r" (click)="quitarRol(u, r)" [attr.aria-label]="'Quitar rol ' + etiqueta(r)">
+                    <button type="button" class="etiqueta" [attr.data-rol]="r" (click)="quitarRol(u, r)" [disabled]="ocupado() || (propio(u) && r==='ADMIN')" [attr.aria-label]="'Quitar rol ' + etiqueta(r)">
                       {{ etiqueta(r) }}
                       <mat-icon aria-hidden="true">close</mat-icon>
                     </button>
@@ -107,38 +110,26 @@
               </td>
               <td class="acceso">{{ fh(u.ultimo_acceso) }}</td>
               <td>
-                <button
-                  type="button"
-                  class="interruptor"
-                  [class.encendido]="u.activo"
-                  [disabled]="guardandoId() === u.usuario_id"
-                  [attr.aria-pressed]="!!u.activo"
-                  [attr.aria-label]="u.activo ? 'Desactivar cuenta' : 'Activar cuenta'"
-                  (click)="activo(u, !u.activo)">
-                  <span></span>
-                </button>
-                <small class="estado-cuenta">{{ u.activo ? 'Activo' : 'Inactivo' }}</small>
+                <span class="estado-badge" [class.inactivo]="!u.activo">{{ u.activo ? 'Activo' : 'De baja' }}</span>
               </td>
-              <td>
-                <label class="agregar">
-                  <span class="sr">Agregar rol a {{ u.nombre_completo }}</span>
-                  <select (change)="agregarRol(u, $any($event.target))" [disabled]="disponibles(u).length === 0">
-                    <option value="">{{ disponibles(u).length ? 'Elegir rol' : 'Completo' }}</option>
-                    @for (r of disponibles(u); track r) {
-                      <option [value]="r">{{ etiqueta(r) }}</option>
-                    }
-                  </select>
-                </label>
-              </td>
+              <td class="col-acciones"><div class="acciones">
+                <button type="button" class="accion" (click)="abrirFicha(u)" [disabled]="ocupado()" [attr.aria-label]="'Ver ficha de '+u.nombre_completo"><mat-icon aria-hidden="true">visibility</mat-icon>Ver</button>
+                <button type="button" class="accion" (click)="abrirFicha(u,false)" [disabled]="ocupado()" [attr.aria-label]="'Editar datos y roles de '+u.nombre_completo"><mat-icon aria-hidden="true">edit</mat-icon>Editar</button>
+                @if (u.activo) {
+                  <button type="button" class="accion baja" (click)="baja(u)" [disabled]="ocupado() || propio(u)" [attr.aria-label]="'Dar de baja a '+u.nombre_completo"><mat-icon aria-hidden="true">person_off</mat-icon>Baja</button>
+                } @else {
+                  <button type="button" class="accion reactivar" (click)="activo(u,true)" [disabled]="ocupado()" [attr.aria-label]="'Reactivar a '+u.nombre_completo"><mat-icon aria-hidden="true">person_add</mat-icon>Reactivar</button>
+                }
+              </div></td>
             </tr>
           } @empty {
-            @if (!cargando()) {
+            @if (auto.listo()) {
               <tr>
                 <td colspan="6">
                   <div class="vacio">
                     <mat-icon aria-hidden="true">person_search</mat-icon>
                     <strong>No hay usuarios con ese criterio</strong>
-                    <p>Prueba otro nombre, correo o rol.</p>
+                    <p>Prueba otro nombre, correo, rol o estado.</p>
                   </div>
                 </td>
               </tr>
@@ -149,8 +140,8 @@
     </div>
 
     <footer class="pie">
-      <p>{{ total() }} usuarios</p>
-      <p>Pulsa una etiqueta para retirar ese rol.</p>
+      <p>{{ visibles().length }} de {{ total() }} usuarios</p>
+      <p>La baja conserva el historial y permite reactivar la cuenta.</p>
     </footer>
   </section>
 </section>

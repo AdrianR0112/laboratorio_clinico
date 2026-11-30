@@ -1,0 +1,120 @@
+<section class="gestion">
+  <header class="cabecera">
+    <div class="presentacion">
+      <span class="icono-cabecera"><mat-icon aria-hidden="true">assessment</mat-icon></span>
+      <div>
+        <p class="ceja">{{ auth.rol() === 'MEDICO' ? 'CONSULTA MÉDICA' : 'INFORMACIÓN DEL LABORATORIO' }}</p>
+        <h1>Reportes</h1>
+        <p class="descripcion">{{ auth.rol() === 'MEDICO' ? 'Explora los reportes disponibles para tu cuenta y descarga la información del periodo seleccionado.' : 'Consulta la actividad del laboratorio y descarga tus informes.' }}</p>
+      </div>
+    </div>
+    <span class="etiqueta-suave"><mat-icon aria-hidden="true">file_download</mat-icon>Exportación PDF y CSV</span>
+  </header>
+
+  <section class="panel filtros-panel" aria-labelledby="titulo-configuracion" [attr.aria-busy]="cargandoOpciones()">
+    <div class="panel-titulo">
+      <div><h2 id="titulo-configuracion">Configura tu reporte</h2><p>Elige la información y el periodo que deseas consultar.</p></div>
+      <span class="icono-suave"><mat-icon aria-hidden="true">tune</mat-icon></span>
+    </div>
+    @if (cargandoOpciones()) { <mat-progress-bar mode="indeterminate" aria-label="Cargando tipos de reporte" /> }
+    <form (submit)="$event.preventDefault()">
+      <div class="filtros filtros-reportes">
+        <label class="campo amplio">
+          <span>Tipo de reporte</span>
+          <select name="reporte" [(ngModel)]="clave" (ngModelChange)="cambiarFiltros()"
+            [disabled]="ocupado() || cargandoOpciones() || !disponibles().length">
+            <option value="" disabled>Selecciona un reporte</option>
+            @for (r of disponibles(); track r.clave) { <option [value]="r.clave">{{ r.titulo }}</option> }
+          </select>
+        </label>
+        <label class="campo">
+          <span>Desde</span>
+          <input name="desde" appCampo="fecha" [campoMax]="10" [campoHasta]="hasta"
+            type="date" [(ngModel)]="desde" (ngModelChange)="cambiarFiltros()" [disabled]="ocupado()">
+        </label>
+        <label class="campo">
+          <span>Hasta</span>
+          <input name="hasta" appCampo="fecha" [campoMax]="10" [campoDesde]="desde"
+            type="date" [(ngModel)]="hasta" (ngModelChange)="cambiarFiltros()" [disabled]="ocupado()">
+        </label>
+      </div>
+      <div class="pie-filtros">
+        <p><mat-icon aria-hidden="true">date_range</mat-icon>Selecciona un periodo de hasta un año.</p>
+        <div class="botonera">
+          <button class="boton secundario" type="button" [disabled]="!clave || ocupado() || cargandoOpciones()" (click)="descargar('pdf')">
+            <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>{{ descargando() === 'pdf' ? 'Descargando…' : 'PDF' }}
+          </button>
+          <button class="boton secundario" type="button" [disabled]="!clave || ocupado() || cargandoOpciones()" (click)="descargar('csv')">
+            <mat-icon aria-hidden="true">download</mat-icon>{{ descargando() === 'csv' ? 'Descargando…' : 'CSV' }}
+          </button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  @if (error()) {
+    <div class="aviso-error" role="alert"><mat-icon aria-hidden="true">error_outline</mat-icon><span>{{ error() }}</span>
+    </div>
+  }
+
+  @if (datos(); as d) {
+    @if (auth.rol() === 'MEDICO') {
+      <section class="resumen-reporte" aria-label="Resumen del reporte consultado">
+        <article class="dato-reporte"><mat-icon aria-hidden="true">date_range</mat-icon>
+          <div><span>Periodo consultado</span><strong>{{ f(d.desde) }} — {{ f(d.hasta) }}</strong><small>{{ d.titulo }}</small></div></article>
+        <article class="dato-reporte"><mat-icon aria-hidden="true">table_chart</mat-icon>
+          <div><span>Filas del reporte</span><strong>{{ d.total_filas }}</strong><small>Disponibles en la vista previa</small></div></article>
+      </section>
+    }
+    <section class="panel listado" aria-labelledby="titulo-reporte">
+      <div class="panel-titulo">
+        <div><p class="ceja">VISTA PREVIA</p><h2 id="titulo-reporte">{{ d.titulo }}</h2>
+          <p>{{ f(d.desde) }} — {{ f(d.hasta) }}</p>
+        </div>
+        <span class="etiqueta-suave">{{ d.total_filas }} {{ d.total_filas === 1 ? 'fila' : 'filas' }}</span>
+      </div>
+      @if (d.filas.length) {
+        <div class="tabla-scroll" tabindex="0" role="region" aria-label="Contenido del reporte; desliza para ver todas las columnas">
+          <table class="tabla-gestion tabla-reporte">
+            <thead><tr>@for (c of d.columnas; track c.campo) {
+              <th scope="col" [class.numero]="esNumero(c.campo)">{{ c.titulo }}</th>
+            }</tr></thead>
+            <tbody>
+              @for (fila of d.filas; track $index) {
+                <tr>@for (c of d.columnas; track c.campo) {
+                  <td [class.numero]="esNumero(c.campo)">{{ celda(c.campo, fila[c.campo]) }}</td>
+                }</tr>
+              }
+            </tbody>
+            @if (hayTotales(d)) {
+              <tfoot><tr>@for (c of d.columnas; track c.campo; let i = $index) {
+                <td [class.numero]="esNumero(c.campo)">{{ i === 0 ? 'TOTAL' : (d.totales[c.campo] !== undefined ? celda(c.campo, d.totales[c.campo]) : '—') }}</td>
+              }</tr></tfoot>
+            }
+          </table>
+        </div>
+        <footer class="pie-panel"><mat-icon aria-hidden="true">task_alt</mat-icon>
+          Puedes descargar este periodo en PDF o CSV desde los botones superiores.
+        </footer>
+      } @else {
+        <div class="estado-vacio">
+          <span class="ilustracion"><mat-icon aria-hidden="true">event_busy</mat-icon></span>
+          <h3>No hay registros en este periodo</h3><p>Selecciona otras fechas para consultar otro periodo.</p>
+        </div>
+      }
+    </section>
+  } @else {
+    <section class="panel estado-vacio" [attr.aria-busy]="cargando()">
+      <span class="ilustracion"><mat-icon aria-hidden="true">{{ cargando() ? 'query_stats' : 'insert_chart_outlined' }}</mat-icon></span>
+      <p class="ceja">{{ cargando() ? 'CONSULTANDO INFORMACIÓN' : 'VISTA PREVIA DEL REPORTE' }}</p>
+      <h2>{{ cargando() ? 'Estamos preparando tu reporte' : 'Selecciona la información que deseas consultar' }}</h2>
+      <p>{{ cargando() ? 'El resultado aparecerá aquí cuando termine la consulta.' : 'Selecciona un reporte y un periodo para consultar sus resultados.' }}</p>
+      @if (!cargando()) {
+        <div class="pasos">
+          <span><b>1</b>Elige el reporte</span><span><b>2</b>Define el periodo</span><span><b>3</b>Consulta o descarga</span>
+        </div>
+      }
+    </section>
+  }
+</section>
+
