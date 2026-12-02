@@ -31,6 +31,10 @@ class _CatalogoPageState extends State<CatalogoPage> {
           constraints: const BoxConstraints(maxWidth: 1000),
           child: Column(
             children: [
+              const Padding(
+                padding: EdgeInsets.only(left: 16, top: 8),
+                child: MigasPan(items: [('Inicio', '/'), ('Catálogo de exámenes', null)]),
+              ),
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: TextField(
@@ -106,66 +110,80 @@ class ExamenDetallePage extends StatelessWidget {
         ),
         title: const Text('Detalle del examen'),
       ),
-      body: Cargador<Json>(
-        future: Api.i
-            .get<Map>('/api/publico/examenes/$id')
-            .then((m) => m.cast<String, dynamic>()),
-        builder: (c, e) => ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      '${e['nombre']}',
-                      style: Theme.of(c).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 16),
-                    Seccion(
-                      titulo: 'Información',
+      body: Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: MigasPan(items: [
+              ('Inicio', '/'),
+              ('Catálogo de exámenes', '/catalogo'),
+              ('Detalle del examen', null),
+            ]),
+          ),
+          Expanded(
+            child: Cargador<Json>(
+              future: Api.i
+                  .get<Map>('/api/publico/examenes/$id')
+                  .then((m) => m.cast<String, dynamic>()),
+              builder: (c, e) => ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 900),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Dato('Código', '${e['codigo']}'),
-                          Dato('Categoría', '${e['categoria']}'),
-                          Dato('Precio', dinero(e['precio'])),
-                          Dato('Tipo de muestra', '${e['tipo_muestra']}'),
-                          Dato(
-                            'Ayuno',
-                            e['requiere_ayuno'] == true ? 'Sí' : 'No',
+                          Text(
+                            '${e['nombre']}',
+                            style: Theme.of(c).textTheme.headlineSmall,
                           ),
-                          Dato(
-                            'Preparación',
-                            '${e['preparacion'] ?? 'Ninguna'}',
+                          const SizedBox(height: 16),
+                          Seccion(
+                            titulo: 'Información',
+                            child: Column(
+                              children: [
+                                Dato('Código', '${e['codigo']}'),
+                                Dato('Categoría', '${e['categoria']}'),
+                                Dato('Precio', dinero(e['precio'])),
+                                Dato('Tipo de muestra', '${e['tipo_muestra']}'),
+                                Dato(
+                                  'Ayuno',
+                                  e['requiere_ayuno'] == true ? 'Sí' : 'No',
+                                ),
+                                Dato(
+                                  'Preparación',
+                                  '${e['preparacion'] ?? 'Ninguna'}',
+                                ),
+                                Dato('Entrega', '${e['tiempo_entrega_horas']} horas'),
+                              ],
+                            ),
                           ),
-                          Dato('Entrega', '${e['tiempo_entrega_horas']} horas'),
+                          if (e['parametros'] is List)
+                            Seccion(
+                              titulo: 'Parámetros y valores de referencia',
+                              child: Column(
+                                children: [
+                                  for (final p
+                                      in (e['parametros'] as List).cast<Map>())
+                                    Dato(
+                                      '${p['nombre']}',
+                                      p['valor_min'] != null || p['valor_max'] != null
+                                          ? '${num4(p['valor_min'])} – ${num4(p['valor_max'])} ${p['unidad'] ?? ''}'
+                                          : '${p['referencia_texto']}',
+                                    ),
+                                ],
+                              ),
+                            ),
                         ],
                       ),
                     ),
-                    if (e['parametros'] is List)
-                      Seccion(
-                        titulo: 'Parámetros y valores de referencia',
-                        child: Column(
-                          children: [
-                            for (final p
-                                in (e['parametros'] as List).cast<Map>())
-                              Dato(
-                                '${p['nombre']}',
-                                p['valor_min'] != null || p['valor_max'] != null
-                                    ? '${num4(p['valor_min'])} – ${num4(p['valor_max'])} ${p['unidad'] ?? ''}'
-                                    : '${p['referencia_texto']}',
-                              ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

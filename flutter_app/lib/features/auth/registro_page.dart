@@ -130,10 +130,18 @@ class _RegistroPageState extends State<RegistroPage> {
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Form(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(left: 8, bottom: 12),
+                  child: MigasPan(items: [('Inicio', '/'), ('Crear cuenta', null)]),
+                ),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Form(
                   key: _form,
                   autovalidateMode: AutovalidateMode.onUserInteraction,
                   child: Column(
@@ -351,6 +359,8 @@ class _RegistroPageState extends State<RegistroPage> {
                   ),
                 ),
               ),
+              ),
+              ],
             ),
           ),
         ),

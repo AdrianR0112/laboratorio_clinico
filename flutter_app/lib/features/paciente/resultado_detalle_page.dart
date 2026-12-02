@@ -35,7 +35,6 @@ class _ResultadoDetallePageState extends State<ResultadoDetallePage> {
     final pdf = Sesion.instancia.puede('resultados:descargar_pdf');
     return Estructura(
       titulo: 'Resultado de laboratorio',
-      acciones: [IconButton(onPressed: _recargar, icon: const Icon(Icons.refresh))],
       child: Cargador<Respuesta<Map>>(
         future: _futuro,
         onReintentar: _recargar,

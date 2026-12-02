@@ -13,13 +13,12 @@ class ResultadosPacientePage extends StatefulWidget {
 }
 
 class _ResultadosPacientePageState extends State<ResultadosPacientePage> {
-  late Future<List<Json>> _futuro = Api.i.items('/api/resultados');
+  late final Future<List<Json>> _futuro = Api.i.items('/api/resultados');
 
   @override
   Widget build(BuildContext context) {
     return Estructura(
       titulo: 'Mis resultados',
-      acciones: [IconButton(onPressed: () => setState(() => _futuro = Api.i.items('/api/resultados')), icon: const Icon(Icons.refresh))],
       child: Cargador<List<Json>>(
         future: _futuro,
         esVacio: (l) => l.isEmpty,

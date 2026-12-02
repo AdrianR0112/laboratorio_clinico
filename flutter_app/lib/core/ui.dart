@@ -191,7 +191,7 @@ class Cargador<T> extends StatelessWidget {
                 Text(s.error.toString(), textAlign: TextAlign.center),
                 if (onReintentar != null) ...[
                   const SizedBox(height: 12),
-                  OutlinedButton.icon(onPressed: onReintentar, icon: const Icon(Icons.refresh), label: const Text('Reintentar')),
+                  OutlinedButton(onPressed: onReintentar, child: const Text('Reintentar')),
                 ],
               ]),
             ),
@@ -327,6 +327,87 @@ const destinosPaciente = [
 List<Destino> destinosPermitidos() =>
     [for (final d in destinosPaciente) if (d.permiso == null || Sesion.instancia.puede(d.permiso!)) d];
 
+List<(String, String?)> migasDeRuta(String ruta, String titulo) {
+  if (ruta == '/') return const [('Inicio', null)];
+  final migas = <(String, String?)>[('Inicio', '/')];
+  if (ruta == '/login') return [...migas, ('Iniciar sesión', null)];
+  if (ruta == '/registro') return [...migas, ('Crear cuenta', null)];
+  if (ruta == '/catalogo') return [...migas, ('Catálogo de exámenes', null)];
+  if (ruta.startsWith('/catalogo/')) {
+    return [...migas, ('Catálogo de exámenes', '/catalogo'), ('Detalle del examen', null)];
+  }
+  if (ruta == '/paciente') return [...migas, ('Mi panel', null)];
+  if (ruta.startsWith('/paciente/')) {
+    migas.add(('Mi panel', '/paciente'));
+    if (ruta.startsWith('/paciente/solicitudes/')) {
+      return [...migas, ('Solicitudes y pagos', '/paciente/solicitudes'), (titulo, null)];
+    }
+    if (ruta.startsWith('/paciente/resultados/')) {
+      return [...migas, ('Mis resultados', '/paciente/resultados'), (titulo, null)];
+    }
+    if (ruta.startsWith('/paciente/tratamientos/')) {
+      return [...migas, ('Mis tratamientos', '/paciente/tratamientos'), (titulo, null)];
+    }
+    final actual = switch (ruta) {
+      '/paciente/reservar' => 'Reservar cita',
+      '/paciente/citas' => 'Mis citas',
+      '/paciente/solicitudes' => 'Solicitudes y pagos',
+      '/paciente/resultados' => 'Mis resultados',
+      '/paciente/tratamientos' => 'Mis tratamientos',
+      _ => titulo,
+    };
+    return [...migas, (actual, null)];
+  }
+  if (ruta.startsWith('/resultados/')) {
+    return [...migas, ('Mi panel', '/paciente'), ('Mis resultados', '/paciente/resultados'), (titulo, null)];
+  }
+  if (ruta.startsWith('/tratamientos/')) {
+    return [...migas, ('Mi panel', '/paciente'), ('Mis tratamientos', '/paciente/tratamientos'), (titulo, null)];
+  }
+  if (ruta == '/perfil') return [...migas, ('Mi panel', '/paciente'), ('Mi perfil', null)];
+  if (ruta == '/sin-permiso') return [...migas, ('Mi panel', '/paciente'), ('Opción no disponible', null)];
+  return [...migas, (titulo, null)];
+}
+
+class MigasPan extends StatelessWidget {
+  const MigasPan({super.key, required this.items});
+  final List<(String, String?)> items;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Migas de pan',
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (final entry in items.indexed) ...[
+          if (entry.$1 > 0) const Icon(Icons.chevron_right, size: 18, color: AppColors.textMuted),
+          if (entry.$2.$2 == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Text(
+                entry.$2.$1,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            )
+          else
+            TextButton(
+              style: TextButton.styleFrom(
+                minimumSize: Size.zero,
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: () => context.go(entry.$2.$2!),
+              child: Text(entry.$2.$1),
+            ),
+        ],
+      ]),
+    ),
+  );
+}
+
 /// Estructura común: barra lateral (pantallas anchas) o menú (móvil), banner de contingencia.
 class Estructura extends StatelessWidget {
   const Estructura({super.key, required this.titulo, required this.child, this.acciones, this.fab});
@@ -366,7 +447,18 @@ class Estructura extends StatelessWidget {
           alignment: Alignment.topCenter,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: ancho ? 24 : 0, vertical: ancho ? 16 : 0),
-            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1100), child: child),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: MigasPan(items: migasDeRuta(ruta, titulo)),
+                  ),
+                  Expanded(child: child),
+                ],
+              ),
+            ),
           ),
         ),
       ),

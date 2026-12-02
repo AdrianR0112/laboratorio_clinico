@@ -33,8 +33,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(theme: AppTheme.light, home: const RegistroPage()),
       );
-      await tester.ensureVisible(find.text('Crear cuenta'));
-      await tester.tap(find.text('Crear cuenta'));
+      final botonCrearCuenta = find.widgetWithText(FilledButton, 'Crear cuenta');
+      await tester.ensureVisible(botonCrearCuenta);
+      await tester.tap(botonCrearCuenta);
       await tester.pumpAndSettle();
 
       expect(find.text('Ingrese los 10 dígitos de su cédula'), findsOneWidget);

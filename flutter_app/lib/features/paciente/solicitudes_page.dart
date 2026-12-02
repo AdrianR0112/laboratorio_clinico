@@ -13,13 +13,17 @@ class SolicitudesPage extends StatefulWidget {
 }
 
 class _SolicitudesPageState extends State<SolicitudesPage> {
-  late Future<List<Json>> _futuro = Api.i.items('/api/solicitudes');
+  late final Future<List<Json>> _futuro = _cargar();
+
+  Future<List<Json>> _cargar() async {
+    final solicitudes = await Api.i.items('/api/solicitudes');
+    return solicitudes.where((s) => s['estado'] != 'ANULADA').toList();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Estructura(
       titulo: 'Solicitudes y pagos',
-      acciones: [IconButton(onPressed: () => setState(() => _futuro = Api.i.items('/api/solicitudes')), icon: const Icon(Icons.refresh))],
       fab: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
         label: const Text('Nueva solicitud'),
