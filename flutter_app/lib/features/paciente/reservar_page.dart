@@ -20,6 +20,7 @@ class ReservarPage extends StatefulWidget {
 
 class _ReservarPageState extends State<ReservarPage> {
   late Future<List<Json>> _futuro = _cargar();
+  List<Json>? _franjasActualizadas;
   final _form = GlobalKey<FormState>();
   String? _dia;
   Json? _franja;
@@ -84,12 +85,23 @@ class _ReservarPageState extends State<ReservarPage> {
         .map((m) => m.cast<String, dynamic>())
         .toList();
     final citas = await Api.i.items('/api/citas');
-    final clavesReservadas = {
-      for (final cita in citas)
-        if (cita['estado'] != 'CANCELADA') _claveFranja(cita),
-    };
+    final franjasReservadas = <int>{};
+    final clavesReservadas = <String>{};
+    for (final cita in citas) {
+      if (cita['estado'] == 'CANCELADA') continue;
+      final franjaId = cita['franja_id'];
+      if (franjaId is int) {
+        franjasReservadas.add(franjaId);
+      } else {
+        clavesReservadas.add(_claveFranja(cita));
+      }
+    }
     return franjas
-        .where((franja) => !clavesReservadas.contains(_claveFranja(franja)))
+        .where(
+          (franja) =>
+              !franjasReservadas.contains(franja['franja_id']) &&
+              !clavesReservadas.contains(_claveFranja(franja)),
+        )
         .toList();
   }
 
@@ -100,7 +112,7 @@ class _ReservarPageState extends State<ReservarPage> {
       final franjas = await _cargar();
       if (!mounted) return;
       setState(() {
-        _futuro = Future.value(franjas);
+        _franjasActualizadas = franjas;
         if (_franja != null &&
             !franjas.any((f) => f['franja_id'] == _franja!['franja_id'])) {
           _franja = null;
@@ -119,6 +131,7 @@ class _ReservarPageState extends State<ReservarPage> {
 
   void _recargar() => setState(() {
     _franja = null;
+    _franjasActualizadas = null;
     _futuro = _cargar();
   });
 
@@ -221,11 +234,13 @@ class _ReservarPageState extends State<ReservarPage> {
     final cuerpo = Cargador<List<Json>>(
       future: _futuro,
       onReintentar: _recargar,
-      esVacio: (l) => _franjasFuturas(l).isEmpty,
+      esVacio: (l) =>
+          _franjasFuturas(_franjasActualizadas ?? l).isEmpty,
       vacio: 'No hay horarios disponibles en los próximos días.',
       builder: (c, franjas) {
         final dias = <String, List<Json>>{};
-        for (final f in _franjasFuturas(franjas)) {
+        for (final f in
+            _franjasFuturas(_franjasActualizadas ?? franjas)) {
           (dias[f['fecha'] as String] ??= []).add(f);
         }
         _dia = dias.containsKey(_dia) ? _dia : dias.keys.first;
