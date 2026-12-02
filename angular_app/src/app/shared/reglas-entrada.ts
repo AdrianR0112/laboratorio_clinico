@@ -1,7 +1,7 @@
 ﻿export type TipoCampo =
   | 'texto' | 'nombre' | 'correo' | 'clave' | 'cedula' | 'telefono'
   | 'codigo' | 'registro' | 'comprobante' | 'cie10' | 'tabla' | 'origen'
-  | 'entero' | 'decimal' | 'fecha';
+  | 'entero' | 'decimal' | 'fecha' | 'busqueda';
 
 export interface ReglaCampo {
   tipo: TipoCampo;
@@ -33,6 +33,8 @@ export function caracteres(valor: string, r: ReglaCampo): string {
   if (/[^\S \n]/u.test(valor)) return 'Usa espacios normales; no tabulaciones ni espacios invisibles.';
   const patrones: Partial<Record<TipoCampo, RegExp>> = {
     nombre: /^[\p{L}\p{M} '’.-]*$/u,
+    // Búsquedas: letras, números, espacios y ' . - (sin comodines % _ ni otros símbolos).
+    busqueda: /^[\p{L}\p{M}0-9 '’.-]*$/u,
     correo: CORREO_CARACTERES,
     clave: /^[\x21-\x7E]*$/,
     cedula: /^[0-9]*$/,

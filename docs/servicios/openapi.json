@@ -536,14 +536,6 @@
             "minimum": 1,
             "nullable": true
           },
-          "prioridad": {
-            "type": "string",
-            "default": "NORMAL",
-            "enum": [
-              "NORMAL",
-              "URGENTE"
-            ]
-          },
           "descuento": {
             "type": "number",
             "default": 0.0,
@@ -825,6 +817,45 @@
         "required": [
           "diagnostico",
           "paciente_id"
+        ],
+        "additionalProperties": false
+      },
+      "TratamientoEdicion": {
+        "type": "object",
+        "properties": {
+          "diagnostico": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "cie10": {
+            "type": "string",
+            "default": null,
+            "pattern": "^[A-Z]\\d{2}(\\.\\d{1,2})?$",
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "default": null,
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "fecha_fin": {
+            "type": "string",
+            "format": "date",
+            "default": null,
+            "nullable": true
+          },
+          "indicaciones": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/Indicacion"
+            }
+          }
+        },
+        "required": [
+          "diagnostico"
         ],
         "additionalProperties": false
       },
@@ -1547,11 +1578,100 @@
         "parameters": [
           {
             "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "buscar",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "default": null,
+              "nullable": true
             },
-            "description": "Cédula o parte del nombre/apellido"
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "sexo",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "enum": [
+                "M",
+                "F",
+                "O",
+                null
+              ],
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "tipo_sangre",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "enum": [
+                "A+",
+                "A-",
+                "B+",
+                "B-",
+                "AB+",
+                "AB-",
+                "O+",
+                "O-",
+                null
+              ],
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "edad",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "enum": [
+                "MENOR",
+                "ADULTO",
+                "MAYOR",
+                null
+              ],
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "orden",
+            "schema": {
+              "type": "string",
+              "default": "APELLIDO",
+              "enum": [
+                "APELLIDO",
+                "RECIENTES"
+              ]
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -1562,6 +1682,7 @@
             "$ref": "#/components/responses/DEFAULT_ERROR"
           }
         },
+        "summary": "Pacientes activos. Filtros: buscar (cédula o nombre), sexo, tipo_sangre, edad (MENOR < 18, ADULTO 18-64,\nMAYOR >= 65) y orden (APELLIDO o RECIENTES).",
         "tags": [
           "pacientes"
         ]
@@ -2056,6 +2177,42 @@
               "maximum": 100
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "buscar",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "etapa",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "enum": [
+                "MUESTRA",
+                "RESULTADO",
+                null
+              ],
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "categoria_id",
+            "schema": {
+              "type": "integer",
+              "default": null,
+              "minimum": 1,
+              "nullable": true
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -2066,7 +2223,7 @@
             "$ref": "#/components/responses/DEFAULT_ERROR"
           }
         },
-        "summary": "Lista de trabajo del laboratorio: exámenes pagados pendientes de muestra, análisis o validación.",
+        "summary": "Lista de trabajo del laboratorio: exámenes pagados pendientes de muestra o de resultado.\nLos resultados ya registrados salen de esta lista y se validan en GET /api/resultados?estado=BORRADOR.\nOrden: de la solicitud más antigua a la más reciente.\nFiltros: buscar (paciente, cédula, solicitud o examen), etapa (MUESTRA | RESULTADO) y área.",
         "tags": [
           "examenes"
         ]
@@ -2153,6 +2310,27 @@
             "schema": {
               "type": "boolean",
               "default": null,
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "buscar",
+            "schema": {
+              "type": "string",
+              "default": null,
+              "nullable": true
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "categoria_id",
+            "schema": {
+              "type": "integer",
+              "default": null,
+              "minimum": 1,
               "nullable": true
             },
             "required": false
@@ -2728,6 +2906,7 @@
             "$ref": "#/components/responses/DEFAULT_ERROR"
           }
         },
+        "summary": "Detalle del tratamiento. Devuelve ETag para editarlo o eliminarlo con If-Match.",
         "tags": [
           "tratamientos"
         ]
@@ -2742,7 +2921,42 @@
             "minimum": 0
           }
         }
-      ]
+      ],
+      "put": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TratamientoEdicion"
+              }
+            }
+          }
+        },
+        "summary": "Edita un tratamiento activo (solo el médico que lo registró). Reemplaza diagnóstico, CIE-10, plan,\nfecha de fin y la lista completa de medicamentos. Exige If-Match; si cambió, responde 409.",
+        "tags": [
+          "tratamientos"
+        ]
+      },
+      "delete": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Elimina un tratamiento registrado por error: solo el médico que lo registró, activo y sin controles de\nseguimiento. Exige If-Match. Queda en la auditoría y se elimina también de la réplica de contingencia.",
+        "tags": [
+          "tratamientos"
+        ]
+      }
     },
     "/api/tratamientos/{tratamiento_id}/seguimientos": {
       "post": {
@@ -2764,7 +2978,7 @@
             }
           }
         },
-        "summary": "Registra un control de seguimiento; evolución ALTA finaliza el tratamiento.",
+        "summary": "Registra un control de seguimiento (solo el médico que registró el tratamiento); ALTA lo finaliza.",
         "tags": [
           "tratamientos"
         ]

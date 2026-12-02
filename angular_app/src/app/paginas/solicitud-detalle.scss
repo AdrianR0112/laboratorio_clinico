@@ -1,0 +1,62 @@
+/* Detalle de solicitud: complementa resultado-detalle.scss y tratamiento-detalle.scss. */
+.aviso.rojo { background: #fff4f5; border-color: #f3c7cd; color: #8f1f2e; }
+
+/* Etapas de la solicitud */
+.etapas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; padding: 18px 20px; list-style: none; border: 1px solid #e2e9f1; border-radius: 18px; background: white; }
+.etapas li { position: relative; display: flex; align-items: flex-start; gap: 10px; padding-right: 14px; min-width: 0; }
+.etapas li:not(:last-child)::after { content: ''; position: absolute; top: 15px; left: 40px; right: 10px; height: 2px; border-radius: 2px; background: #e3e9f0; }
+.etapas li.hecho:not(:last-child)::after { background: #9fd8c1; }
+.etapas li > div { position: relative; z-index: 1; display: grid; gap: 2px; margin-top: 36px; margin-left: -40px; min-width: 0; }
+.marca-etapa { position: relative; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border: 2px solid #cbd6e2; border-radius: 50%; background: white; color: #7d90a6; font-size: 12px; font-weight: 700; }
+.marca-etapa mat-icon { width: 18px; height: 18px; font-size: 18px; }
+.etapas li.hecho .marca-etapa { border-color: #1f8a68; background: #1f8a68; color: white; }
+.etapas li.actual .marca-etapa { border-color: #d89a2b; background: #fff3dd; color: #8c611b; }
+.etapas strong { font-size: 13px; font-weight: 600; }
+.etapas small { font-size: 12px; color: #6f8399; overflow-wrap: anywhere; }
+.etapas li.pendiente strong { color: #7a8c9f; }
+
+/* Filas de exámenes y pagos */
+.lista-filas { list-style: none; margin: 0; padding: 0 14px 10px; }
+.lista-filas li { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto auto 130px; align-items: center; gap: 14px; padding: 14px 8px; border-top: 1px solid #edf1f6; }
+.lista-filas li:first-child { border-top: 0; }
+.lista-filas li.fallido .fila-texto strong { color: #5d7189; }
+.icono-fila { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #ebf3fd; color: #175cd3; }
+.icono-fila mat-icon { width: 20px; height: 20px; font-size: 20px; }
+.icono-fila.verde { background: #edf8f4; color: #1c6b59; }
+.icono-fila.rojo { background: #fff0f1; color: #a62535; }
+.icono-fila.ambar { background: #fff6e8; color: #8c611b; }
+.fila-texto { display: grid; gap: 3px; min-width: 0; }
+.fila-texto strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.fila-texto small { font-size: 12px; color: #6f8399; overflow-wrap: anywhere; }
+.fila-texto b { color: #3c5772; font-weight: 600; }
+.codigo-pago { margin-left: 6px; padding: 2px 6px; border-radius: 6px; background: #f0f4f8; color: #61778f; font-size: 11px; font-weight: 600; }
+.motivo { display: flex; align-items: center; gap: 4px; color: #a62535 !important; }
+.motivo mat-icon { width: 14px; height: 14px; font-size: 14px; }
+.monto-fila { font-size: 14px; font-weight: 700; color: #1b3c60; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sin-accion { justify-self: center; color: #b4c2d1; }
+.lista-filas .boton { justify-self: end; }
+.lista-filas li:not(:has(.boton)):not(:has(.sin-accion)) { grid-template-columns: 38px minmax(0, 1fr) auto 112px; }
+.lista-filas li > app-estado, .lista-filas li > .estado { justify-self: end; }
+.compacto { min-height: 36px; padding: 8px 11px; font-size: 12px; }
+.pie-total { display: flex; justify-content: space-between; align-items: center; margin: 0 22px; padding: 14px 8px 18px; border-top: 2px solid #e8eef5; font-size: 13px; color: #47617b; }
+.pie-total strong { font-size: 18px; color: #18324b; font-variant-numeric: tabular-nums; }
+
+/* Cobro en ventanilla */
+.metodos-cobro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0 22px 22px; }
+.metodo-cobro { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px; border: 1px solid #d2e0f2; border-radius: 14px; background: #fafcfe; color: #175cd3; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; }
+.metodo-cobro mat-icon { width: 28px; height: 28px; font-size: 28px; }
+.metodo-cobro:hover { background: #eef5ff; border-color: #a9c6ee; }
+.metodo-cobro:focus-visible { outline: 3px solid #a4c7fb; outline-offset: 2px; }
+
+.total-lateral { padding-top: 10px; border-top: 1px solid #edf1f6; }
+.total-lateral dd { font-size: 16px !important; font-weight: 700 !important; }
+
+@container (max-width: 760px) {
+  .etapas { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
+  .etapas li:nth-child(2)::after { display: none; }
+}
+@container (max-width: 600px) {
+  .lista-filas li, .lista-filas li:not(:has(.boton)):not(:has(.sin-accion)) { grid-template-columns: 38px minmax(0, 1fr) auto; }
+  .lista-filas li app-estado, .lista-filas li .boton, .lista-filas li .sin-accion { grid-column: 2 / -1; justify-self: start; }
+  .metodos-cobro { grid-template-columns: 1fr; }
+}

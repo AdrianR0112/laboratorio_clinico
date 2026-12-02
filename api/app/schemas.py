@@ -45,6 +45,34 @@ class PaginacionQuery(Schema):
     size = fields.Integer(load_default=20, validate=validate.Range(min=1, max=100))
 
 
+class Busqueda(fields.String):
+    """Texto de búsqueda: letras (con tildes), números, espacios y ' . -; máximo 60.
+    Excluye los comodines de LIKE (% y _) y cualquier otro símbolo. Vacío → None."""
+    _PATRON = re.compile(r"(?:[^\W_]|[ '’.-])*")
+
+    def _deserialize(self, value, attr, data, **kwargs):
+        v = super()._deserialize(value, attr, data, **kwargs).strip()
+        if len(v) > 60:
+            raise ValidationError("Máximo 60 caracteres.")
+        if not self._PATRON.fullmatch(v):
+            raise ValidationError("Use solo letras, números, espacios, apóstrofes, puntos o guiones.")
+        return v or None
+
+
+class PacientesQuery(PaginacionQuery):
+    buscar = Busqueda(load_default=None)
+    sexo = fields.String(load_default=None, validate=validate.OneOf(["M", "F", "O"]))
+    tipo_sangre = fields.String(load_default=None, validate=validate.OneOf(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]))
+    edad = fields.String(load_default=None, validate=validate.OneOf(["MENOR", "ADULTO", "MAYOR"]))
+    orden = fields.String(load_default="APELLIDO", validate=validate.OneOf(["APELLIDO", "RECIENTES"]))
+
+
+class TrabajoQuery(PaginacionQuery):
+    buscar = Busqueda(load_default=None)
+    etapa = fields.String(load_default=None, validate=validate.OneOf(["MUESTRA", "RESULTADO"]))
+    categoria_id = fields.Integer(load_default=None, validate=validate.Range(min=1))
+
+
 # --------------------------------------------------------------------------- auth / usuarios
 class LoginSchema(Schema):
     email = fields.Email(required=True)
@@ -165,7 +193,6 @@ class SolicitudSchema(Schema):
                            validate=validate.Length(min=1, max=20))
     paciente_id = fields.Integer(load_default=None, validate=validate.Range(min=1))
     cita_id = fields.Integer(load_default=None, validate=validate.Range(min=1))
-    prioridad = fields.String(load_default="NORMAL", validate=validate.OneOf(["NORMAL", "URGENTE"]))
     descuento = fields.Decimal(load_default=0, places=2, as_string=False, validate=validate.Range(min=0))
     observaciones = fields.String(load_default=None, validate=validate.Length(max=500))
 
@@ -213,6 +240,8 @@ class ResultadosQuery(PaginacionQuery):
     estado = fields.String(load_default=None, validate=validate.OneOf(["BORRADOR", "VALIDADO", "PUBLICADO", "CORREGIDO"]))
     paciente_id = fields.Integer(load_default=None)
     fuera_rango = fields.Boolean(load_default=None)
+    buscar = Busqueda(load_default=None)
+    categoria_id = fields.Integer(load_default=None, validate=validate.Range(min=1))
 
 
 # --------------------------------------------------------------------------- pagos
@@ -279,6 +308,15 @@ class TratamientoSchema(Schema):
     def _fechas(self, d, **_):
         if d.get("fecha_inicio") and d.get("fecha_fin") and d["fecha_fin"] < d["fecha_inicio"]:
             raise ValidationError("fecha_fin debe ser posterior a fecha_inicio.")
+
+
+class TratamientoEdicionSchema(Schema):
+    """Edición de un tratamiento activo: reemplaza los datos clínicos y la lista completa de medicamentos."""
+    diagnostico = _texto(300, required=True)
+    cie10 = fields.String(load_default=None, validate=validate.Regexp(r"^[A-Z]\d{2}(\.\d{1,2})?$", error="Código CIE-10 inválido."))
+    descripcion = fields.String(load_default=None, validate=validate.Length(max=2000))
+    fecha_fin = fields.Date(load_default=None)
+    indicaciones = fields.List(fields.Nested(IndicacionSchema), load_default=list, validate=validate.Length(max=30))
 
 
 class SeguimientoSchema(Schema):

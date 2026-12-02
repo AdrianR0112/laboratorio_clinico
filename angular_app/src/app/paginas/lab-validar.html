@@ -1,4 +1,12 @@
-<section class="gestion"><header class="cabecera"><div class="presentacion"><span class="icono-cabecera"><mat-icon aria-hidden="true">fact_check</mat-icon></span><div><p class="ceja">LABORATORIO CLÍNICO</p><h1>Resultados por validar</h1><p class="descripcion">Revisa los resultados registrados antes de publicarlos.</p></div></div></header><lab-avisos [cargando]="auto.inicial()" [error]="auto.error()" />
+<section class="gestion"><header class="cabecera"><div class="presentacion"><span class="icono-cabecera"><mat-icon aria-hidden="true">fact_check</mat-icon></span><div><p class="ceja">LABORATORIO CLÍNICO</p><h1>Resultados por validar</h1><p class="descripcion">Revisa los resultados registrados antes de publicarlos.</p></div></div></header>
+<section class="panel barra-filtros" aria-label="Filtros de resultados por validar">
+<label class="campo filtro-busqueda"><span>Buscar</span><span class="entrada"><mat-icon aria-hidden="true">search</mat-icon>
+<input appCampo="busqueda" [campoMax]="60" name="buscar" [(ngModel)]="buscar" (ngModelChange)="escribir()" placeholder="Paciente, cédula, solicitud o examen" autocomplete="off" enterkeyhint="search" [spellcheck]="false"></span></label>
+<label class="campo filtro-select"><span>Área</span><select name="categoria" [(ngModel)]="categoria" (ngModelChange)="aplicar()"><option value="">Todas las áreas</option>@for (c of categorias(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }</select></label>
+<label class="campo filtro-select"><span>Valores</span><select name="valores" [(ngModel)]="valores" (ngModelChange)="aplicar()"><option value="">Todos</option><option value="fuera">Con valores fuera de rango</option><option value="normal">Todos dentro de rango</option></select></label>
+<button class="boton secundario compacto limpiar-filtros" type="button" [disabled]="!filtrando()" (click)="limpiar()"><mat-icon aria-hidden="true">filter_alt_off</mat-icon>Limpiar filtros</button>
+</section>
+<lab-avisos [cargando]="auto.inicial()" [error]="auto.error()" />
 <section class="panel"><div class="panel-titulo"><div><h2>Pendientes de revisión</h2><p>Comprueba los valores y la información del paciente.</p></div><span class="contador">{{ auto.datos().total }} pendientes</span></div>
 @if (items().length) {
 <div class="tabla-scroll" tabindex="0" role="region" aria-label="Resultados por validar">
@@ -10,5 +18,6 @@
 <td><a class="boton primario compacto" [routerLink]="['/resultados', r.resultado_id]"><mat-icon aria-hidden="true">fact_check</mat-icon>Revisar resultado</a></td></tr>
 }
 </tbody></table></div>
+} @else if (auto.listo() && filtrando()) { <lab-vacio icono="filter_alt_off" titulo="Ningún resultado coincide con los filtros" detalle="Cambia la búsqueda o usa «Limpiar filtros»." />
 } @else if (auto.listo()) { <lab-vacio icono="verified" titulo="No hay resultados por validar" detalle="Los nuevos borradores aparecerán aquí cuando estén listos para revisión." /> }
 @if (auto.listo()) { <lab-paginacion [total]="auto.datos().total" [pagina]="pagina()" [bloqueado]="false" (cambiar)="irPagina($event)" /> }</section></section>

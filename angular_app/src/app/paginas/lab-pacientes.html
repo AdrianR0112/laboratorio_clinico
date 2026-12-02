@@ -6,9 +6,16 @@
     <a class="boton secundario compacto" routerLink="/medico/tratamientos"><mat-icon aria-hidden="true">medication</mat-icon>Tratamientos</a></nav>
 </section>
 }
-<section class="panel filtro-panel"><label class="campo busqueda-paciente"><span>Buscar paciente</span><span class="entrada"><mat-icon aria-hidden="true">search</mat-icon>
-<input appCampo="texto" [campoMax]="80" name="buscar" [(ngModel)]="buscar" (ngModelChange)="programar()" placeholder="Nombre, apellido o cédula" autocomplete="off"></span></label>
-@if (auto.listo()) { <span class="contador">{{ auto.datos().total }} pacientes encontrados</span> }</section>
+<section class="panel barra-filtros" aria-label="Filtros de pacientes">
+<label class="campo filtro-busqueda"><span>Buscar paciente</span><span class="entrada"><mat-icon aria-hidden="true">search</mat-icon>
+<input appCampo="busqueda" [campoMax]="60" name="buscar" [(ngModel)]="buscar" (ngModelChange)="programar()" placeholder="Nombre, apellido o cédula" autocomplete="off" enterkeyhint="search" [spellcheck]="false"></span></label>
+<label class="campo filtro-select"><span>Sexo</span><select name="sexo" [(ngModel)]="sexoFiltro" (ngModelChange)="aplicar()"><option value="">Todos</option><option value="F">Femenino</option><option value="M">Masculino</option><option value="O">Otro</option></select></label>
+<label class="campo filtro-select"><span>Grupo sanguíneo</span><select name="sangre" [(ngModel)]="sangre" (ngModelChange)="aplicar()"><option value="">Todos</option>@for (g of sangres; track g) { <option [value]="g">{{ g }}</option> }</select></label>
+<label class="campo filtro-select"><span>Edad</span><select name="edad" [(ngModel)]="edad" (ngModelChange)="aplicar()"><option value="">Todas</option><option value="MENOR">Menores de 18</option><option value="ADULTO">18 a 64 años</option><option value="MAYOR">65 años o más</option></select></label>
+<label class="campo filtro-select"><span>Ordenar por</span><select name="orden" [(ngModel)]="orden" (ngModelChange)="aplicar()"><option value="APELLIDO">Apellido (A–Z)</option><option value="RECIENTES">Registro más reciente</option></select></label>
+<button class="boton secundario compacto limpiar-filtros" type="button" [disabled]="!filtrando() && orden === 'APELLIDO'" (click)="limpiar()"><mat-icon aria-hidden="true">filter_alt_off</mat-icon>Limpiar filtros</button>
+<div class="pie-filtros"><p class="resultado-filtro">@if (auto.listo()) { <strong>{{ auto.datos().total }}</strong> {{ auto.datos().total === 1 ? 'paciente encontrado' : 'pacientes encontrados' }}{{ filtrando() ? ' con los filtros aplicados' : '' }} } @else { Buscando… }</p></div>
+</section>
 <lab-avisos [cargando]="auto.inicial()" [error]="auto.error()" />
 <section class="panel"><div class="panel-titulo"><div><h2>Directorio de pacientes</h2><p>Consulta la ficha para ver sus solicitudes, resultados y tratamientos.</p></div></div>
 @if (auto.datos().items.length) {
@@ -16,9 +23,9 @@
 <table class="tabla-lab"><thead><tr><th scope="col">Paciente</th><th scope="col">Cédula</th><th scope="col">Nacimiento</th><th scope="col">Sexo</th><th scope="col">Sangre</th><th scope="col">Teléfono</th><th scope="col">Ficha</th></tr></thead><tbody>
 @for (p of auto.datos().items; track p.id) {
 <tr><td class="principal"><div class="persona"><span class="avatar" aria-hidden="true">{{ iniciales(p.nombre_completo) }}</span><a class="nombre" [routerLink]="['/pacientes',p.id]">{{ p.nombre_completo }}</a></div></td>
-<td><span class="cedula">{{ p.cedula }}</span></td><td class="fecha">{{ f(p.fecha_nacimiento) }}</td><td>{{ sexo(p.sexo) }}</td><td><span class="sangre">{{ p.tipo_sangre || '—' }}</span></td><td>{{ p.telefono || '—' }}</td>
+<td><span class="cedula">{{ p.cedula }}</span></td><td class="fecha">{{ f(p.fecha_nacimiento) }}@if (edadDe(p.fecha_nacimiento)) { <small>{{ edadDe(p.fecha_nacimiento) }}</small> }</td><td>{{ sexo(p.sexo) }}</td><td><span class="sangre">{{ p.tipo_sangre || '—' }}</span></td><td>{{ p.telefono || '—' }}</td>
 <td><a class="boton secundario compacto" [routerLink]="['/pacientes',p.id]">Ver ficha<mat-icon aria-hidden="true">arrow_forward</mat-icon></a></td></tr>
 }
 </tbody></table></div>
-} @else if (auto.listo()) { <lab-vacio icono="person_search" titulo="No encontramos pacientes" detalle="Prueba otro nombre, apellido o número de cédula." /> }
+} @else if (auto.listo()) { <lab-vacio icono="person_search" titulo="No encontramos pacientes" [detalle]="filtrando() ? 'Ningún paciente coincide con los filtros. Cambia la búsqueda o usa «Limpiar filtros».' : 'Todavía no hay pacientes registrados.'" /> }
 @if (auto.listo()) { <lab-paginacion [total]="auto.datos().total" [pagina]="pagina()" [bloqueado]="false" (cambiar)="irPagina($event)" /> }</section></section>

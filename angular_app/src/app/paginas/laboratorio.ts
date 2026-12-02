@@ -1,11 +1,12 @@
-import { Component, QueryList, ViewChildren, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Directive, QueryList, ViewChildren, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { firstValueFrom, forkJoin, map } from 'rxjs';
+import { Subject, debounceTime, firstValueFrom, forkJoin, map } from 'rxjs';
 import { ApiService, Json, Pagina } from '../core/api.service';
 import { API_BASE } from '../core/config';
 import { CampoDirective, validarCampos } from '../shared/campo.directive';
@@ -14,23 +15,82 @@ import { LabAvisos, LabVacio, LabPaginacion } from '../shared/lab-ui';
 import { EstadoComponent } from '../shared/componentes';
 import { DialogoConfirmar, DialogoSolicitud, DialogoTexto } from '../shared/dialogos';
 import { dinero, fechaHora, hora } from '../shared/formato';
-import { fechaValida, hoyEcuador } from '../shared/reglas-entrada';
+import { fechaValida, hoyEcuador, validarValor } from '../shared/reglas-entrada';
 
 const UI = [RouterLink, MatIconModule, LabAvisos, LabVacio, LabPaginacion];
+const FILTROS = [FormsModule, CampoDirective];
 
-class BandejaPaginada {
+/** Texto comparable sin mayúsculas ni tildes (filtros locales). */
+function normalizar(v: unknown): string {
+  return String(v ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+}
+
+/** Misma regla que el campo appCampo="busqueda": letras, números, espacios y ' . -, hasta 60. */
+function busquedaValida(v: unknown): boolean {
+  return !validarValor(v, { tipo: 'busqueda', max: 60 });
+}
+
+/** Valor de un select solo si pertenece a la lista permitida; si no, se ignora. */
+function permitido(valor: string, opciones: readonly string[]): string {
+  return opciones.includes(valor) ? valor : '';
+}
+
+/**
+ * Bandeja paginada en la API con filtros: búsqueda (espera 350 ms mientras se escribe), área y los filtros
+ * propios de cada bandeja. Solo se consulta con entradas válidas y nunca se envían valores fuera de lista.
+ */
+@Directive()
+abstract class BandejaPaginada {
+  @ViewChildren(CampoDirective) protected campos?: QueryList<CampoDirective>;
   protected http = inject(HttpClient);
+  private destroyRef = inject(DestroyRef);
+  private cambios$ = new Subject<void>();
   protected pagina = signal(1);
+  protected buscar = '';
+  protected categoria = '';
+  protected categorias = signal<Json[]>([]);
+  protected filtrando = signal(false);
   protected auto: ConsultaAuto<Pagina, Json>;
   protected items = computed(() => this.auto.datos().items);
-  constructor(private ruta: string, private filtro: Json = {}) {
-    this.auto = new ConsultaAuto<Pagina, Json>(paginaVacia(), { ...filtro, page: 1, size: 25 },
+  private filtro: Json;
+
+  constructor(ruta: string, private fijo: Json = {}) {
+    this.filtro = { ...fijo };
+    this.auto = new ConsultaAuto<Pagina, Json>(paginaVacia(), { ...this.filtro, page: 1, size: 25 },
       q => this.http.get<Pagina>(API_BASE + ruta, { params: parametros(q) }),
       p => {
         const ultima = Math.max(1, Math.ceil(p.total / 25));
         if (this.pagina() > ultima) queueMicrotask(() => this.irPagina(ultima));
       });
+    this.cambios$.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.aplicar());
+    this.http.get<Json[]>(API_BASE + '/api/publico/categorias').pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: c => this.categorias.set(Array.isArray(c) ? c : []), error: () => this.categorias.set([]) });
   }
+
+  /** Filtros propios de cada bandeja (ya validados). */
+  protected extra(): Json { return {}; }
+  protected reiniciarExtra(): void {}
+
+  /** Texto: se consulta cuando el usuario deja de escribir. */
+  protected escribir(): void { this.cambios$.next(); }
+
+  protected aplicar(): void {
+    if (!validarCampos(this.campos, false)) return;
+    const texto = this.buscar.trim();
+    const area = /^[1-9][0-9]{0,8}$/.test(String(this.categoria)) ? String(this.categoria) : '';
+    this.filtro = { ...this.fijo, ...this.extra(), ...(texto ? { buscar: texto } : {}), ...(area ? { categoria_id: area } : {}) };
+    this.filtrando.set(Object.keys(this.filtro).length > Object.keys(this.fijo).length);
+    this.pagina.set(1);
+    this.auto.cambiar({ ...this.filtro, page: 1, size: 25 });
+  }
+
+  protected limpiar(): void {
+    this.buscar = '';
+    this.categoria = '';
+    this.reiniciarExtra();
+    queueMicrotask(() => this.aplicar()); // después de que los campos muestren los valores vacíos
+  }
+
   protected irPagina(n: number): void {
     this.pagina.set(n);
     this.auto.cambiar({ ...this.filtro, page: n, size: 25 });
@@ -38,16 +98,23 @@ class BandejaPaginada {
 }
 
 @Component({
-  imports: [...UI, EstadoComponent],
+  imports: [...UI, ...FILTROS, EstadoComponent],
   templateUrl: './lab-trabajo.html',
   styleUrl: './laboratorio.scss',
 })
 export class Trabajo extends BandejaPaginada {
   private api = inject(ApiService);
   protected guardandoId = signal<number | null>(null);
-  protected urgentes = computed(() => this.items().filter(d => d['prioridad'] === 'URGENTE').length);
+  protected etapa = '';
+  protected porResultado = computed(() => this.items().filter(d => d['estado'] !== 'PENDIENTE').length);
   protected sinMuestra = computed(() => this.items().filter(d => d['estado'] === 'PENDIENTE').length);
   constructor() { super('/api/solicitudes/trabajo'); }
+
+  protected override extra(): Json {
+    const etapa = permitido(this.etapa, ['MUESTRA', 'RESULTADO']);
+    return etapa ? { etapa } : {};
+  }
+  protected override reiniciarExtra(): void { this.etapa = ''; }
 
   async muestra(d: Json): Promise<void> {
     if (this.guardandoId() !== null) return;
@@ -66,13 +133,20 @@ export class Trabajo extends BandejaPaginada {
 }
 
 @Component({
-  imports: UI,
+  imports: [...UI, ...FILTROS],
   templateUrl: './lab-validar.html',
   styleUrl: './laboratorio.scss',
 })
 export class PorValidar extends BandejaPaginada {
   protected fh = fechaHora;
+  protected valores = '';
   constructor() { super('/api/resultados', { estado: 'BORRADOR' }); }
+
+  protected override extra(): Json {
+    const v = permitido(this.valores, ['fuera', 'normal']);
+    return v ? { fuera_rango: v === 'fuera' } : {};
+  }
+  protected override reiniciarExtra(): void { this.valores = ''; }
 }
 
 @Component({
@@ -98,12 +172,51 @@ export class Agenda {
         map(xs => xs.sort((a, b) => String(a['hora_inicio']).localeCompare(String(b['hora_inicio'])) ||
           Number(a['cita_id']) - Number(b['cita_id']))),
       );
-    }, xs => this.pagina.set(Math.min(this.pagina(), Math.max(1, Math.ceil(xs.length / 25)))));
-  protected visibles = computed(() => this.auto.datos().slice((this.pagina() - 1) * 25, this.pagina() * 25));
+    }, () => this.ajustarPagina());
+
+  // Filtros locales: las citas del día ya están cargadas completas.
+  protected readonly estadosCita = [
+    { valor: '', texto: 'Todas' },
+    { valor: 'POR_ATENDER', texto: 'Por atender' },
+    { valor: 'ATENDIDA', texto: 'Atendidas' },
+    { valor: 'NO_ASISTIO', texto: 'No asistió' },
+    { valor: 'CANCELADA', texto: 'Canceladas' },
+  ] as const;
+  protected busqueda = signal('');
+  protected estadoCita = signal('');
+  protected filtradas = computed(() => {
+    const texto = normalizar(this.busqueda());
+    const estado = this.estadoCita();
+    return this.auto.datos().filter(c =>
+      (!estado || (estado === 'POR_ATENDER' ? ['RESERVADA', 'CONFIRMADA'].includes(c['estado']) : c['estado'] === estado)) &&
+      (!texto || [c['paciente'], c['cedula'], c['codigo'], c['motivo']].some(v => normalizar(v).includes(texto))));
+  });
+  protected visibles = computed(() => this.filtradas().slice((this.pagina() - 1) * 25, this.pagina() * 25));
   protected porAtender = computed(() => this.auto.datos().filter(c => ['RESERVADA', 'CONFIRMADA'].includes(c['estado'])).length);
   protected atendidas = computed(() => this.auto.datos().filter(c => c['estado'] === 'ATENDIDA').length);
+  protected filtrando = computed(() => !!this.busqueda().trim() || !!this.estadoCita());
   protected h = hora;
   private liberarMenu?: () => void;
+
+  protected cuantas(valor: string): number {
+    const xs = this.auto.datos();
+    if (!valor) return xs.length;
+    return valor === 'POR_ATENDER' ? this.porAtender() : xs.filter(c => c['estado'] === valor).length;
+  }
+  protected buscarCita(v: string): void {
+    if (!busquedaValida(v)) return;
+    this.busqueda.set(v);
+    this.pagina.set(1);
+  }
+  protected elegirEstado(valor: string): void {
+    if (!this.estadosCita.some(e => e.valor === valor)) return;
+    this.estadoCita.set(valor);
+    this.pagina.set(1);
+  }
+  protected limpiarFiltros(): void { this.busqueda.set(''); this.estadoCita.set(''); this.pagina.set(1); }
+  private ajustarPagina(): void {
+    this.pagina.set(Math.min(this.pagina(), Math.max(1, Math.ceil(this.filtradas().length / 25))));
+  }
 
   protected cambiarDia(): void {
     this.seguirHoy = this.dia === hoyEcuador();
@@ -139,11 +252,12 @@ export class Agenda {
 }
 
 @Component({
-  imports: [...UI, EstadoComponent],
+  imports: [...UI, ...FILTROS, EstadoComponent],
   templateUrl: './lab-pagos.html',
   styleUrl: './laboratorio.scss',
 })
 export class PagosVentanilla {
+  @ViewChildren(CampoDirective) protected campos?: QueryList<CampoDirective>;
   private http = inject(HttpClient);
   private api = inject(ApiService);
   private dialog = inject(MatDialog);
@@ -156,8 +270,34 @@ export class PagosVentanilla {
       [...new Map(grupos.flat().map(p => [p['pago_id'], p])).values()].sort((a, b) =>
         Number(Boolean(b['referencia_externa'])) - Number(Boolean(a['referencia_externa'])) ||
         Number(a['pago_id']) - Number(b['pago_id'])),
-    )), xs => this.pagina.set(Math.min(this.pagina(), Math.max(1, Math.ceil(xs.length / 25)))));
-  protected visibles = computed(() => this.auto.datos().slice((this.pagina() - 1) * 25, this.pagina() * 25));
+    )), () => this.pagina.set(Math.min(this.pagina(), Math.max(1, Math.ceil(this.filtrados().length / 25)))));
+
+  // Filtros locales: los pagos pendientes ya están cargados completos.
+  protected busqueda = signal('');
+  protected metodo = signal('');
+  protected comprobante = signal('');
+  protected filtrados = computed(() => {
+    const texto = normalizar(this.busqueda());
+    const metodo = this.metodo(), comprobante = this.comprobante();
+    return this.auto.datos().filter(p =>
+      (!metodo || p['metodo'] === metodo) &&
+      (!comprobante || (comprobante === 'con') === Boolean(p['referencia_externa'])) &&
+      (!texto || [p['paciente'], p['cedula'], p['codigo'], p['solicitud_codigo'], p['referencia_externa']]
+        .some(v => normalizar(v).includes(texto))));
+  });
+  protected filtrando = computed(() => !!this.busqueda().trim() || !!this.metodo() || !!this.comprobante());
+  protected visibles = computed(() => this.filtrados().slice((this.pagina() - 1) * 25, this.pagina() * 25));
+
+  protected buscarPago(v: string): void {
+    if (!busquedaValida(v)) return;
+    this.busqueda.set(v);
+    this.pagina.set(1);
+  }
+  protected elegirMetodo(v: string): void { this.metodo.set(permitido(v, ['TRANSFERENCIA', 'QR'])); this.pagina.set(1); }
+  protected elegirComprobante(v: string): void { this.comprobante.set(permitido(v, ['con', 'sin'])); this.pagina.set(1); }
+  protected limpiarFiltros(): void {
+    this.busqueda.set(''); this.metodo.set(''); this.comprobante.set(''); this.pagina.set(1);
+  }
   protected conComprobante = computed(() => this.auto.datos().filter(p => p['referencia_externa']).length);
   protected monto = computed(() => this.auto.datos().reduce((s, p) => s + Number(p['monto'] || 0), 0));
   protected d = dinero;

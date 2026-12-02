@@ -45,9 +45,7 @@ a.codigo:hover { background: #e1edfd; text-decoration: underline; }
 .cedula { font-variant-numeric: tabular-nums; letter-spacing: .25px; }
 .etiqueta { display: flex; align-items: center; gap: 3px; font-size: 10px; width: fit-content; margin-top: 6px; border-radius: 6px; padding: 3px 6px; }
 .etiqueta mat-icon { width: 13px; height: 13px; font-size: 13px; }
-.etiqueta.urgente { color: #a62535; background: #fff0f1; }
 .etiqueta.borrador { color: #8c611b; background: #fff6e8; }
-.fila-urgente td:first-child { border-left: 3px solid #db6b78; padding-left: 14px; }
 .botonera { display: flex; align-items: center; gap: 8px; }
 .boton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 10px 15px; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; line-height: 1.3; cursor: pointer; white-space: nowrap; transition: background .15s; }
 .boton mat-icon { width: 18px; height: 18px; font-size: 18px; }
@@ -81,6 +79,25 @@ input::placeholder { color: #7d8c9f; opacity: 1; }
 .campo > input:focus, .entrada:focus-within { outline: none; border-color: #2466b7; box-shadow: 0 0 0 3px #175cd316; }
 .campo input[aria-invalid=true], .campo:has(input[aria-invalid=true]) .entrada { border-color: #c44242; }
 .nota-filtro { font-size: 12px; color: #73879d; margin: 0; }
+/* Barra de filtros de las bandejas del laboratorio */
+.barra-filtros { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 16px; padding: 18px 24px; overflow: visible; }
+.barra-filtros .filtro-busqueda { flex: 2 1 280px; }
+.barra-filtros .filtro-select { flex: 1 1 160px; max-width: 230px; }
+.barra-filtros .fecha-filtro { flex: 0 1 200px; }
+.campo > select { min-height: 46px; width: 100%; padding: 0 38px 0 12px; border: 1px solid #cdd8e4; border-radius: 10px; color: #18324b; font: inherit; font-size: 14px; cursor: pointer; appearance: none;
+  background: #fbfcfe url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%237d90a6'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 10px center / 22px; }
+.campo > select:focus { outline: none; border-color: #2466b7; box-shadow: 0 0 0 3px #175cd316; }
+.campo > select:disabled { cursor: default; opacity: .7; }
+.limpiar-filtros { margin-top: 22px; min-height: 46px; }
+.pie-filtros { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; flex-basis: 100%; }
+.chips-estado { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-estado { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 6px 12px; border: 1px solid #d6e1ee; border-radius: 999px; background: white; color: #47617b; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; }
+.chip-estado .num { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: #eef3f9; color: #47617b; font-size: 11px; text-align: center; font-variant-numeric: tabular-nums; }
+.chip-estado:hover:not(.activo) { background: #f3f7fc; border-color: #c4d4e8; }
+.chip-estado.activo { background: #175cd3; border-color: #175cd3; color: white; }
+.chip-estado.activo .num { background: #ffffff2e; color: white; }
+.chip-estado:focus-visible, .campo > select:focus-visible { outline: 3px solid #a4c7fb; outline-offset: 2px; }
+.resultado-filtro { font-size: 12px; color: #5d7189; margin: 0; }
 .hora { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; color: #315b8a; }
 .texto-largo { max-width: 270px; min-width: 170px; overflow-wrap: anywhere; }
 .persona { display: flex; align-items: center; gap: 12px; }
@@ -91,7 +108,7 @@ input::placeholder { color: #7d8c9f; opacity: 1; }
   .indicador { padding: 14px; gap: 10px; }
   .icono-indicador { width: 34px; height: 34px; border-radius: 10px; }
   .indicador strong { font-size: 22px; }
-  .panel-titulo, .filtro-panel { padding: 18px; }
+  .panel-titulo, .filtro-panel, .barra-filtros { padding: 18px; }
 }
 @container(max-width:550px) {
   .resumen { grid-template-columns: 1fr; gap: 10px; }
@@ -99,6 +116,8 @@ input::placeholder { color: #7d8c9f; opacity: 1; }
   .indicador small { grid-column: 1/-1; }
   .icono-cabecera { display: none; }
   .busqueda-paciente { max-width: none; flex-basis: 100%; }
+  .barra-filtros .filtro-select, .barra-filtros .fecha-filtro { max-width: none; flex-basis: 100%; }
+  .limpiar-filtros { margin-top: 0; width: 100%; }
   .nota-filtro { display: none; }
 }
 @media(prefers-reduced-motion:reduce) { .boton { transition: none; } }

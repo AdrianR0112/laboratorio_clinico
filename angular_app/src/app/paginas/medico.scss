@@ -21,3 +21,5 @@
 .pie-medico mat-icon { flex-shrink: 0; width: 18px; height: 18px; font-size: 18px; }
 @container(max-width:800px) { .filtros-medico { padding: 18px; } }
 @container(max-width:550px) { .segmentos { width: 100%; } .segmento { flex: 1; padding: 9px; } }
+
+.etiqueta.mio { display: inline-flex; margin: 0 0 0 6px; color: #1d4f9a; background: #e8f0fd; font-weight: 700; vertical-align: middle; }

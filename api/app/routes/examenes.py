@@ -4,7 +4,7 @@ from flask_smorest import Blueprint
 
 from ..db import azure
 from ..errors import ApiError
-from ..schemas import MotivoSchema, PaginacionQuery, SolicitudesQuery, SolicitudSchema
+from ..schemas import MotivoSchema, SolicitudesQuery, SolicitudSchema, TrabajoQuery
 from ..security import (es_solo_paciente, laboratorista_id, medico_id, paciente_id, requiere, tiene_rol,
                         verificar_pertenencia)
 from ..util import a_json, creado, filtros, pagina
@@ -52,7 +52,7 @@ def crear(d):
             raise ApiError(403, "Solo el laboratorio puede aplicar descuentos.", "PROHIBIDO")
     r = azure.sp("laboratorio.sp_crear_solicitud", paciente_id=pid,
                  examenes_json=a_json([{"tipo_examen_id": x} for x in d["examenes"]]),
-                 medico_solicitante_id=medico, cita_id=d["cita_id"], prioridad=d["prioridad"],
+                 medico_solicitante_id=medico, cita_id=d["cita_id"],
                  descuento=d["descuento"], observaciones=d["observaciones"])[0]
     return creado(solicitud_detalle(r["solicitud_id"]), f"/api/solicitudes/{r['solicitud_id']}")
 
@@ -94,16 +94,29 @@ def registrar_muestra(detalle_id):
 
 
 @blp.route("/trabajo")
-@blp.arguments(PaginacionQuery, location="query")
+@blp.arguments(TrabajoQuery, location="query")
 @requiere("LABORATORISTA", "ADMIN")
 def lista_trabajo(q):
-    """Lista de trabajo del laboratorio: exámenes pagados pendientes de muestra, análisis o validación."""
+    """Lista de trabajo del laboratorio: exámenes pagados pendientes de muestra o de resultado.
+    Los resultados ya registrados salen de esta lista y se validan en GET /api/resultados?estado=BORRADOR.
+    Orden: de la solicitud más antigua a la más reciente.
+    Filtros: buscar (paciente, cédula, solicitud o examen), etapa (MUESTRA | RESULTADO) y área."""
+    etapas = {"MUESTRA": "d.estado = 'PENDIENTE'", "RESULTADO": "d.estado IN ('MUESTRA_TOMADA','EN_ANALISIS')"}
+    cond, params = filtros([("t.categoria_id = ?", q["categoria_id"])])
+    if q["etapa"]:
+        cond += " AND " + etapas[q["etapa"]]
+    if q["buscar"]:
+        cond += (" AND (CONCAT(p.nombres, ' ', p.apellidos) LIKE ? OR p.cedula LIKE ? "
+                 "OR s.codigo LIKE ? OR t.nombre LIKE ?)")
+        params += [f"%{q['buscar']}%"] * 4
     base = ("SELECT d.id AS detalle_id, d.estado, d.codigo_muestra, s.id AS solicitud_id, s.codigo AS solicitud, "
-            "s.prioridad, p.cedula, CONCAT(p.nombres, ' ', p.apellidos) AS paciente, t.id AS tipo_examen_id, "
-            "t.nombre AS examen, r.id AS resultado_id, r.estado AS estado_resultado, s.created_at "
+            "p.cedula, CONCAT(p.nombres, ' ', p.apellidos) AS paciente, t.id AS tipo_examen_id, "
+            "t.nombre AS examen, c.nombre AS categoria, r.id AS resultado_id, r.estado AS estado_resultado, s.created_at "
             "FROM laboratorio.solicitud_detalle d JOIN laboratorio.solicitudes_examen s ON s.id = d.solicitud_id "
             "JOIN clinica.pacientes p ON p.id = s.paciente_id JOIN laboratorio.tipos_examen t ON t.id = d.tipo_examen_id "
+            "JOIN laboratorio.categorias_examen c ON c.id = t.categoria_id "
             "LEFT JOIN laboratorio.resultados r ON r.detalle_id = d.id "
-            "WHERE s.estado IN ('PAGADA','EN_PROCESO') AND (d.estado IN ('PENDIENTE','MUESTRA_TOMADA','EN_ANALISIS'))")
-    return jsonify(pagina(base, [], "CASE s.prioridad WHEN 'URGENTE' THEN 0 ELSE 1 END, s.created_at",
+            "WHERE s.estado IN ('PAGADA','EN_PROCESO') AND (d.estado IN ('PENDIENTE','MUESTRA_TOMADA','EN_ANALISIS')) "
+            "AND r.id IS NULL" + cond)
+    return jsonify(pagina(base, params, "s.created_at, d.id",
                           q["page"], q["size"]))

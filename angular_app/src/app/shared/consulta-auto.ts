@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, WritableSignal, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParameterCodec, HttpParams } from '@angular/common/http';
 import { Router } from '@angular/router';
 import {
   BehaviorSubject, EMPTY, Observable, catchError, defer, distinctUntilChanged,
@@ -12,8 +12,19 @@ import { API_BASE } from '../core/config';
 import { Json, Pagina } from '../core/api.service';
 import { sondear } from './sondeo';
 
+/**
+ * El codificador por defecto de Angular deja '+' sin codificar y el servidor lo lee como espacio
+ * (p. ej. el grupo sanguíneo «O+»). Este codifica todos los caracteres reservados.
+ */
+const CODIFICADOR: HttpParameterCodec = {
+  encodeKey: k => encodeURIComponent(k),
+  encodeValue: v => encodeURIComponent(v),
+  decodeKey: k => decodeURIComponent(k),
+  decodeValue: v => decodeURIComponent(v),
+};
+
 export function parametros(q: Json = {}): HttpParams {
-  let p = new HttpParams();
+  let p = new HttpParams({ encoder: CODIFICADOR });
   for (const [k, v] of Object.entries(q)) {
     if (v !== '' && v !== null && v !== undefined) p = p.set(k, String(v));
   }

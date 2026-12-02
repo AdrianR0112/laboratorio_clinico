@@ -4,28 +4,29 @@
     <div><p class="ceja">ATENCIÓN MÉDICA</p><h1>Resultados de pacientes</h1>
       <p class="descripcion">Consulta los informes publicados y abre cada resultado para revisar sus valores y observaciones.</p></div>
   </div></header>
-  <section class="resumen" aria-label="Resumen del filtro seleccionado">
+  <section class="resumen" aria-label="Resumen de resultados">
     <article class="indicador"><span class="icono-indicador azul"><mat-icon aria-hidden="true">description</mat-icon></span>
-      <div><span>Resultados</span><strong>{{ auto.listo() ? auto.datos().length : '—' }}</strong><small>En el filtro seleccionado</small></div></article>
+      <div><span>Resultados</span><strong>{{ auto.listo() ? filtrados().length : '—' }}</strong><small>{{ filtrando() ? 'Con los filtros aplicados' : 'Publicados y corregidos' }}</small></div></article>
     <article class="indicador"><span class="icono-indicador violeta"><mat-icon aria-hidden="true">groups</mat-icon></span>
-      <div><span>Pacientes</span><strong>{{ auto.listo() ? pacientes() : '—' }}</strong><small>Con resultados en este filtro</small></div></article>
+      <div><span>Pacientes</span><strong>{{ auto.listo() ? pacientes() : '—' }}</strong><small>Con resultados publicados</small></div></article>
     <article class="indicador"><span class="icono-indicador ambar"><mat-icon aria-hidden="true">edit_note</mat-icon></span>
-      <div><span>Resultados corregidos</span><strong>{{ auto.listo() ? corregidos() : '—' }}</strong><small>Incluidos en este filtro</small></div></article>
+      <div><span>Resultados corregidos</span><strong>{{ auto.listo() ? corregidos() : '—' }}</strong><small>Con una versión corregida</small></div></article>
   </section>
-  <section class="panel filtros-medico" aria-label="Filtros de resultados">
-    <div class="filtro-encabezado"><h2>Qué resultados deseas consultar</h2>
-      <div class="segmentos" role="group" aria-label="Filtrar resultados">
-        <button type="button" class="segmento" [attr.aria-pressed]="soloAlterados()" (click)="filtrar(true)">
-          <mat-icon aria-hidden="true">warning_amber</mat-icon>Con valores alterados</button>
-        <button type="button" class="segmento" [attr.aria-pressed]="!soloAlterados()" (click)="filtrar(false)">Todos</button>
-      </div>
-    </div>
-    <p class="ayuda-filtro">{{ soloAlterados() ? 'Se muestran informes con al menos un valor marcado fuera del rango de referencia.' : 'Se muestran los resultados publicados y corregidos disponibles para tu cuenta.' }}</p>
+  <section class="panel barra-filtros" aria-label="Filtros de resultados">
+    <label class="campo filtro-busqueda"><span>Buscar</span><span class="entrada"><mat-icon aria-hidden="true">search</mat-icon>
+      <input appCampo="busqueda" [campoMax]="60" name="buscar" [ngModel]="busqueda()" (ngModelChange)="buscar($event)" placeholder="Paciente, cédula, examen o solicitud" autocomplete="off" enterkeyhint="search" [spellcheck]="false"></span></label>
+    <label class="campo filtro-select"><span>Área</span><select name="area" [ngModel]="area()" (ngModelChange)="elegirArea($event)">
+      <option value="">Todas las áreas</option>@for (a of areas(); track a) { <option [value]="a">{{ a }}</option> }</select></label>
+    <label class="campo filtro-select"><span>Estado</span><select name="estado" [ngModel]="estado()" (ngModelChange)="elegirEstado($event)">
+      <option value="">Todos</option><option value="PUBLICADO">Publicados</option><option value="CORREGIDO">Corregidos</option></select></label>
+    <label class="campo filtro-select"><span>Validado</span><select name="periodo" [ngModel]="periodo()" (ngModelChange)="elegirPeriodo($event)">
+      @for (p of periodos; track p.valor) { <option [value]="p.valor">{{ p.texto }}</option> }</select></label>
+    <button class="boton secundario compacto limpiar-filtros" type="button" [disabled]="!filtrando()" (click)="limpiar()"><mat-icon aria-hidden="true">filter_alt_off</mat-icon>Limpiar filtros</button>
   </section>
   <lab-avisos [cargando]="auto.inicial()" [error]="auto.error()" />
   <section class="panel" aria-labelledby="titulo-resultados">
     <div class="panel-titulo"><div><h2 id="titulo-resultados">Informes disponibles</h2><p>Ordenados por fecha de validación, del más reciente al más antiguo.</p></div>
-      @if (auto.listo()) { <span class="contador">{{ auto.datos().length }} resultados</span> }</div>
+      @if (auto.listo()) { <span class="contador">{{ filtrados().length }} {{ filtrados().length === 1 ? 'resultado' : 'resultados' }}</span> }</div>
     @if (visibles().length) {
       <div class="tabla-scroll" tabindex="0" role="region" aria-label="Resultados de pacientes">
         <table class="tabla-lab tabla-medico"><thead><tr>
@@ -43,11 +44,14 @@
           }
         </tbody></table>
       </div>
+    } @else if (auto.listo() && filtrando()) {
+      <lab-vacio icono="filter_alt_off" titulo="Ningún resultado coincide con los filtros"
+        detalle="Cambia la búsqueda o usa «Limpiar filtros»." />
     } @else if (auto.listo()) {
-      <lab-vacio icono="description" titulo="No hay resultados en este filtro"
-        detalle="Puedes seleccionar Todos para consultar los demás informes publicados." />
+      <lab-vacio icono="description" titulo="No hay resultados publicados"
+        detalle="Los resultados aparecerán aquí cuando el laboratorio los valide." />
     }
-    @if (auto.listo()) { <lab-paginacion [total]="auto.datos().length" [pagina]="pagina()" (cambiar)="irPagina($event)" /> }
+    @if (auto.listo()) { <lab-paginacion [total]="filtrados().length" [pagina]="pagina()" (cambiar)="irPagina($event)" /> }
   </section>
 </section>
 

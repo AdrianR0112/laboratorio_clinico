@@ -118,7 +118,12 @@ def listar(q):
             items = contingencia.resultados_paciente(pid)
             return jsonify({"items": items, "page": 1, "size": len(items), "total": len(items)})
 
-    cond, params = filtros([("p.id = ?", q["paciente_id"]), ("r.estado = ?", q["estado"])])
+    cond, params = filtros([("p.id = ?", q["paciente_id"]), ("r.estado = ?", q["estado"]),
+                            ("t.categoria_id = ?", q["categoria_id"])])
+    if q["buscar"]:
+        cond += (" AND (CONCAT(p.nombres, ' ', p.apellidos) LIKE ? OR p.cedula LIKE ? "
+                 "OR s.codigo LIKE ? OR t.nombre LIKE ?)")
+        params += [f"%{q['buscar']}%"] * 4
     if q["fuera_rango"] is not None:
         cond += (" AND " + ("" if q["fuera_rango"] else "NOT ") +
                  "EXISTS (SELECT 1 FROM laboratorio.resultado_valores x WHERE x.resultado_id = r.id AND x.fuera_rango = 1)")

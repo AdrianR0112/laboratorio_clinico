@@ -1,11 +1,19 @@
-<section class="gestion"><header class="cabecera"><div class="presentacion"><span class="icono-cabecera"><mat-icon aria-hidden="true">biotech</mat-icon></span><div><p class="ceja">LABORATORIO CLÍNICO</p><h1>Lista de trabajo</h1><p class="descripcion">Gestiona la toma de muestras y el registro de resultados.</p></div></div></header><div class="resumen"><article class="indicador"><span class="icono-indicador azul"><mat-icon aria-hidden="true">science</mat-icon></span><div><span>Exámenes pendientes</span><strong>{{ auto.listo() ? auto.datos().total : '—' }}</strong><small>Total de la lista</small></div></article><article class="indicador"><span class="icono-indicador rojo"><mat-icon aria-hidden="true">priority_high</mat-icon></span><div><span>Urgentes</span><strong>{{ auto.listo() ? urgentes() : '—' }}</strong><small>En esta página</small></div></article><article class="indicador"><span class="icono-indicador ambar"><mat-icon aria-hidden="true">colorize</mat-icon></span><div><span>Por tomar muestra</span><strong>{{ auto.listo() ? sinMuestra() : '—' }}</strong><small>En esta página</small></div></article></div><lab-avisos [cargando]="auto.inicial()" [error]="auto.error()" /><section class="panel">
-<div class="panel-titulo"><div><h2>Exámenes por procesar</h2><p>Los estudios urgentes aparecen primero.</p></div></div>
+<section class="gestion"><header class="cabecera"><div class="presentacion"><span class="icono-cabecera"><mat-icon aria-hidden="true">biotech</mat-icon></span><div><p class="ceja">LABORATORIO CLÍNICO</p><h1>Lista de trabajo</h1><p class="descripcion">Gestiona la toma de muestras y el registro de resultados.</p></div></div></header><div class="resumen"><article class="indicador"><span class="icono-indicador azul"><mat-icon aria-hidden="true">science</mat-icon></span><div><span>Exámenes pendientes</span><strong>{{ auto.listo() ? auto.datos().total : '—' }}</strong><small>Total de la lista</small></div></article><article class="indicador"><span class="icono-indicador verde"><mat-icon aria-hidden="true">edit_note</mat-icon></span><div><span>Por ingresar resultado</span><strong>{{ auto.listo() ? porResultado() : '—' }}</strong><small>En esta página</small></div></article><article class="indicador"><span class="icono-indicador ambar"><mat-icon aria-hidden="true">colorize</mat-icon></span><div><span>Por tomar muestra</span><strong>{{ auto.listo() ? sinMuestra() : '—' }}</strong><small>En esta página</small></div></article></div>
+<section class="panel barra-filtros" aria-label="Filtros de la lista de trabajo">
+<label class="campo filtro-busqueda"><span>Buscar</span><span class="entrada"><mat-icon aria-hidden="true">search</mat-icon>
+<input appCampo="busqueda" [campoMax]="60" name="buscar" [(ngModel)]="buscar" (ngModelChange)="escribir()" placeholder="Paciente, cédula, solicitud o examen" autocomplete="off" enterkeyhint="search" [spellcheck]="false"></span></label>
+<label class="campo filtro-select"><span>Etapa</span><select name="etapa" [(ngModel)]="etapa" (ngModelChange)="aplicar()"><option value="">Todas las etapas</option><option value="MUESTRA">Por tomar muestra</option><option value="RESULTADO">Por ingresar resultado</option></select></label>
+<label class="campo filtro-select"><span>Área</span><select name="categoria" [(ngModel)]="categoria" (ngModelChange)="aplicar()"><option value="">Todas las áreas</option>@for (c of categorias(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }</select></label>
+<button class="boton secundario compacto limpiar-filtros" type="button" [disabled]="!filtrando()" (click)="limpiar()"><mat-icon aria-hidden="true">filter_alt_off</mat-icon>Limpiar filtros</button>
+</section>
+<lab-avisos [cargando]="auto.inicial()" [error]="auto.error()" /><section class="panel">
+<div class="panel-titulo"><div><h2>Exámenes por procesar</h2><p>Las solicitudes más antiguas aparecen primero. Al guardar un resultado, el examen pasa a <strong>Por validar</strong>.</p></div><a class="boton secundario compacto" routerLink="/laboratorio/validar"><mat-icon aria-hidden="true">fact_check</mat-icon>Ir a Por validar</a></div>
 @if (items().length) {
 <div class="tabla-scroll" tabindex="0" role="region" aria-label="Exámenes pendientes">
 <table class="tabla-lab"><thead><tr><th scope="col">Examen</th><th scope="col">Paciente</th><th scope="col">Solicitud</th><th scope="col">Muestra</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead><tbody>
 @for (d of items(); track d.detalle_id) {
-<tr [class.fila-urgente]="d.prioridad === 'URGENTE'">
-<td class="principal"><strong>{{ d.examen }}</strong>@if (d.prioridad === 'URGENTE') { <span class="etiqueta urgente"><mat-icon aria-hidden="true">priority_high</mat-icon>Urgente</span> }</td>
+<tr>
+<td class="principal"><strong>{{ d.examen }}</strong>@if (d.categoria) { <small>{{ d.categoria }}</small> }</td>
 <td><span class="nombre">{{ d.paciente }}</span><small>CI {{ d.cedula }}</small></td>
 <td><a class="codigo" [routerLink]="['/solicitudes', d.solicitud_id]">{{ d.solicitud }}</a></td>
 <td><span class="codigo neutro">{{ d.codigo_muestra || 'Sin muestra' }}</span></td>
@@ -13,13 +21,12 @@
 <td><div class="botonera">
 @if (d.estado === 'PENDIENTE') {
 <button class="boton primario compacto" type="button" [disabled]="guardandoId() !== null" (click)="muestra(d)"><mat-icon aria-hidden="true">colorize</mat-icon>{{ guardandoId() === d.detalle_id ? 'Registrando…' : 'Tomar muestra' }}</button>
-} @else if (!d.resultado_id) {
-<a class="boton secundario compacto" [routerLink]="['/laboratorio/resultado', d.detalle_id]" [queryParams]="{tipo:d.tipo_examen_id}"><mat-icon aria-hidden="true">edit_note</mat-icon>Ingresar resultado</a>
 } @else {
-<a class="boton secundario compacto" [routerLink]="['/resultados', d.resultado_id]"><mat-icon aria-hidden="true">fact_check</mat-icon>Revisar y validar</a>
+<a class="boton secundario compacto" [routerLink]="['/laboratorio/resultado', d.detalle_id]" [queryParams]="{tipo:d.tipo_examen_id}" [state]="{ contexto: { paciente: d.paciente, cedula: d.cedula, solicitud: d.solicitud, solicitud_id: d.solicitud_id, codigo_muestra: d.codigo_muestra } }"><mat-icon aria-hidden="true">edit_note</mat-icon>Ingresar resultado</a>
 }
 </div></td></tr>
 }
 </tbody></table></div>
+} @else if (auto.listo() && filtrando()) { <lab-vacio icono="filter_alt_off" titulo="Ningún examen coincide con los filtros" detalle="Cambia la búsqueda o usa «Limpiar filtros»." />
 } @else if (auto.listo()) { <lab-vacio icono="task_alt" titulo="No hay exámenes pendientes" detalle="Los nuevos exámenes pagados aparecerán en esta lista." /> }
 @if (auto.listo()) { <lab-paginacion [total]="auto.datos().total" [pagina]="pagina()" [bloqueado]="guardandoId() !== null" (cambiar)="irPagina($event)" /> }</section></section>

@@ -1,0 +1,69 @@
+/* Ficha del paciente: complementa laboratorio.scss (tablas, indicadores y botones compartidos). */
+.ficha { gap: 18px; }
+.volver { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 6px 10px 6px 6px; border: 0; border-radius: 8px; background: transparent; color: #47617b; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.volver:hover { background: #eef3f9; color: #175cd3; }
+.volver mat-icon { width: 18px; height: 18px; font-size: 18px; }
+
+/* Cabecera del paciente */
+.perfil { display: grid; gap: 18px; padding: 24px; }
+.perfil-principal { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.avatar-grande { display: grid; place-items: center; width: 68px; height: 68px; flex-shrink: 0; border-radius: 22px; background: linear-gradient(135deg, #e3eefd, #d3e4fb); color: #1d4f9a; font-size: 22px; font-weight: 700; letter-spacing: .5px; }
+.perfil-texto { flex: 1; min-width: 240px; }
+.perfil-texto h1 { overflow-wrap: anywhere; }
+.chips-perfil { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.chips-perfil span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px 5px 8px; border-radius: 999px; background: #f0f4f8; color: #3c5772; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.chips-perfil mat-icon { width: 16px; height: 16px; font-size: 16px; color: #6f8399; }
+.chips-perfil .sangre { background: #fff1f3; color: #985467; }
+.chips-perfil .sangre mat-icon { color: #c06779; }
+.perfil-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.alergias { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border: 1px solid #f3c7cd; border-radius: 12px; background: #fff4f5; color: #8f1f2e; }
+.alergias mat-icon { flex-shrink: 0; width: 20px; height: 20px; font-size: 20px; }
+.alergias div { display: grid; gap: 2px; }
+.alergias strong { font-size: 13px; }
+.alergias span { font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.alergias.ninguna { align-items: center; border-color: #d4ece1; background: #f1faf6; color: #1c6b59; font-size: 13px; font-weight: 500; }
+
+.contacto { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0; padding-top: 16px; border-top: 1px solid #edf1f6; }
+.contacto div { display: grid; gap: 4px; min-width: 0; }
+.contacto dt { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #6f8399; }
+.contacto dt mat-icon { width: 15px; height: 15px; font-size: 15px; }
+.contacto dd { margin: 0; font-size: 13px; color: #214364; overflow-wrap: anywhere; }
+
+/* Indicadores que funcionan como acceso a cada pestaña */
+button.indicador { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+button.indicador:hover { border-color: #c9daf0; }
+button.indicador.activo { border-color: #175cd3; box-shadow: 0 0 0 3px #175cd31a; }
+button.indicador:focus-visible { outline: 3px solid #a4c7fb; outline-offset: 2px; }
+
+/* Pestañas */
+.pestanas { display: flex; gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid #e8eef5; overflow-x: auto; }
+.pestanas button { display: inline-flex; align-items: center; gap: 8px; padding: 12px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #60768d; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.pestanas button span { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #eef3f9; color: #47617b; font-size: 11px; text-align: center; }
+.pestanas button:hover { color: #175cd3; }
+.pestanas button.activa { border-bottom-color: #175cd3; color: #175cd3; }
+.pestanas button.activa span { background: #e3edfb; color: #175cd3; }
+.pestanas button:focus-visible { outline: 3px solid #a4c7fb; outline-offset: -3px; }
+
+/* Tablas */
+.tabla-lab tr.clic { cursor: pointer; }
+.tabla-lab tr.clic:hover td { background: #f8faff; }
+.flecha { width: 36px; color: #9fb2c7; text-align: right; }
+.flecha mat-icon { width: 20px; height: 20px; font-size: 20px; vertical-align: middle; }
+.progreso-celda { display: grid; gap: 4px; min-width: 130px; }
+.barra-mini { display: block; height: 6px; border-radius: 999px; background: #edf1f6; overflow: hidden; }
+.barra-mini span { display: block; height: 100%; border-radius: 999px; background: #1f8a68; }
+.progreso-celda small { margin-top: 0; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.vacio-ficha { display: grid; justify-items: center; gap: 4px; padding: 40px 20px; text-align: center; color: #687b8e; }
+.vacio-ficha mat-icon { width: 34px; height: 34px; font-size: 34px; color: #a9bacb; margin-bottom: 4px; }
+.vacio-ficha strong { color: #33506d; font-size: 15px; }
+.vacio-ficha span { font-size: 13px; }
+
+@container (max-width: 900px) { .contacto { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 550px) {
+  .contacto { grid-template-columns: 1fr; }
+  .perfil-acciones, .perfil-acciones .boton { width: 100%; }
+  .avatar-grande { width: 54px; height: 54px; font-size: 18px; border-radius: 17px; }
+}

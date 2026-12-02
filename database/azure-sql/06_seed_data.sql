@@ -380,8 +380,7 @@ INSERT INTO @combo VALUES
  (8,'COP-001'),(8,'URO-001'),
  (9,'HOR-003'),(9,'BIO-007');
 
-DECLARE @cita_id INT, @pac_id INT, @n INT = 0, @json NVARCHAR(MAX), @medico INT, @sol INT, @codigo VARCHAR(20),
-        @prioridad VARCHAR(8);
+DECLARE @cita_id INT, @pac_id INT, @n INT = 0, @json NVARCHAR(MAX), @medico INT, @sol INT, @codigo VARCHAR(20);
 DECLARE cur_citas CURSOR LOCAL FAST_FORWARD FOR
     SELECT c.id, c.paciente_id FROM agenda.citas c WHERE c.estado = 'ATENDIDA' ORDER BY c.id;
 OPEN cur_citas;
@@ -392,10 +391,8 @@ BEGIN
                  FROM @combo cb JOIN laboratorio.tipos_examen t ON t.codigo = cb.codigo
                  WHERE cb.combo = @n % 10 FOR JSON PATH);
     SET @medico = (@n % 5) + 1;
-    SET @prioridad = CASE WHEN @n % 6 = 0 THEN 'URGENTE' ELSE 'NORMAL' END;
     EXEC laboratorio.sp_crear_solicitud @paciente_id = @pac_id, @examenes_json = @json,
          @medico_solicitante_id = @medico, @cita_id = @cita_id,
-         @prioridad = @prioridad,
          @solicitud_id = @sol OUTPUT, @codigo = @codigo OUTPUT;
     SET @n += 1;
     FETCH NEXT FROM cur_citas INTO @cita_id, @pac_id;

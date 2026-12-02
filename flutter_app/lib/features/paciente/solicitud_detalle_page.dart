@@ -275,7 +275,6 @@ class _SolicitudDetallePageState extends State<SolicitudDetallePage> {
                         'Médico solicitante',
                         '${sol['medico_solicitante']}',
                       ),
-                    Dato('Prioridad', '${sol['prioridad']}'),
                     Dato('Creada', fechaHora(sol['created_at'])),
                     Dato('Total', dinero(sol['total'])),
                   ],
