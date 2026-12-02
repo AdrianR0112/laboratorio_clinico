@@ -673,6 +673,92 @@ BEGIN
 END;
 GO
 
+CREATE OR ALTER PROCEDURE laboratorio.sp_actualizar_solicitud
+    @solicitud_id   INT,
+    @examenes_json  NVARCHAR(MAX),
+    @observaciones  NVARCHAR(500) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    DECLARE @estado VARCHAR(15), @subtotal DECIMAL(10,2), @descuento DECIMAL(10,2);
+    DECLARE @ex TABLE (tipo_examen_id INT PRIMARY KEY);
+    BEGIN TRY
+        IF ISJSON(@examenes_json) <> 1
+            THROW 50021, N'Formato JSON de exámenes inválido.', 1;
+
+        INSERT INTO @ex (tipo_examen_id)
+        SELECT j.tipo_examen_id
+        FROM OPENJSON(@examenes_json) WITH (tipo_examen_id INT '$.tipo_examen_id') j
+        WHERE j.tipo_examen_id IS NOT NULL;
+
+        IF NOT EXISTS (SELECT 1 FROM @ex)
+            THROW 50023, N'La solicitud debe incluir al menos un examen.', 1;
+        IF (SELECT COUNT(*) FROM @ex) > 20
+            THROW 50024, N'Puede seleccionar hasta 20 exámenes.', 1;
+        IF EXISTS (
+            SELECT 1 FROM @ex e
+            WHERE NOT EXISTS (
+                SELECT 1 FROM laboratorio.tipos_examen t
+                WHERE t.id = e.tipo_examen_id AND t.activo = 1
+            )
+        )
+            THROW 50022, N'Uno o más exámenes no existen o están inactivos.', 1;
+
+        BEGIN TRAN;
+            SELECT @estado = estado, @descuento = descuento
+            FROM laboratorio.solicitudes_examen WITH (UPDLOCK, ROWLOCK)
+            WHERE id = @solicitud_id;
+
+            IF @estado IS NULL
+                THROW 50030, N'Solicitud no encontrada.', 1;
+            IF @estado <> 'PENDIENTE_PAGO'
+                THROW 50030, N'Solo se pueden modificar solicitudes pendientes de pago.', 1;
+            IF EXISTS (
+                SELECT 1 FROM pagos.pagos
+                WHERE solicitud_id = @solicitud_id AND estado IN ('PENDIENTE', 'PROCESANDO')
+            )
+                THROW 50030, N'Finalice o espere a que expire el pago iniciado antes de modificar la solicitud.', 1;
+            IF EXISTS (
+                SELECT 1
+                FROM laboratorio.solicitud_detalle d
+                LEFT JOIN laboratorio.resultados r ON r.detalle_id = d.id
+                WHERE d.solicitud_id = @solicitud_id
+                  AND (d.estado <> 'PENDIENTE' OR d.codigo_muestra IS NOT NULL OR r.id IS NOT NULL)
+            )
+                THROW 50030, N'La solicitud ya tiene exámenes en proceso y no se puede modificar.', 1;
+
+            SELECT @subtotal = SUM(t.precio)
+            FROM @ex e
+            JOIN laboratorio.tipos_examen t ON t.id = e.tipo_examen_id;
+
+            IF @subtotal < @descuento
+                THROW 50024, N'El nuevo subtotal no puede ser menor al descuento aplicado.', 1;
+
+            DELETE FROM laboratorio.solicitud_detalle
+            WHERE solicitud_id = @solicitud_id;
+
+            INSERT INTO laboratorio.solicitud_detalle (solicitud_id, tipo_examen_id, precio_unitario)
+            SELECT @solicitud_id, t.id, t.precio
+            FROM @ex e
+            JOIN laboratorio.tipos_examen t ON t.id = e.tipo_examen_id;
+
+            UPDATE laboratorio.solicitudes_examen
+            SET observaciones = @observaciones,
+                subtotal = @subtotal,
+                total = @subtotal - @descuento,
+                updated_at = SYSUTCDATETIME()
+            WHERE id = @solicitud_id;
+        COMMIT;
+
+        SELECT @solicitud_id AS solicitud_id, @subtotal - @descuento AS total, 'PENDIENTE_PAGO' AS estado;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() <> 0 ROLLBACK;
+        THROW;
+    END CATCH
+END;
+GO
+
 CREATE OR ALTER PROCEDURE laboratorio.sp_anular_solicitud
     @solicitud_id INT,
     @motivo       NVARCHAR(300)

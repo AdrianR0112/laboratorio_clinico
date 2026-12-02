@@ -208,6 +208,17 @@ class SolicitudSchema(Schema):
             raise ValidationError("Exámenes duplicados.")
 
 
+class ActualizarSolicitudSchema(Schema):
+    examenes = fields.List(fields.Integer(validate=validate.Range(min=1)), required=True,
+                           validate=validate.Length(min=1, max=20))
+    observaciones = fields.String(load_default=None, allow_none=True, validate=validate.Length(max=500))
+
+    @validates("examenes")
+    def _unicos(self, v, **_):
+        if len(set(v)) != len(v):
+            raise ValidationError("Exámenes duplicados.")
+
+
 class SolicitudesQuery(PaginacionQuery):
     estado = fields.String(load_default=None, validate=validate.OneOf(["PENDIENTE_PAGO", "PAGADA", "EN_PROCESO", "COMPLETADA", "ANULADA"]))
     paciente_id = fields.Integer(load_default=None)

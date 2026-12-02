@@ -565,6 +565,30 @@
         ],
         "additionalProperties": false
       },
+      "ActualizarSolicitud": {
+        "type": "object",
+        "properties": {
+          "examenes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "observaciones": {
+            "type": "string",
+            "default": null,
+            "maxLength": 500,
+            "nullable": true
+          }
+        },
+        "required": [
+          "examenes"
+        ],
+        "additionalProperties": false
+      },
       "Motivo": {
         "type": "object",
         "properties": {
@@ -2160,6 +2184,30 @@
           }
         },
         "summary": "Detalle de la solicitud: exámenes, estado de cada uno y pagos.",
+        "tags": [
+          "examenes"
+        ]
+      },
+      "put": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActualizarSolicitud"
+              }
+            }
+          }
+        },
+        "summary": "Actualiza exámenes y observaciones de una solicitud propia aún no pagada.",
         "tags": [
           "examenes"
         ]

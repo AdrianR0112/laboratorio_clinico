@@ -4,7 +4,13 @@ from flask_smorest import Blueprint
 
 from ..db import azure
 from ..errors import ApiError
-from ..schemas import MotivoSchema, SolicitudesQuery, SolicitudSchema, TrabajoQuery
+from ..schemas import (
+    ActualizarSolicitudSchema,
+    MotivoSchema,
+    SolicitudesQuery,
+    SolicitudSchema,
+    TrabajoQuery,
+)
 from ..security import (es_solo_paciente, laboratorista_id, medico_id, paciente_id, requiere, tiene_rol,
                         verificar_pertenencia)
 from ..util import a_json, creado, filtros, pagina
@@ -72,6 +78,23 @@ def listar(q):
 @requiere()
 def obtener(solicitud_id):
     """Detalle de la solicitud: exámenes, estado de cada uno y pagos."""
+    return jsonify(solicitud_detalle(solicitud_id))
+
+
+@blp.route("/<int:solicitud_id>", methods=["PUT"])
+@blp.arguments(ActualizarSolicitudSchema)
+@requiere("PACIENTE")
+def actualizar(d, solicitud_id):
+    """Actualiza exámenes y observaciones de una solicitud propia aún no pagada."""
+    if not es_solo_paciente():
+        raise ApiError(403, "Solo el paciente puede modificar su solicitud.", "PROHIBIDO")
+    solicitud_detalle(solicitud_id)
+    azure.sp(
+        "laboratorio.sp_actualizar_solicitud",
+        solicitud_id=solicitud_id,
+        examenes_json=a_json([{"tipo_examen_id": x} for x in d["examenes"]]),
+        observaciones=d["observaciones"],
+    )
     return jsonify(solicitud_detalle(solicitud_id))
 
 

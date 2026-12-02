@@ -248,7 +248,7 @@ GO
 -- Solicitudes con estado de pago y avance de exámenes
 CREATE OR ALTER VIEW laboratorio.vw_solicitudes_resumen
 AS
-SELECT s.id AS solicitud_id, s.codigo, s.estado, s.prioridad, s.total, s.created_at,
+SELECT s.id AS solicitud_id, s.codigo, s.estado, s.prioridad, s.total, s.observaciones, s.created_at,
        p.id AS paciente_id, p.cedula, CONCAT(p.nombres, N' ', p.apellidos) AS paciente,
        CONCAT(m.nombres, N' ', m.apellidos) AS medico_solicitante,
        (SELECT COUNT(*) FROM laboratorio.solicitud_detalle d WHERE d.solicitud_id = s.id) AS total_examenes,

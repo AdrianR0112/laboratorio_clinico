@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'config.dart';
 import 'core/router.dart';
 import 'core/sesion.dart';
+import 'core/ui.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -25,6 +26,8 @@ class LaboratorioApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       routerConfig: router,
       theme: AppTheme.light,
+      builder: (context, child) =>
+          CapaConexion(child: child ?? const SizedBox.shrink()),
     );
   }
 }

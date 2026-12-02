@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -293,6 +295,156 @@ class Cargador<T> extends StatelessWidget {
         }
         return builder(c, d);
       },
+    );
+  }
+}
+
+class CapaConexion extends StatelessWidget {
+  const CapaConexion({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: Api.i.sinConexion,
+      builder: (context, sinConexion, _) => Stack(
+        fit: StackFit.expand,
+        children: [
+          AbsorbPointer(
+            absorbing: sinConexion,
+            child: ExcludeSemantics(excluding: sinConexion, child: child),
+          ),
+          if (sinConexion) const Positioned.fill(child: PantallaSinConexion()),
+        ],
+      ),
+    );
+  }
+}
+
+class PantallaSinConexion extends StatefulWidget {
+  const PantallaSinConexion({super.key});
+
+  @override
+  State<PantallaSinConexion> createState() => _PantallaSinConexionState();
+}
+
+class _PantallaSinConexionState extends State<PantallaSinConexion> {
+  Timer? _reloj;
+  bool _comprobando = false;
+  bool _reintentando = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _reloj = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) => unawaited(_comprobar()),
+    );
+  }
+
+  @override
+  void dispose() {
+    _reloj?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _comprobar({bool manual = false}) async {
+    if (_comprobando) return;
+    _comprobando = true;
+    if (manual) {
+      setState(() {
+        _reintentando = true;
+        _error = null;
+      });
+    }
+    try {
+      await Api.i.verificarConexion();
+    } on ApiException {
+      if (manual && mounted) {
+        setState(
+          () => _error =
+              'El servicio aún no está disponible. Inténtelo más tarde.',
+        );
+      }
+    } finally {
+      _comprobando = false;
+      if (manual && mounted) setState(() => _reintentando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.cloud_off,
+                        size: 64,
+                        color: theme.colorScheme.error,
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        'No se logró conectar',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'No fue posible acceder a los servicios de la aplicación. '
+                        'Compruebe su conexión o inténtelo más tarde.',
+                        textAlign: TextAlign.center,
+                      ),
+                      if (_error != null) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      FilledButton(
+                        onPressed: _reintentando
+                            ? null
+                            : () => _comprobar(manual: true),
+                        child: _reintentando
+                            ? const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text('Conectando...'),
+                                ],
+                              )
+                            : const Text('Reintentar'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

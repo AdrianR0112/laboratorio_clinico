@@ -43,7 +43,7 @@ definidas y documentadas:
 | Panel | `GET /api/citas`, `GET /api/solicitudes?estado=PENDIENTE_PAGO`, `GET /api/resultados`, `GET /api/tratamientos?estado=ACTIVO` | PACIENTE; cada bloque según `citas:ver_propias`, `pagos:ver_propios`, `resultados:ver_propios`, `tratamientos:ver_propios` | La API devuelve solo datos del propio paciente |
 | Reservar consulta médica gratuita | `GET /api/citas/medicos`, `GET /api/citas/franjas?medico_id=…`, `POST /api/citas` con `medico_id` | `citas:crear` | 409 `50010` si el médico ya tiene una consulta en ese horario o se agotó el cupo del centro |
 | Mis citas | `GET /api/citas`; cancelar: `GET /api/citas/{id}` + `POST /api/citas/{id}/cancelar` | `citas:ver_propias`; cancelar `citas:cancelar` | `If-Match` con el ETag de la cita |
-| Solicitar exámenes | `POST /api/solicitudes` | `pagos:ver_propios` | Independiente de las citas; no acepta `cita_id` |
+| Solicitar exámenes | `POST /api/solicitudes` (opcional `cita_id`) | `pagos:ver_propios` | |
 | Solicitudes y pagos | `GET /api/solicitudes`, `GET /api/solicitudes/{id}` | `pagos:ver_propios` | |
 | Pagar con PayPal | `POST /api/pagos` (`PAYPAL_SANDBOX`) → `checkout.url` en sandbox.paypal.com → la API recibe el retorno (`/api/pagos/paypal/retorno` o `/cancelado`) y vuelve a `#/paciente/solicitudes/{id}?pago=…`; "Verificar pago": `GET /api/pagos/{id}/estado` | `pagos:crear` | `Idempotency-Key`; la captura la hace la API |
 | Pagar por transferencia / QR | `POST /api/pagos`, `GET /api/pagos/{id}` (instrucciones), `GET /api/pagos/{id}/qr`, `POST /api/pagos/{id}/comprobante` | `pagos:crear` | `Idempotency-Key`; queda en verificación del laboratorio |

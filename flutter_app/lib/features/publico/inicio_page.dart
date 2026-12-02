@@ -10,8 +10,21 @@ import '../../theme/app_colors.dart';
 const _dias = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
 /// Portal público: información del laboratorio, horarios y acceso.
-class InicioPage extends StatelessWidget {
+class InicioPage extends StatefulWidget {
   const InicioPage({super.key});
+
+  @override
+  State<InicioPage> createState() => _InicioPageState();
+}
+
+class _InicioPageState extends State<InicioPage> {
+  late Future<Json> _laboratorio = _cargar();
+
+  Future<Json> _cargar() => Api.i
+      .get<Map>('/api/publico/laboratorio')
+      .then((m) => m.cast<String, dynamic>());
+
+  void _recargar() => setState(() => _laboratorio = _cargar());
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +52,8 @@ class InicioPage extends StatelessWidget {
         ),
         if (compacto) Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), child: accesos),
         Expanded(child: Cargador<Json>(
-        future: Api.i.get<Map>('/api/publico/laboratorio').then((m) => m.cast<String, dynamic>()),
+        future: _laboratorio,
+        onReintentar: _recargar,
         builder: (c, lab) => ListView(
           padding: EdgeInsets.all(compacto ? 16 : 32),
           children: [

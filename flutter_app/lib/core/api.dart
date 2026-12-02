@@ -60,12 +60,20 @@ class Api {
           h.next(o);
         },
         onResponse: (r, h) {
-          modoContingencia.value =
-              r.headers.value('x-data-source') == 'supabase';
+          sinConexion.value = false;
+          if (!r.requestOptions.path.startsWith('/health')) {
+            modoContingencia.value =
+                r.headers.value('x-data-source') == 'supabase';
+          }
           h.next(r);
         },
         onError: (e, h) async {
           final r = e.response;
+          if (_esFalloDeConexion(e) || (r?.statusCode ?? 0) >= 500) {
+            sinConexion.value = true;
+          } else if (r != null) {
+            sinConexion.value = false;
+          }
           final ruta = e.requestOptions.path;
           final noRenovar = const {
             '/api/auth/login',
@@ -109,8 +117,19 @@ class Api {
 
   /// true cuando la última respuesta vino de Supabase (Azure SQL caído).
   final ValueNotifier<bool> modoContingencia = ValueNotifier(false);
+  final ValueNotifier<bool> sinConexion = ValueNotifier(false);
 
   String nuevaClaveIdempotencia() => _uuid.v4().replaceAll('-', '');
+
+  bool _esFalloDeConexion(DioException e) =>
+      e.type == DioExceptionType.connectionError ||
+      e.type == DioExceptionType.connectionTimeout ||
+      e.type == DioExceptionType.receiveTimeout ||
+      e.type == DioExceptionType.sendTimeout;
+
+  Future<void> verificarConexion() async {
+    await _req<Object?>('GET', '/health/ready');
+  }
 
   Future<bool> _refrescar() async {
     try {
