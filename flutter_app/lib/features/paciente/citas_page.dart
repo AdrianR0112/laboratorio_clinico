@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,8 +17,44 @@ class CitasPage extends StatefulWidget {
 
 class _CitasPageState extends State<CitasPage> {
   late Future<List<Json>> _futuro = Api.i.items('/api/citas');
+  Timer? _reloj;
+  bool _actualizando = false;
+  bool _errorActualizacionMostrado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _reloj = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _actualizarAutomaticamente(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _reloj?.cancel();
+    super.dispose();
+  }
 
   void _recargar() => setState(() => _futuro = Api.i.items('/api/citas'));
+
+  Future<void> _actualizarAutomaticamente() async {
+    if (_actualizando) return;
+    _actualizando = true;
+    try {
+      final citas = await Api.i.items('/api/citas');
+      if (!mounted) return;
+      setState(() => _futuro = Future.value(citas));
+      _errorActualizacionMostrado = false;
+    } on ApiException catch (e) {
+      if (mounted && !_errorActualizacionMostrado) {
+        mostrarError(context, e);
+        _errorActualizacionMostrado = true;
+      }
+    } finally {
+      _actualizando = false;
+    }
+  }
 
   /// Cancelación con control optimista: se obtiene el ETag vigente y se envía en If-Match.
   Future<void> _cancelar(Json c) async {

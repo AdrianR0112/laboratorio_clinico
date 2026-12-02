@@ -27,13 +27,16 @@ class _ReservarPageState extends State<ReservarPage> {
   DateTime? _hasta;
   final _motivo = TextEditingController();
   bool _enviando = false;
+  bool _actualizando = false;
+  bool _errorActualizacionMostrado = false;
   Timer? _reloj;
 
   @override
   void initState() {
     super.initState();
-    _reloj = Timer.periodic(const Duration(seconds: 30), (_) {
+    _reloj = Timer.periodic(const Duration(seconds: 15), (_) {
       if (!mounted) return;
+      _actualizarDisponibilidad();
       setState(() {
         if (_franja != null &&
             !_inicioFranja(_franja!).isAfter(DateTime.now())) {
@@ -55,6 +58,11 @@ class _ReservarPageState extends State<ReservarPage> {
     );
   }
 
+  String _claveFranja(Json franja) {
+    final fechaFranja = DateTime.parse(franja['fecha'].toString());
+    return '${DateFormat('yyyy-MM-dd').format(fechaFranja)} ${hora(franja['hora_inicio'])}';
+  }
+
   @override
   void dispose() {
     _reloj?.cancel();
@@ -71,10 +79,42 @@ class _ReservarPageState extends State<ReservarPage> {
     final d = await Api.i.get<Map>('/api/citas/franjas');
     _desde = DateUtils.dateOnly(DateTime.parse(d['desde'].toString()));
     _hasta = DateUtils.dateOnly(DateTime.parse(d['hasta'].toString()));
-    return ((d['franjas'] as List?) ?? const [])
+    final franjas = ((d['franjas'] as List?) ?? const [])
         .cast<Map>()
         .map((m) => m.cast<String, dynamic>())
         .toList();
+    final citas = await Api.i.items('/api/citas');
+    final clavesReservadas = {
+      for (final cita in citas)
+        if (cita['estado'] != 'CANCELADA') _claveFranja(cita),
+    };
+    return franjas
+        .where((franja) => !clavesReservadas.contains(_claveFranja(franja)))
+        .toList();
+  }
+
+  Future<void> _actualizarDisponibilidad() async {
+    if (_actualizando) return;
+    _actualizando = true;
+    try {
+      final franjas = await _cargar();
+      if (!mounted) return;
+      setState(() {
+        _futuro = Future.value(franjas);
+        if (_franja != null &&
+            !franjas.any((f) => f['franja_id'] == _franja!['franja_id'])) {
+          _franja = null;
+        }
+      });
+      _errorActualizacionMostrado = false;
+    } on ApiException catch (e) {
+      if (mounted && !_errorActualizacionMostrado) {
+        mostrarError(context, e);
+        _errorActualizacionMostrado = true;
+      }
+    } finally {
+      _actualizando = false;
+    }
   }
 
   void _recargar() => setState(() {
@@ -94,6 +134,13 @@ class _ReservarPageState extends State<ReservarPage> {
       _recargar();
       return;
     }
+    final confirmado = await confirmar(
+      context,
+      'Confirmar reserva',
+      '¿Desea reservar la cita para el ${fecha(f['fecha'])} a las ${hora(f['hora_inicio'])}?',
+      accion: 'Reservar cita',
+    );
+    if (!confirmado || !mounted) return;
     setState(() => _enviando = true);
     try {
       final cita = await Api.i.post<Map>(
@@ -104,15 +151,29 @@ class _ReservarPageState extends State<ReservarPage> {
         },
       );
       if (!mounted) return;
-      final pedir = await confirmar(
-        context,
-        'Cita reservada ${cita['codigo']}',
-        'Su cita es el ${fecha(cita['fecha'])} a las ${hora(cita['hora_inicio'])}. '
-            'Recibirá la confirmación por correo.\n\n¿Desea elegir ahora los exámenes a realizarse?',
-        accion: 'Elegir exámenes',
+      final pedir = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('Cita reservada ${cita['codigo']}'),
+          content: Text(
+            'Su cita es el ${fecha(cita['fecha'])} a las ${hora(cita['hora_inicio'])}. '
+            'Recibirá la confirmación por correo.\n\n'
+            '¿Desea elegir ahora los exámenes a realizarse?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Ir a mis citas'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Elegir exámenes'),
+            ),
+          ],
+        ),
       );
       if (!mounted) return;
-      if (pedir) {
+      if (pedir == true) {
         final s = await dialogoNuevaSolicitud(
           context,
           citaId: cita['cita_id'] as int,
@@ -130,6 +191,13 @@ class _ReservarPageState extends State<ReservarPage> {
         mostrarMensaje(
           context,
           'Ese horario acaba de ocuparse por otro paciente. Elija otro horario.',
+          error: true,
+        );
+        _recargar();
+      } else if (e.codigo == 50012) {
+        mostrarMensaje(
+          context,
+          'Esta cuenta ya tiene una cita en ese horario. Se actualizará la disponibilidad.',
           error: true,
         );
         _recargar();
