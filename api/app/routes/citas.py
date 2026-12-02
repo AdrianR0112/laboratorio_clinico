@@ -7,7 +7,7 @@ from flask_smorest import Blueprint
 from ..db import azure, contingencia
 from ..db.concurrencia import transaccion
 from ..errors import ApiError
-from ..schemas import (CancelarCitaSchema, CitasQuery, EstadoCitaSchema, FranjasQuery, GenerarFranjasSchema,
+from ..schemas import (CancelarCitaSchema, CitasQuery, CitasVinculablesQuery, EstadoCitaSchema, FranjasQuery, GenerarFranjasSchema,
                        ReservaSchema)
 from ..security import es_solo_paciente, etag, if_match, paciente_id, requiere, verificar_pertenencia
 from ..util import con_contingencia, creado, filtros, pagina
@@ -80,13 +80,22 @@ def reservar(d):
 @blp.arguments(CitasQuery, location="query")
 @requiere()
 def listar(q):
-    """Citas propias (paciente) o todas (personal), con filtros."""
+    """Citas propias (paciente) o todas (personal), con filtros. Incluye la solicitud vigente vinculada a la cita
+    para consultar su código desde recepción. El pago pertenece a la solicitud."""
     pid = paciente_id() if es_solo_paciente() else q["paciente_id"]
 
     def desde_azure():
         cond, params = filtros([("v.paciente_id = ?", pid), ("v.estado = ?", q["estado"]), ("v.fecha = ?", q["fecha"])])
         base = ("SELECT v.cita_id, v.codigo, v.estado, v.motivo, v.canal, v.fecha, v.hora_inicio, v.hora_fin, "
-                "v.paciente_id, v.cedula, v.paciente FROM agenda.vw_citas_detalle v WHERE 1=1" + cond)
+                "v.paciente_id, v.cedula, v.paciente, sol.solicitud_id, sol.solicitud_codigo, sol.solicitud_estado, "
+                "sol.total_examenes, sol.examenes_con_muestra "
+                "FROM agenda.vw_citas_detalle v "
+                "OUTER APPLY (SELECT TOP (1) s.id AS solicitud_id, s.codigo AS solicitud_codigo, s.estado AS solicitud_estado, "
+                "  (SELECT COUNT(*) FROM laboratorio.solicitud_detalle d WHERE d.solicitud_id = s.id) AS total_examenes, "
+                "  (SELECT COUNT(*) FROM laboratorio.solicitud_detalle d WHERE d.solicitud_id = s.id "
+                "     AND d.codigo_muestra IS NOT NULL) AS examenes_con_muestra "
+                "  FROM laboratorio.solicitudes_examen s WHERE s.cita_id = v.cita_id AND s.estado <> 'ANULADA' "
+                "  ORDER BY s.id DESC) sol WHERE 1=1" + cond)
         return pagina(base, params, "v.fecha DESC, v.hora_inicio DESC", q["page"], q["size"])
 
     def desde_supabase():
@@ -96,6 +105,21 @@ def listar(q):
         return {"items": items, "page": 1, "size": len(items), "total": len(items)}
 
     return jsonify(con_contingencia(desde_azure, desde_supabase))
+
+
+@blp.route("/vinculables")
+@blp.arguments(CitasVinculablesQuery, location="query")
+@requiere("MEDICO", "LABORATORISTA", "ADMIN")
+def vinculables(q):
+    """Citas activas de hoy o futuras, sin solicitud vigente, para elegir un vínculo explícito."""
+    return jsonify(azure.consulta(
+        "SELECT c.id AS cita_id, c.codigo, c.estado, c.motivo, f.fecha, f.hora_inicio "
+        "FROM agenda.citas c JOIN agenda.franjas_horarias f ON f.id = c.franja_id "
+        "WHERE c.paciente_id = ? AND c.estado IN ('RESERVADA','CONFIRMADA') "
+        "AND f.fecha >= CAST(dbo.fn_ahora_local() AS DATE) "
+        "AND NOT EXISTS (SELECT 1 FROM laboratorio.solicitudes_examen s "
+        "WHERE s.cita_id = c.id AND s.estado <> 'ANULADA') ORDER BY f.fecha, f.hora_inicio, c.id",
+        q["paciente_id"]))
 
 
 @blp.route("/<int:cita_id>")
@@ -119,6 +143,6 @@ def cancelar(d, cita_id):
 @blp.arguments(EstadoCitaSchema)
 @requiere("LABORATORISTA", "ADMIN")
 def cambiar_estado(d, cita_id):
-    """Cambia el estado (CONFIRMADA, ATENDIDA, NO_ASISTIO). Requiere If-Match (control optimista)."""
+    """Registra llegada (CONFIRMADA) o inasistencia. ATENDIDA es automática. Requiere If-Match."""
     azure.sp("agenda.sp_actualizar_estado_cita", cita_id=cita_id, estado_nuevo=d["estado"], row_ver=if_match(True))
     return _con_etag(_cita(cita_id))

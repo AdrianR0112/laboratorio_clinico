@@ -502,7 +502,6 @@
             "type": "string",
             "enum": [
               "CONFIRMADA",
-              "ATENDIDA",
               "NO_ASISTIO"
             ]
           }
@@ -538,8 +537,8 @@
           },
           "descuento": {
             "type": "number",
-            "default": 0.0,
-            "minimum": 0.0
+            "default": 0,
+            "minimum": 0
           },
           "observaciones": {
             "type": "string",
@@ -577,8 +576,8 @@
           "valor_numerico": {
             "type": "number",
             "default": null,
-            "minimum": -99999999.0,
-            "maximum": 99999999.0,
+            "minimum": -99999999,
+            "maximum": 99999999,
             "nullable": true
           },
           "valor_texto": {
@@ -932,8 +931,8 @@
           },
           "precio": {
             "type": "number",
-            "minimum": 0.0,
-            "maximum": 99999.0
+            "minimum": 0,
+            "maximum": 99999
           },
           "tipo_muestra": {
             "type": "string",
@@ -1016,6 +1015,26 @@
         },
         "required": [
           "nombre"
+        ],
+        "additionalProperties": false
+      },
+      "VinculoCita": {
+        "type": "object",
+        "properties": {
+          "cita_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "cita_anterior_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          }
+        },
+        "required": [
+          "cita_anterior_id",
+          "cita_id"
         ],
         "additionalProperties": false
       }
@@ -1874,7 +1893,7 @@
             "$ref": "#/components/responses/DEFAULT_ERROR"
           }
         },
-        "summary": "Citas propias (paciente) o todas (personal), con filtros.",
+        "summary": "Citas propias (paciente) o todas (personal), con filtros. Incluye la solicitud vigente vinculada a la cita\npara consultar su código desde recepción. El pago pertenece a la solicitud.",
         "tags": [
           "citas"
         ]
@@ -1961,7 +1980,7 @@
             }
           }
         },
-        "summary": "Cambia el estado (CONFIRMADA, ATENDIDA, NO_ASISTIO). Requiere If-Match (control optimista).",
+        "summary": "Registra llegada (CONFIRMADA) o inasistencia. ATENDIDA es automática. Requiere If-Match.",
         "tags": [
           "citas"
         ]
@@ -2223,7 +2242,7 @@
             "$ref": "#/components/responses/DEFAULT_ERROR"
           }
         },
-        "summary": "Lista de trabajo del laboratorio: exámenes pagados pendientes de muestra o de resultado.\nLos resultados ya registrados salen de esta lista y se validan en GET /api/resultados?estado=BORRADOR.\nOrden: de la solicitud más antigua a la más reciente.\nFiltros: buscar (paciente, cédula, solicitud o examen), etapa (MUESTRA | RESULTADO) y área.",
+        "summary": "Lista de trabajo del laboratorio: exámenes pagados pendientes de muestra o de resultado.\nLos resultados ya registrados salen de esta lista y se validan en GET /api/resultados?estado=BORRADOR.\nOrden: de la solicitud más reciente a la más antigua (exámenes de una misma solicitud, juntos).\nFiltros: buscar (paciente, cédula, solicitud o examen), etapa (MUESTRA | RESULTADO) y área.",
         "tags": [
           "examenes"
         ]
@@ -2401,14 +2420,14 @@
     "/api/resultados/{resultado_id}/pdf": {
       "get": {
         "responses": {
-          "default": {
-            "$ref": "#/components/responses/DEFAULT_ERROR"
-          },
           "200": {
             "description": "Informe PDF",
             "content": {
               "application/pdf": {}
             }
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
           }
         },
         "summary": "Descarga el informe del resultado en PDF (registra la descarga para trazabilidad).",
@@ -3623,6 +3642,71 @@
           "admin"
         ]
       }
+    },
+    "/api/citas/vinculables": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "paciente_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Citas activas de hoy o futuras, sin solicitud vigente, para elegir un vínculo explícito.",
+        "tags": [
+          "citas"
+        ]
+      }
+    },
+    "/api/solicitudes/{solicitud_id}/cita": {
+      "put": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VinculoCita"
+              }
+            }
+          }
+        },
+        "summary": "Vincula, cambia o quita la cita antes de tomar muestras, sin modificar exámenes ni pagos.",
+        "description": "cita_anterior_id debe coincidir con el vínculo leído (null si no tenía cita).",
+        "tags": [
+          "examenes"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "solicitud_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
     }
   },
   "tags": [

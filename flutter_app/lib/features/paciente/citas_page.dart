@@ -158,7 +158,7 @@ class _CitasPageState extends State<CitasPage> {
                         runSpacing: 8,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          EstadoChip(x['estado']),
+                          EstadoChip(x['estado'], texto: etiquetaCita(x['estado'])),
                           if (activa) ...[
                             const SizedBox(width: 8),
                             TextButton(

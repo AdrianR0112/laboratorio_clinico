@@ -184,7 +184,16 @@ class CancelarCitaSchema(Schema):
 
 
 class EstadoCitaSchema(Schema):
-    estado = fields.String(required=True, validate=validate.OneOf(["CONFIRMADA", "ATENDIDA", "NO_ASISTIO"]))
+    estado = fields.String(required=True, validate=validate.OneOf(["CONFIRMADA", "NO_ASISTIO"]))
+
+
+class CitasVinculablesQuery(Schema):
+    paciente_id = fields.Integer(required=True, validate=validate.Range(min=1))
+
+
+class VinculoCitaSchema(Schema):
+    cita_id = fields.Integer(required=True, allow_none=True, validate=validate.Range(min=1))
+    cita_anterior_id = fields.Integer(required=True, allow_none=True, validate=validate.Range(min=1))
 
 
 # --------------------------------------------------------------------------- solicitudes / resultados

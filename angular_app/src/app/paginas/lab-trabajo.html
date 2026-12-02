@@ -7,7 +7,7 @@
 <button class="boton secundario compacto limpiar-filtros" type="button" [disabled]="!filtrando()" (click)="limpiar()"><mat-icon aria-hidden="true">filter_alt_off</mat-icon>Limpiar filtros</button>
 </section>
 <lab-avisos [cargando]="auto.inicial()" [error]="auto.error()" /><section class="panel">
-<div class="panel-titulo"><div><h2>Exámenes por procesar</h2><p>Las solicitudes más antiguas aparecen primero. Al guardar un resultado, el examen pasa a <strong>Por validar</strong>.</p></div><a class="boton secundario compacto" routerLink="/laboratorio/validar"><mat-icon aria-hidden="true">fact_check</mat-icon>Ir a Por validar</a></div>
+<div class="panel-titulo"><div><h2>Exámenes por procesar</h2><p>Las solicitudes más recientes aparecen primero. Al guardar un resultado, el examen pasa a <strong>Por validar</strong>.</p></div><a class="boton secundario compacto" routerLink="/laboratorio/validar"><mat-icon aria-hidden="true">fact_check</mat-icon>Ir a Por validar</a></div>
 @if (items().length) {
 <div class="tabla-scroll" tabindex="0" role="region" aria-label="Exámenes pendientes">
 <table class="tabla-lab"><thead><tr><th scope="col">Examen</th><th scope="col">Paciente</th><th scope="col">Solicitud</th><th scope="col">Muestra</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead><tbody>

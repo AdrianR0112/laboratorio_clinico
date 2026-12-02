@@ -122,3 +122,6 @@ input::placeholder { color: #7d8c9f; opacity: 1; }
 }
 @media(prefers-reduced-motion:reduce) { .boton { transition: none; } }
 
+.solo-icono { padding: 8px; min-width: 36px; }
+.solo-icono mat-icon { margin: 0; }
+.tabla-lab td small.texto-largo { min-width: 0; }

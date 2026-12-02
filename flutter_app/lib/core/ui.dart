@@ -147,9 +147,22 @@ Color fondoEstado(String? estado) {
   }
 }
 
+/// Texto de una cita para el paciente: CONFIRMADA significa que el laboratorio registró su llegada.
+String etiquetaCita(String? estado) => const {
+      'RESERVADA': 'RESERVADA',
+      'CONFIRMADA': 'EN EL LABORATORIO',
+      'ATENDIDA': 'ATENDIDA',
+      'NO_ASISTIO': 'NO ASISTIÓ',
+      'CANCELADA': 'CANCELADA',
+    }[estado] ??
+    (estado ?? '—').replaceAll('_', ' ');
+
 class EstadoChip extends StatelessWidget {
-  const EstadoChip(this.estado, {super.key});
+  const EstadoChip(this.estado, {super.key, this.texto});
   final String? estado;
+
+  /// Texto a mostrar en lugar del código de estado (opcional).
+  final String? texto;
 
   @override
   Widget build(BuildContext context) {
@@ -158,7 +171,7 @@ class EstadoChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
-      child: Text((estado ?? '—').replaceAll('_', ' '),
+      child: Text(texto ?? (estado ?? '—').replaceAll('_', ' '),
           style: TextStyle(color: c, fontWeight: FontWeight.w600, fontSize: 12)),
     );
   }

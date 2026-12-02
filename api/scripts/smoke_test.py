@@ -191,18 +191,18 @@ def main():
     paso("Paciente consulta sus tratamientos", lista["total"] >= 1)
 
     print("7. Control optimista en citas (ETag / If-Match)")
-    f2 = franjas[len(franjas) // 2 + 3]
+    # La segunda reserva debe ser de otro día. El control de versión no depende de registrar una llegada futura.
+    f2 = next(f for f in franjas if f['fecha'] != cita['fecha'])
     r = req("POST", "/api/citas", tp, esperado=201, json={"franja_id": f2["franja_id"]})
     c2, etag_viejo = r.json(), r.headers["ETag"]
-    req("PATCH", f"/api/citas/{c2['cita_id']}/estado", tl, esperado=200, headers={"If-Match": etag_viejo},
-        json={"estado": "CONFIRMADA"})
+    r = req("POST", f"/api/citas/{c2['cita_id']}/cancelar", tp, esperado=200, headers={"If-Match": etag_viejo},
+            json={"motivo": "Prueba de control optimista"})
+    paso("Cancelación con ETag vigente", r.json()["estado"] == "CANCELADA")
     req("POST", f"/api/citas/{c2['cita_id']}/cancelar", tp, esperado=409, headers={"If-Match": etag_viejo},
         json={"motivo": "datos desactualizados"})
     paso("Cancelación con ETag obsoleto -> 409", True)
     etag = req("GET", f"/api/citas/{c2['cita_id']}", tp, esperado=200).headers["ETag"]
-    r = req("POST", f"/api/citas/{c2['cita_id']}/cancelar", tp, esperado=200, headers={"If-Match": etag},
-            json={"motivo": "Prueba"})
-    paso("Cancelación con ETag vigente", r.json()["estado"] == "CANCELADA")
+    paso("La cancelación cambia la versión de la cita", etag != etag_viejo)
 
     print("8. Administración y trazabilidad")
     ta = login("admin@bioandes.test")

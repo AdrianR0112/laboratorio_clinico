@@ -13,6 +13,7 @@ import { MatInputModule } from '@angular/material/input';
 import { ApiError, ApiService, Json } from '../core/api.service';
 import { dinero } from './formato';
 import { TipoCampo } from './reglas-entrada';
+import { SelectorCita } from './selector-cita';
 
 // ------------------------------------------------------------------ texto simple
 export interface DatosTexto { titulo: string; etiqueta: string; minimo?: number; maximo?: number; tipo?: TipoCampo; lineas?: number; }
@@ -60,10 +61,11 @@ export class DialogoConfirmar {
 // ------------------------------------------------------------------ nueva solicitud de exámenes
 @Component({
   imports: [CampoDirective, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatCheckboxModule,
-            FormsModule],
+            FormsModule, SelectorCita],
   template: `
     <h2 mat-dialog-title>Nueva solicitud · {{ d.pacienteNombre }}</h2>
     <mat-dialog-content class="cont">
+      <app-selector-cita [pacienteId]="d.pacienteId" [(citaId)]="citaId" [bloqueado]="enviando()" />
       <mat-form-field class="full"><mat-label>Filtrar exámenes</mat-label><input appCampo="texto" [campoMax]="80" matInput [(ngModel)]="filtro"></mat-form-field>
       <div class="lista">
         @for (e of filtrados(); track e.id) {
@@ -78,7 +80,7 @@ export class DialogoConfirmar {
       <mat-form-field class="full"><mat-label>Observaciones (opcional)</mat-label><input appCampo="texto" [campoMax]="500" matInput [(ngModel)]="obs"></mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Cancelar</button>
+      <button mat-button mat-dialog-close [disabled]="enviando()">Cancelar</button>
       <button mat-flat-button [disabled]="!sel.size || enviando()" (click)="crear()">Crear solicitud</button>
     </mat-dialog-actions>`,
   styles: `.cont { width: 620px; max-width: 100%; } .full { width: 100%; } .lista { max-height: 320px; overflow: auto; display: flex; flex-direction: column; }
@@ -86,7 +88,8 @@ export class DialogoConfirmar {
 })
 export class DialogoSolicitud {
   @ViewChildren(CampoDirective) protected campos?: QueryList<CampoDirective>;
-  protected d = inject<{ pacienteId: number; pacienteNombre: string; citaId?: number }>(MAT_DIALOG_DATA);
+  protected d = inject<{ pacienteId: number; pacienteNombre: string }>(MAT_DIALOG_DATA);
+  protected citaId: number | null = null;
   private api = inject(ApiService);
   private ref = inject(MatDialogRef<DialogoSolicitud>);
   protected examenes = signal<Json[]>([]);
@@ -111,14 +114,16 @@ export class DialogoSolicitud {
     if (this.enviando() || !validarCampos(this.campos)) return;
     if (!this.sel.size || this.sel.size > 20 || [...this.sel].some(id => !this.examenes().some(e => e['id'] === id))) return this.api.ok('Selecciona entre 1 y 20 exámenes del catálogo.');
     this.enviando.set(true);
+    this.ref.disableClose = true;
     let r: Json | null = null;
     await this.api.ejecutar(async () => {
       r = await this.api.post('/api/solicitudes', {
         examenes: [...this.sel], paciente_id: this.d.pacienteId,
-        ...(this.d.citaId ? { cita_id: this.d.citaId } : {}), ...(this.obs.trim() ? { observaciones: this.obs.trim() } : {}),
+        ...(this.citaId ? { cita_id: this.citaId } : {}), ...(this.obs.trim() ? { observaciones: this.obs.trim() } : {}),
       });
     }, 'Solicitud creada');
     this.enviando.set(false);
+    this.ref.disableClose = false;
     if (r) this.ref.close(r);
   }
 }

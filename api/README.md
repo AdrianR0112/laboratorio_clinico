@@ -18,6 +18,30 @@ docker compose up -d --build
 
 ## Pruebas incluidas
 
+Recepción y vínculos opcionales (sin conexiones externas): `python -m unittest discover -s tests -v`.
+Las pruebas SQL con datos ficticios están en `database/tests/probar_recepcion.ps1`; crean una base local aislada.
+
+### Agenda de recepción
+
+Las citas son gratuitas. La agenda registra llegadas e inasistencias; los cobros pertenecen a las solicitudes.
+La toma de muestras se realiza desde Lista de trabajo. `ATENDIDA` es automática cuando se registra una
+muestra de la solicitud vinculada el día de la cita; no significa que los resultados estén terminados.
+No se permite marcar inasistencia después de registrar llegada, ni marcar atención manualmente.
+
+En la ficha del paciente, **Nueva solicitud** permite elegir una cita de forma opcional. En una solicitud
+pendiente de pago o pagada, **Gestionar cita** permite vincular, cambiar o quitar la cita antes de tomar muestras.
+No se vincula por coincidencia de paciente y fecha. Cancelar una cita no cambia la solicitud ni sus pagos.
+Confirmar el pago tampoco registra la llegada: esa acción pertenece exclusivamente a recepción.
+
+- `GET /api/citas/vinculables?paciente_id=…`: citas activas de hoy o futuras sin solicitud vigente (personal).
+- `PUT /api/solicitudes/{id}/cita`: `{ "cita_id": 123, "cita_anterior_id": null }`.
+  Enviar `cita_id: null` para desvincular y el vínculo anterior leído para evitar sobrescribir cambios ajenos.
+- `PATCH /api/citas/{id}/estado`: solo `CONFIRMADA` (Llegó) y `NO_ASISTIO`, con `If-Match`.
+
+Para actualizar una instalación existente, ejecutar `13_flujo_citas.sql` si todavía no se aplicó, después
+`14_recepcion_solicitudes.sql`, y actualizar/reiniciar la API junto con Angular. El script 14 es reejecutable
+y no corrige automáticamente registros históricos.
+
 ```bash
 docker exec laboratorio-api python scripts/smoke_test.py            # flujo completo (34 verificaciones)
 docker exec laboratorio-api python scripts/prueba_concurrencia.py http://127.0.0.1:8000 20

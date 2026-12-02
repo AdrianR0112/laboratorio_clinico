@@ -65,7 +65,7 @@ class _PanelPacientePageState extends State<PanelPacientePage> {
                           leading: const Icon(Icons.event),
                           title: Text('${fecha(x['fecha'])} · ${hora(x['hora_inicio'])}'),
                           subtitle: Text('${x['codigo']} · ${x['motivo'] ?? ''}'),
-                          trailing: EstadoChip(x['estado']),
+                          trailing: EstadoChip(x['estado'], texto: etiquetaCita(x['estado'])),
                         ),
                     ]),
             ),

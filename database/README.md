@@ -28,6 +28,12 @@ database/
 
 ## Orden de ejecución
 
+Para la agenda de recepción y el vínculo opcional entre citas y solicitudes, aplicar
+`azure-sql/13_flujo_citas.sql` y después `azure-sql/14_recepcion_solicitudes.sql`.
+El script 14 reemplaza las transiciones del 13, valida los vínculos dentro de la transacción y conserva
+los pagos y registros históricos. Está incluido en `desplegar_azure.sh`.
+Las pruebas de regresión están en `tests/probar_recepcion.ps1` (SQL Server local, base aislada con datos ficticios).
+
 ### Azure SQL
 Conectarse a la base del proyecto (Azure Data Studio, SSMS o `sqlcmd`) y ejecutar en orden `00` → `07`, luego `09`.
 El `08` se ejecuta en **dos sesiones** siguiendo las instrucciones del propio script.
