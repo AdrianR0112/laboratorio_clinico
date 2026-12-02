@@ -34,6 +34,9 @@ class _NuevaSolicitudState extends State<_NuevaSolicitud> {
   final _form = GlobalKey<FormState>();
   final _obs = TextEditingController();
   String _filtro = '';
+  String _categoria = '';
+  bool _soloSeleccionados = false;
+  bool _soloAyuno = false;
   bool _enviando = false;
 
   @override
@@ -73,28 +76,96 @@ class _NuevaSolicitudState extends State<_NuevaSolicitud> {
             final total = examenes
                 .where((e) => _sel.contains(e['id']))
                 .fold<num>(0, (a, e) => a + (e['precio'] as num));
+            final categorias =
+                examenes
+                    .map((e) => '${e['categoria'] ?? ''}')
+                    .where((categoria) => categoria.isNotEmpty)
+                    .toSet()
+                    .toList()
+                  ..sort();
             final xs = examenes
                 .where(
-                  (e) => '${e['nombre']} ${e['categoria']}'
-                      .toLowerCase()
-                      .contains(_filtro),
+                  (e) =>
+                      '${e['nombre']} ${e['categoria']}'.toLowerCase().contains(
+                        _filtro.trim().toLowerCase(),
+                      ) &&
+                      (_categoria.isEmpty || e['categoria'] == _categoria) &&
+                      (!_soloAyuno || e['requiere_ayuno'] == true) &&
+                      (!_soloSeleccionados || _sel.contains(e['id'])),
                 )
                 .toList();
             return Column(
               children: [
-                TextField(
-                  inputFormatters: [sinEmojisInputFormatter],
-                  maxLength: 80,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'Filtrar exámenes',
-                  ),
-                  onChanged: (v) => setState(() => _filtro = v.toLowerCase()),
+                CampoBusqueda(
+                  valor: _filtro,
+                  hintText: 'Buscar examen o categoría',
+                  onChanged: (v) => setState(() => _filtro = v),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 220,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _categoria,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Categoría',
+                          prefixIcon: Icon(Icons.filter_list),
+                        ),
+                        items: [
+                          const DropdownMenuItem(
+                            value: '',
+                            child: Text('Todas'),
+                          ),
+                          for (final categoria in categorias)
+                            DropdownMenuItem(
+                              value: categoria,
+                              child: Text(
+                                categoria,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (v) => setState(() => _categoria = v ?? ''),
+                      ),
+                    ),
+                    FilterChip(
+                      label: const Text('Ayuno'),
+                      selected: _soloAyuno,
+                      onSelected: (v) => setState(() => _soloAyuno = v),
+                    ),
+                    FilterChip(
+                      label: const Text('Seleccionados'),
+                      selected: _soloSeleccionados,
+                      onSelected: (v) => setState(() => _soloSeleccionados = v),
+                    ),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _filtro = '';
+                        _categoria = '';
+                        _soloAyuno = false;
+                        _soloSeleccionados = false;
+                      }),
+                      child: const Text('Limpiar'),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 Expanded(
                   child: ListView(
                     children: [
+                      if (xs.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(
+                            'No hay exámenes que coincidan con los filtros.',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
                       for (final e in xs)
                         CheckboxListTile(
                           dense: true,

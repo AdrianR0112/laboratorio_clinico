@@ -299,6 +299,71 @@ class Cargador<T> extends StatelessWidget {
   }
 }
 
+class CampoBusqueda extends StatefulWidget {
+  const CampoBusqueda({
+    super.key,
+    required this.valor,
+    required this.onChanged,
+    this.hintText = 'Buscar',
+  });
+
+  final String valor;
+  final ValueChanged<String> onChanged;
+  final String hintText;
+
+  @override
+  State<CampoBusqueda> createState() => _CampoBusquedaState();
+}
+
+class _CampoBusquedaState extends State<CampoBusqueda> {
+  late final TextEditingController _controlador = TextEditingController(
+    text: widget.valor,
+  );
+
+  @override
+  void didUpdateWidget(CampoBusqueda oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.valor != widget.valor && _controlador.text != widget.valor) {
+      _controlador.value = TextEditingValue(
+        text: widget.valor,
+        selection: TextSelection.collapsed(offset: widget.valor.length),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controlador.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: _controlador,
+    maxLength: 100,
+    decoration: InputDecoration(
+      prefixIcon: const Icon(Icons.search),
+      hintText: widget.hintText,
+      counterText: '',
+      suffixIcon: _controlador.text.isEmpty
+          ? null
+          : IconButton(
+              tooltip: 'Limpiar búsqueda',
+              onPressed: () {
+                _controlador.clear();
+                widget.onChanged('');
+                setState(() {});
+              },
+              icon: const Icon(Icons.clear),
+            ),
+    ),
+    onChanged: (valor) {
+      setState(() {});
+      widget.onChanged(valor);
+    },
+  );
+}
+
 class CapaConexion extends StatelessWidget {
   const CapaConexion({super.key, required this.child});
 

@@ -21,6 +21,7 @@ class _ReservarPageState extends State<ReservarPage> {
   late Future<List<Json>> _futuro = Future.value([]);
   late Future<List<Json>> _medicosFuturo = Api.i.lista('/api/citas/medicos');
   Json? _medico;
+  String _buscarMedico = '';
   List<Json>? _franjasActualizadas;
   final _form = GlobalKey<FormState>();
   String? _dia;
@@ -408,62 +409,92 @@ class _ReservarPageState extends State<ReservarPage> {
         }),
         esVacio: (m) => m.isEmpty,
         vacio: 'No hay médicos disponibles para reservar consultas.',
-        builder: (context, medicos) => Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'La consulta médica es gratuita. Los exámenes se solicitan y pagan por separado.',
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<int>(
-                    initialValue: _medico?['medico_id'] as int?,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: '1. Médico tratante',
+        builder: (context, medicos) {
+          final query = _buscarMedico.trim().toLowerCase();
+          final coincidencias = medicos
+              .where(
+                (m) => '${m['medico']} ${m['especialidad']}'
+                    .toLowerCase()
+                    .contains(query),
+              )
+              .toList();
+          final medicosFiltrados = [...coincidencias];
+          if (_medico != null &&
+              !coincidencias.any(
+                (m) => m['medico_id'] == _medico!['medico_id'],
+              )) {
+            medicosFiltrados.insert(0, _medico!);
+          }
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'La consulta médica es gratuita. Los exámenes se solicitan y pagan por separado.',
                     ),
-                    items: [
-                      for (final m in medicos)
-                        DropdownMenuItem<int>(
-                          value: m['medico_id'] as int,
-                          child: Text(
-                            '${m['medico']} · ${m['especialidad'] ?? ''}',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: _enviando
-                        ? null
-                        : (id) {
-                            if (id == _medico?['medico_id']) return;
-                            setState(() {
-                              _medico = medicos.firstWhere(
-                                (m) => m['medico_id'] == id,
-                              );
-                              _dia = null;
-                              _franja = null;
-                              _franjasActualizadas = null;
-                              _futuro = _cargar();
-                            });
-                          },
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: _medico == null
-                  ? const Center(
-                      child: Text(
-                        'Seleccione un médico para consultar sus horarios.',
+                    const SizedBox(height: 12),
+                    CampoBusqueda(
+                      valor: _buscarMedico,
+                      hintText: 'Buscar médico o especialidad',
+                      onChanged: (v) => setState(() => _buscarMedico = v),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<int>(
+                      initialValue: _medico?['medico_id'] as int?,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Médico tratante',
                       ),
-                    )
-                  : cuerpo,
-            ),
-          ],
-        ),
+                      items: [
+                        for (final m in medicosFiltrados)
+                          DropdownMenuItem<int>(
+                            value: m['medico_id'] as int,
+                            child: Text(
+                              '${m['medico']} · ${m['especialidad'] ?? ''}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: _enviando || coincidencias.isEmpty
+                          ? null
+                          : (id) {
+                              if (id == _medico?['medico_id']) return;
+                              setState(() {
+                                _medico = medicos.firstWhere(
+                                  (m) => m['medico_id'] == id,
+                                );
+                                _dia = null;
+                                _franja = null;
+                                _franjasActualizadas = null;
+                                _futuro = _cargar();
+                              });
+                            },
+                    ),
+                    if (coincidencias.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text(
+                          'No hay médicos que coincidan con la búsqueda.',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: _medico == null
+                    ? const Center(
+                        child: Text(
+                          'Seleccione un médico para consultar sus horarios.',
+                        ),
+                      )
+                    : cuerpo,
+              ),
+            ],
+          );
+        },
       ),
     );
   }

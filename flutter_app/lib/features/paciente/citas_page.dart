@@ -23,6 +23,8 @@ class _CitasPageState extends State<CitasPage> {
   bool _errorActualizacionMostrado = false;
   bool _dialogoCancelacionAbierto = false;
   bool _actualizacionPendiente = false;
+  String _busqueda = '';
+  String _estado = '';
 
   @override
   void initState() {
@@ -115,12 +117,84 @@ class _CitasPageState extends State<CitasPage> {
         vacio: 'No tiene citas registradas.',
         builder: (c, citasIniciales) {
           final citas = _citasActualizadas ?? citasIniciales;
+          final estados =
+              citas
+                  .map((x) => x['estado']?.toString() ?? '')
+                  .where((estado) => estado.isNotEmpty)
+                  .toSet()
+                  .toList()
+                ..sort();
+          final query = _busqueda.trim().toLowerCase();
+          final filtradas = citas.where((x) {
+            final texto =
+                '${x['codigo']} ${x['medico']} ${x['motivo']} '
+                        '${x['fecha']} ${x['estado']} ${fecha(x['fecha'])}'
+                    .toLowerCase();
+            return texto.contains(query) &&
+                (_estado.isEmpty || x['estado'] == _estado);
+          }).toList();
           return ListView.separated(
             padding: const EdgeInsets.all(16),
-            itemCount: citas.length,
+            itemCount: filtradas.length + (filtradas.isEmpty ? 2 : 1),
             separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (c, i) {
-              final x = citas[i];
+              if (i == 0) {
+                return Column(
+                  children: [
+                    CampoBusqueda(
+                      valor: _busqueda,
+                      hintText: 'Buscar por código, médico, fecha o motivo',
+                      onChanged: (v) => setState(() => _busqueda = v),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _estado,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Estado de la cita',
+                              prefixIcon: Icon(Icons.filter_list),
+                            ),
+                            items: [
+                              const DropdownMenuItem(
+                                value: '',
+                                child: Text('Todos los estados'),
+                              ),
+                              for (final estado in estados)
+                                DropdownMenuItem(
+                                  value: estado,
+                                  child: Text(etiquetaCita(estado)),
+                                ),
+                            ],
+                            onChanged: (v) => setState(() => _estado = v ?? ''),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton.icon(
+                          onPressed: () => setState(() {
+                            _busqueda = '';
+                            _estado = '';
+                          }),
+                          icon: const Icon(Icons.clear_all),
+                          label: const Text('Limpiar'),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              }
+              if (filtradas.isEmpty) {
+                return const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    'No hay citas que coincidan con los filtros.',
+                    textAlign: TextAlign.center,
+                  ),
+                );
+              }
+              final x = filtradas[i - 1];
               final activa = ['RESERVADA', 'CONFIRMADA'].contains(x['estado']);
               return Card(
                 child: Padding(
