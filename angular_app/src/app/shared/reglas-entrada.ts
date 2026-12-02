@@ -109,7 +109,7 @@ export function validarValor(valor: unknown, r: ReglaCampo): string {
     case 'correo': if (!correoValido(s)) return 'Ingresa un correo válido.'; break;
     case 'clave':
       if (s.length < 8 || !/[A-Z]/.test(s) || !/[a-z]/.test(s) || !/[0-9]/.test(s)) {
-        return 'Usa 8–128 caracteres, con mayúscula, minúscula y número; se permiten signos ASCII.';
+        return 'Usa 8–64 caracteres, con mayúscula, minúscula y número; se permiten signos ASCII.';
       }
       break;
     case 'cedula': if (!/^(?:[0-9]{10}|[0-9]{13})$/.test(s)) return 'Usa 10 dígitos de cédula o 13 de RUC.'; break;

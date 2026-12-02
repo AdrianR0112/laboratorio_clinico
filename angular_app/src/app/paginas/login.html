@@ -177,7 +177,7 @@
             [class.field-error]="!!mensajeClave()"
             aria-live="polite"
           >
-            {{ mensajeClave() || 'Tu contraseña registrada, hasta 128 caracteres. Sin espacios ni emojis.' }}
+            {{ mensajeClave() || 'Tu contraseña registrada, hasta ' + maxClave + ' caracteres. Sin espacios ni emojis.' }}
           </p>
 
           <p id="caps-mensaje" class="caps-message" aria-live="polite">

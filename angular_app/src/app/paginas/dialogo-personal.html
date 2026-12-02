@@ -22,7 +22,6 @@
       </span>
     </label>
 
-    @if (f.rol !== 'ADMIN') {
     <div class="fila">
       <label class="campo" [class.invalido]="errores()['nombres']">
         <span>Nombres</span>
@@ -49,7 +48,6 @@
       </label>
     </div>
 
-    }
     <div class="fila">
       <label class="campo" [class.invalido]="errores()['email']">
         <span>Correo</span>
@@ -59,7 +57,7 @@
       <label class="campo" [class.invalido]="errores()['password']">
         <span>Contraseña inicial</span>
         <span class="caja">
-          <input appCampo="clave" [campoMax]="128" [campoRequerido]="true" [type]="verClave() ? 'text' : 'password'" [(ngModel)]="f.password" name="password" (ngModelChange)="limpiar('password')">
+          <input appCampo="clave" [campoMax]="64" [campoRequerido]="true" [type]="verClave() ? 'text' : 'password'" [(ngModel)]="f.password" name="password" (ngModelChange)="limpiar('password')">
           <button type="button" class="ver" (click)="verClave.set(!verClave())" [attr.aria-label]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
             <mat-icon aria-hidden="true">{{ verClave() ? 'visibility_off' : 'visibility' }}</mat-icon>
           </button>

@@ -112,7 +112,7 @@
                         <th>Tabla</th>
                         <th>Registro</th>
                         <th>Acción</th>
-                        <th>Usuario app</th>
+                        <th>Usuario</th>
                         <th>Instancia</th>
                         <th>Antes → después</th>
                     </tr>
@@ -131,7 +131,21 @@
                                 {{ a.accion }} · {{ etiquetaAccion(a.accion) }}
                             </span>
                         </td>
-                        <td class="muted">{{ a.usuario_app ?? '—' }}</td>
+                        <td class="usuario-celda">
+                            @if (a.usuario_app) {
+                            <span class="usuario-nombre">{{ a.nombre_persona ?? a.usuario_email ?? ('Cuenta #' + a.usuario_app) }}</span>
+                            @if (a.nombre_persona && a.usuario_email) {
+                            <small class="muted">{{ a.usuario_email }}</small>
+                            }
+                            @if ((a.cuentas_persona ?? 0) > 1) {
+                            <span class="tag-misma-persona" [title]="'Otras cuentas de esta persona: ' + a.otras_cuentas">
+                                Misma persona · {{ a.cuentas_persona }} cuentas
+                            </span>
+                            }
+                            } @else {
+                            <span class="muted">—</span>
+                            }
+                        </td>
                         <td>
                             @if (a.instancia_api) {
                             <span class="tag-instancia">{{ a.instancia_api }}</span>

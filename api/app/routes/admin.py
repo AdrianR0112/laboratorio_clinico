@@ -40,7 +40,13 @@ def replicacion():
 @requiere("ADMIN")
 def auditoria(q):
     cond, params = filtros([("tabla = ?", q["tabla"]), ("registro_id = ?", q["registro_id"])])
-    base = "SELECT * FROM auditoria.auditoria_cambios WHERE 1=1" + cond
+    base = ("SELECT * FROM (SELECT a.*, ur.email AS usuario_email, i.nombre_persona, i.cuentas_persona, i.otras_cuentas "
+            "FROM auditoria.auditoria_cambios a "
+            "LEFT JOIN seguridad.vw_usuarios_roles ur ON ur.usuario_id = TRY_CAST(a.usuario_app AS INT) "
+            "OUTER APPLY (SELECT TOP (1) v.nombre_persona, v.cuentas_persona, v.otras_cuentas "
+            "             FROM seguridad.vw_identidad_cuentas v "
+            "             WHERE v.usuario_id = TRY_CAST(a.usuario_app AS INT) "
+            "             ORDER BY v.cuentas_persona DESC) i) x WHERE 1=1" + cond)
     return jsonify(pagina(base, params, "id DESC", q["page"], q["size"]))
 
 

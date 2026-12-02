@@ -16,19 +16,50 @@
       </label>
       <label class="opcion estado"><input type="checkbox" name="activo" [(ngModel)]="f.activo" [disabled]="data.propio || bloqueado()"><span>Cuenta activa</span></label>
       <span class="ayuda">Una cuenta dada de baja conserva sus fichas e historial y puede reactivarse.</span>
-      <div class="roles">
-        @for (rol of roles; track rol) {
-          <label class="opcion" [class.no-disponible]="!permite(rol)">
-            <input type="checkbox" [name]="'rol-'+rol" [checked]="tiene(rol)" [disabled]="bloqueado() || !permite(rol) || (data.propio && rol==='ADMIN')" (change)="cambiarRol(rol,$any($event.target).checked)">
-            <span>{{ etiquetas[rol] }} @if (!permite(rol)) { <small>Sin perfil asociado</small> }</span>
-          </label>
-        }
+      <div class="rol-actual">
+        <span>Rol de la cuenta</span>
+        <strong>{{ etiquetas[rolActual()] ?? 'Sin rol' }}</strong>
       </div>
-      @if (data.propio) { <p class="ayuda">Tu cuenta debe conservar el acceso de administrador y permanecer activa.</p> }
+      @if (data.propio) { <p class="ayuda">No puedes cambiar el rol ni dar de baja tu propia cuenta.</p> }
     </fieldset>
+    @if (puedeCambiarRol()) {
+      <fieldset [disabled]="bloqueado()">
+        <legend>Cambiar rol</legend>
+        <p class="ayuda">El rol se reemplaza, no se suma. La ficha anterior se conserva como histórica.</p>
+        <div class="rejilla">
+          <label class="campo"><span>Nuevo rol</span>
+            <select name="nuevo-rol" [(ngModel)]="nuevoRol">
+              <option [ngValue]="null">Seleccionar</option>
+              @for (r of rolesDestino(); track r) { <option [ngValue]="r">{{ etiquetas[r] }}</option> }
+            </select>
+          </label>
+          @if (pideDatos('MEDICO')) {
+            <label class="campo"><span>Especialidad</span>
+              <select name="nuevo-especialidad" [(ngModel)]="nuevoEspecialidad">
+                <option [ngValue]="null">Seleccionar</option>
+                @for (e of data.especialidades; track e.id) { <option [ngValue]="e.id">{{ e.nombre }}</option> }
+              </select>
+            </label>
+          }
+          @if (pideDatos('MEDICO') || pideDatos('LABORATORISTA')) {
+            <label class="campo"><span>Registro profesional</span>
+              <input name="nuevo-registro" maxlength="30" [(ngModel)]="nuevoRegistro">
+            </label>
+          }
+          @if (pideDatos('LABORATORISTA')) {
+            <label class="campo"><span>Área (opcional)</span>
+              <input name="nuevo-area" maxlength="80" [(ngModel)]="nuevoArea">
+            </label>
+          }
+        </div>
+        <button type="button" class="secundario" (click)="cambiarRolCuenta()" [disabled]="!nuevoRol || guardando()">
+          Cambiar rol
+        </button>
+      </fieldset>
+    }
     @for (p of f.perfiles; track p.tipo + ':' + p.id) {
       <fieldset [disabled]="bloqueado()">
-        <legend>Datos de {{ etiquetas[p.tipo].toLowerCase() }}</legend>
+        <legend>Datos de {{ etiquetas[p.tipo].toLowerCase() }} @if (p.tipo !== rolActual()) { (histórica) }</legend>
         <div class="rejilla">
           <label class="campo"><span>Nombres</span><input appCampo="nombre" [campoMax]="100" [campoRequerido]="true" [name]="p.tipo+'-nombres'" [(ngModel)]="p.nombres"></label>
           <label class="campo"><span>Apellidos</span><input appCampo="nombre" [campoMax]="100" [campoRequerido]="true" [name]="p.tipo+'-apellidos'" [(ngModel)]="p.apellidos"></label>

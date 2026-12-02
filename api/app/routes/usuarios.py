@@ -11,7 +11,7 @@ from ..security import requiere
 from ..db.concurrencia import transaccion, _tomar
 from ..concurrencia import version_usuario, version_requerida, comprobar, version
 from ..util import creado, pagina, a_json
-from ..schemas_usuarios import AltaPersonalSchema, EditarUsuarioSchema
+from ..schemas_usuarios import AltaPersonalSchema, EditarUsuarioSchema, CambioRolSchema
 from .auth import HASH_METODO
 
 blp = Blueprint("usuarios", __name__, url_prefix="/api/usuarios", description="Gestión de usuarios y roles")
@@ -101,6 +101,8 @@ def _roles(u):
 def _validar_acceso(db, actual, nuevos, activo):
     if not nuevos:
         raise ApiError(422, "Asigne al menos un rol.", "VALIDACION")
+    if len(nuevos) != 1:
+        raise ApiError(422, "Cada cuenta tiene un solo rol. Para cambiarlo use «Cambiar rol».", "UN_SOLO_ROL")
     if actual['usuario_id']==g.usuario_id and (not activo or 'ADMIN' not in nuevos):
         raise ApiError(422, "No puede dar de baja su propia cuenta ni quitarse el acceso administrador.", "CUENTA_PROPIA")
     if actual['activo'] and 'ADMIN' in _roles(actual) and (not activo or 'ADMIN' not in nuevos):
@@ -221,6 +223,23 @@ def editar(d, usuario_id):
         db.sp("seguridad.sp_admin_editar_ficha", usuario_id=usuario_id,
               email=d['email'].strip().lower(), perfiles_json=a_json(d['perfiles']))
         _guardar_acceso(db, actual, nuevos, d['activo'])
+        return _respuesta_ficha(_ficha(db, usuario_id))
+
+
+@blp.route("/<int:usuario_id>/rol", methods=["PUT"])
+@blp.arguments(CambioRolSchema)
+@requiere("ADMIN")
+def cambiar_rol(d, usuario_id):
+    """Cambia el único rol de una cuenta de personal (lo reemplaza, no lo acumula)."""
+    recibida = version_requerida()
+    if usuario_id == g.usuario_id:
+        raise ApiError(422, "No puede cambiar el rol de su propia cuenta.", "CUENTA_PROPIA")
+    with _edicion(usuario_id) as db:
+        actual = _ficha(db, usuario_id)
+        comprobar(recibida, _version_ficha(actual))
+        db.sp("seguridad.sp_cambiar_rol_personal", usuario_id=usuario_id, rol_nuevo=d["rol"],
+              especialidad_id=d["especialidad_id"], registro_profesional=d["registro_profesional"],
+              area=d["area"])
         return _respuesta_ficha(_ficha(db, usuario_id))
 
 

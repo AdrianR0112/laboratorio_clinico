@@ -106,9 +106,6 @@ export class DialogoPersonal {
     if (this.f.rol !== 'MEDICO') delete cuerpo['especialidad_id'];
     if (this.f.rol !== 'LABORATORISTA') delete cuerpo['area'];
     if (this.f.rol === 'ADMIN') delete cuerpo['registro_profesional'];
-    if (this.f.rol === 'ADMIN') {
-      for (const campo of ['nombres','apellidos','cedula','telefono','area','especialidad_id','registro_profesional']) delete cuerpo[campo];
-    }
     const ok = await this.api.ejecutar(() => this.api.post('/api/usuarios/personal', cuerpo), 'Personal creado');
     this.enviando.set(false);
     this.ref.disableClose = false;
@@ -119,12 +116,12 @@ export class DialogoPersonal {
     const f = this.f;
     const errores: Record<string, string> = {};
     if (!['ADMIN', 'MEDICO', 'LABORATORISTA'].includes(f.rol)) errores['rol'] = 'Elige un rol válido.';
-    if (f.rol !== 'ADMIN' && !f.nombres.trim()) errores['nombres'] = 'Ingresa los nombres.';
-    if (f.rol !== 'ADMIN' && !f.apellidos.trim()) errores['apellidos'] = 'Ingresa los apellidos.';
-    if (f.rol !== 'ADMIN' && !/^\d{10}(\d{3})?$/.test(f.cedula.trim())) errores['cedula'] = 'Usa 10 dígitos, o 13 si es RUC.';
-    if (f.rol !== 'ADMIN' && f.telefono.trim() && !/^0\d{8,9}$/.test(f.telefono.trim())) errores['telefono'] = 'Ejemplo: 0991234567.';
+    if (!f.nombres.trim()) errores['nombres'] = 'Ingresa los nombres.';
+    if (!f.apellidos.trim()) errores['apellidos'] = 'Ingresa los apellidos.';
+    if (!/^\d{10}(\d{3})?$/.test(f.cedula.trim())) errores['cedula'] = 'Usa 10 dígitos, o 13 si es RUC.';
+    if (f.telefono.trim() && !/^0\d{8,9}$/.test(f.telefono.trim())) errores['telefono'] = 'Ejemplo: 0991234567.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) errores['email'] = 'Ingresa un correo válido.';
-    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,128}$/.test(f.password)) {
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,64}$/.test(f.password)) {
       errores['password'] = 'Mínimo 8 caracteres, con mayúscula, minúscula y número.';
     }
     if (f.rol === 'MEDICO' && !this.datos.especialidades.some(e => Number(e['id']) === Number(f.especialidad_id))) errores['especialidad_id'] = 'Elige una especialidad.';
@@ -177,10 +174,6 @@ export class Usuarios {
   });
 
   protected rolPrincipal(usuario: Json): string { return rolesDe(usuario)[0] ?? 'PACIENTE'; }
-  protected disponibles(usuario: Json): readonly string[] {
-    const asignados = new Set(rolesDe(usuario));
-    return this.roles.filter(rol => !asignados.has(rol) && (rol === 'ADMIN' || usuario[rol === 'MEDICO' ? 'medico_id' : rol === 'LABORATORISTA' ? 'laboratorista_id' : 'paciente_id']));
-  }
 
   cargar(): void {
     if (!validarCampos(this.campos) || (this.rol && !this.roles.includes(this.rol as typeof ROLES[number]))) return;
@@ -255,20 +248,6 @@ export class Usuarios {
     const id = Number(usuario['usuario_id']);
     await this.modificar(usuario, () => this.api.patch(`/api/usuarios/${id}/estado`, { activo }, { ifMatch: usuario['etag'] }),
       activo ? 'Cuenta activada' : 'Cuenta desactivada (sesiones revocadas)');
-  }
-  async agregarRol(usuario: Json, select: HTMLSelectElement): Promise<void> {
-    const rol = select.value;
-    select.value = '';
-    if (!rol || !this.disponibles(usuario).includes(rol)) return;
-    const id = Number(usuario['usuario_id']);
-    await this.modificar(usuario, () => this.api.enviarEtag('PUT', `/api/usuarios/${id}/roles`, { agregar: [rol] }, usuario['etag']),
-      `Rol ${etiquetaRol(rol)} asignado`);
-  }
-  async quitarRol(usuario: Json, rol: string): Promise<void> {
-    if (!rolesDe(usuario).includes(rol)) return;
-    const id = Number(usuario['usuario_id']);
-    await this.modificar(usuario, () => this.api.enviarEtag('PUT', `/api/usuarios/${id}/roles`, { quitar: [rol] }, usuario['etag']),
-      `Rol ${etiquetaRol(rol)} retirado`);
   }
 }
 

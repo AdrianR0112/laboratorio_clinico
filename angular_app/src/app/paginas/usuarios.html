@@ -101,10 +101,7 @@
               <td>
                 <div class="etiquetas">
                   @for (r of listaRoles(u); track r) {
-                    <button type="button" class="etiqueta" [attr.data-rol]="r" (click)="quitarRol(u, r)" [disabled]="ocupado() || (propio(u) && r==='ADMIN')" [attr.aria-label]="'Quitar rol ' + etiqueta(r)">
-                      {{ etiqueta(r) }}
-                      <mat-icon aria-hidden="true">close</mat-icon>
-                    </button>
+                    <span class="etiqueta" [attr.data-rol]="r">{{ etiqueta(r) }}</span>
                   }
                 </div>
               </td>

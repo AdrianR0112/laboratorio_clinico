@@ -60,15 +60,19 @@ class EditarUsuarioSchema(Schema):
 
 
 class AltaPersonalSchema(PersonalSchema):
-    # Un administrador sin perfil no dispone de columnas para estos datos.
-    cedula = Cedula(load_default='')
-    nombres = fields.String(load_default='', validate=[validate.Length(min=1,max=100), nombre])
-    apellidos = fields.String(load_default='', validate=[validate.Length(min=1,max=100), nombre])
+    # Toda cuenta de personal, incluido el administrador, queda ligada a una persona por su cédula.
+    cedula = Cedula(required=True)
+    nombres = fields.String(required=True, validate=[validate.Length(min=1,max=100), nombre])
+    apellidos = fields.String(required=True, validate=[validate.Length(min=1,max=100), nombre])
 
     @validates_schema
     def validar_identidad(self,d,**kw):
-        if d['rol']!='ADMIN' and not all(d.get(k) for k in ('cedula','nombres','apellidos')):
-            raise ValidationError('El personal clínico requiere cédula, nombres y apellidos.')
-        if d['rol']=='ADMIN' and any(d.get(k) for k in ('cedula','nombres','apellidos','telefono','area','registro_profesional','especialidad_id')):
-            raise ValidationError('La cuenta administrativa se crea con correo y contraseña, sin ficha clínica.')
+        if d['rol']=='ADMIN' and any(d.get(k) for k in ('area','registro_profesional','especialidad_id')):
+            raise ValidationError('La cuenta administrativa no lleva datos profesionales.')
 
+
+class CambioRolSchema(Schema):
+    rol = fields.String(required=True, validate=validate.OneOf(["MEDICO", "LABORATORISTA", "ADMIN"]))
+    especialidad_id = fields.Integer(load_default=None, allow_none=True, strict=True, validate=validate.Range(min=1))
+    registro_profesional = fields.String(load_default=None, allow_none=True, validate=validate.Regexp(r"^[A-Za-z0-9._/-]{3,30}$"))
+    area = fields.String(load_default=None, allow_none=True, validate=[validate.Length(max=80), texto])

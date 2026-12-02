@@ -636,3 +636,28 @@ h1 {
         grid-template-columns: 1fr;
     }
 }
+
+/* Usuario de la auditoría: nombre, correo y vínculo con otras cuentas */
+.usuario-celda .usuario-nombre {
+    display: block;
+    font-weight: 600;
+    color: #1f3b55;
+}
+
+.usuario-celda small {
+    display: block;
+    margin-top: 2px;
+}
+
+.tag-misma-persona {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    background: #fff4df;
+    border: 1px solid #f0c674;
+    color: #7a4a00;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: help;
+}

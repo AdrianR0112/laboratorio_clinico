@@ -26,15 +26,58 @@ export class DialogoUsuario {
   private inicial = JSON.stringify(this.f);
 
   protected bloqueado(): boolean { return this.data.lectura || this.guardando() || this.conflicto(); }
-  protected tiene(rol: string): boolean { return this.f['roles_lista'].includes(rol); }
-  protected permite(rol: string): boolean {
-    return rol === 'ADMIN' || this.tiene(rol) || this.f['perfiles'].some((p: Json) => p['tipo'] === rol);
+  protected nuevoRol: string | null = null;
+  protected nuevoEspecialidad: number | null = null;
+  protected nuevoRegistro = '';
+  protected nuevoArea = '';
+
+  protected rolActual(): string { return this.f['roles_lista'][0] ?? ''; }
+
+  protected puedeCambiarRol(): boolean {
+    return !this.data.lectura && !this.data.propio && ['ADMIN', 'MEDICO', 'LABORATORISTA'].includes(this.rolActual());
   }
-  protected cambiarRol(rol: string, marcado: boolean): void {
-    if (this.bloqueado() || !this.permite(rol) || (this.data.propio && rol === 'ADMIN')) return;
-    const actuales = new Set<string>(this.f['roles_lista']);
-    marcado ? actuales.add(rol) : actuales.delete(rol);
-    this.f['roles_lista'] = [...actuales];
+
+  protected rolesDestino(): string[] {
+    return ['MEDICO', 'LABORATORISTA', 'ADMIN'].filter(r => r !== this.rolActual());
+  }
+
+  /** Pide datos profesionales solo si la cuenta todavía no tiene ficha de ese tipo. */
+  protected pideDatos(rol: string): boolean {
+    return this.nuevoRol === rol && !this.f['perfiles'].some((p: Json) => p['tipo'] === rol);
+  }
+
+  protected async cambiarRolCuenta(): Promise<void> {
+    if (this.bloqueado() || !this.nuevoRol) return;
+    if (!this.etag) { this.error.set('Falta la versión de la cuenta. Cierra y vuelve a abrir la ficha.'); return; }
+    if (JSON.stringify(this.f) !== this.inicial) {
+      this.error.set('Guarda o descarta los cambios de la ficha antes de cambiar el rol.'); return;
+    }
+    if (this.pideDatos('MEDICO') && !this.nuevoEspecialidad) { this.error.set('Elige la especialidad.'); return; }
+    if ((this.pideDatos('MEDICO') || this.pideDatos('LABORATORISTA'))
+        && !/^[A-Za-z0-9._/-]{3,30}$/.test(this.nuevoRegistro.trim())) {
+      this.error.set('El registro profesional debe tener entre 3 y 30 caracteres, sin espacios.'); return;
+    }
+    const de = this.etiquetas[this.rolActual()], a = this.etiquetas[this.nuevoRol];
+    if (!confirm(`¿Cambiar el rol de ${de} a ${a}? El rol anterior se reemplaza y la persona deberá volver a iniciar sesión.`)) return;
+
+    this.guardando.set(true); this.ref.disableClose = true; this.error.set('');
+    try {
+      await this.api.enviarEtag('PUT', `/api/usuarios/${this.f['usuario_id']}/rol`, {
+        rol: this.nuevoRol,
+        especialidad_id: this.pideDatos('MEDICO') ? Number(this.nuevoEspecialidad) : null,
+        registro_profesional: this.pideDatos('MEDICO') || this.pideDatos('LABORATORISTA') ? this.nuevoRegistro.trim() : null,
+        area: this.pideDatos('LABORATORISTA') ? (this.nuevoArea.trim() || null) : null,
+      }, this.etag);
+      this.api.ok(`Rol cambiado a ${a}`);
+      this.ref.close(true);
+    } catch (e) {
+      if (e instanceof ApiError && (e.conflictoConcurrencia || e.status === 428)) {
+        this.conflicto.set(true);
+        this.error.set('Otra sesión modificó esta cuenta. Carga la versión actual antes de cambiar el rol.');
+      } else {
+        this.error.set(e instanceof Error ? e.message : 'No se pudo cambiar el rol.');
+      }
+    } finally { this.guardando.set(false); }
   }
   protected cerrar(): void {
     if (this.guardando()) return;

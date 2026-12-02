@@ -30,7 +30,7 @@ export class Login {
   private readonly route = inject(ActivatedRoute);
 
   protected readonly maxCorreo = 150;
-  protected readonly maxClave = 128;
+  protected readonly maxClave = 64;
   protected readonly minClave = 1;
 
   protected readonly correo = signal('');

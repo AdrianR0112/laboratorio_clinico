@@ -47,6 +47,10 @@ interface CambioAuditoria {
     registro_id: number;
     accion: 'I' | 'U' | 'D' | string;
     usuario_app: string | null;
+    usuario_email: string | null;
+    nombre_persona: string | null;
+    cuentas_persona: number | null;
+    otras_cuentas: string | null;
     instancia_api: string | null;
     valores_antes: string | Record<string, unknown> | null;
     valores_despues: string | Record<string, unknown> | null;

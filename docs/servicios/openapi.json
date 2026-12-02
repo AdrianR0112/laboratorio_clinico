@@ -211,18 +211,15 @@
             "writeOnly": true
           },
           "cedula": {
-            "type": "string",
-            "default": ""
+            "type": "string"
           },
           "nombres": {
             "type": "string",
-            "default": "",
             "minLength": 1,
             "maxLength": 100
           },
           "apellidos": {
             "type": "string",
-            "default": "",
             "minLength": 1,
             "maxLength": 100
           },
@@ -253,7 +250,10 @@
           }
         },
         "required": [
+          "apellidos",
+          "cedula",
           "email",
+          "nombres",
           "password",
           "rol"
         ],
@@ -401,6 +401,41 @@
           "email",
           "perfiles",
           "roles"
+        ],
+        "additionalProperties": false
+      },
+      "CambioRol": {
+        "type": "object",
+        "properties": {
+          "rol": {
+            "type": "string",
+            "enum": [
+              "MEDICO",
+              "LABORATORISTA",
+              "ADMIN"
+            ]
+          },
+          "especialidad_id": {
+            "type": "integer",
+            "default": null,
+            "minimum": 1,
+            "nullable": true
+          },
+          "registro_profesional": {
+            "type": "string",
+            "default": null,
+            "pattern": "^[A-Za-z0-9._/-]{3,30}$",
+            "nullable": true
+          },
+          "area": {
+            "type": "string",
+            "default": null,
+            "maxLength": 80,
+            "nullable": true
+          }
+        },
+        "required": [
+          "rol"
         ],
         "additionalProperties": false
       },
@@ -1359,6 +1394,43 @@
             "$ref": "#/components/responses/DEFAULT_ERROR"
           }
         },
+        "tags": [
+          "usuarios"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "usuario_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/usuarios/{usuario_id}/rol": {
+      "put": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambioRol"
+              }
+            }
+          }
+        },
+        "summary": "Cambia el único rol de una cuenta de personal (lo reemplaza, no lo acumula).",
         "tags": [
           "usuarios"
         ]

@@ -29,9 +29,11 @@ def _ua():
 def _emitir_tokens(u: dict) -> dict:
     roles = [r for r in (u.get("roles") or "").split(",") if r]
     permisos = [p for p in (u.get("permisos") or "").split(",") if p]
+    # Solo el id de la ficha del rol actual: las fichas históricas no dan permisos
     claims = {"email": u["email"], "nombre": u.get("nombre_completo"), "roles": roles, "permisos": permisos,
-              "paciente_id": u.get("paciente_id"), "medico_id": u.get("medico_id"),
-              "laboratorista_id": u.get("laboratorista_id")}
+              "paciente_id": u.get("paciente_id") if "PACIENTE" in roles else None,
+              "medico_id": u.get("medico_id") if "MEDICO" in roles else None,
+              "laboratorista_id": u.get("laboratorista_id") if "LABORATORISTA" in roles else None}
     identidad = str(u["usuario_id"])
     access = create_access_token(identity=identidad, additional_claims=claims, fresh=True)
     refresh = create_refresh_token(identity=identidad, additional_claims={"email": u["email"]})
