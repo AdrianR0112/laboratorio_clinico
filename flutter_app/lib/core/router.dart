@@ -15,6 +15,7 @@ import '../features/paciente/tratamiento_detalle_page.dart';
 import '../features/paciente/tratamientos_page.dart';
 import '../features/publico/catalogo_page.dart';
 import '../features/publico/inicio_page.dart';
+import 'ui.dart';
 import 'sesion.dart';
 
 /// Portal público para pacientes. Rutas sin sesión: inicio, catálogo, login y registro.
@@ -87,8 +88,18 @@ final router = GoRouter(
   ],
   errorBuilder: (c, s) => Scaffold(
     appBar: AppBar(title: const Text('Página no encontrada')),
-    body: Center(
-      child: TextButton(onPressed: () => c.go('/'), child: const Text('Ir al inicio')),
+    body: Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: MigasPan(items: migasDeRuta(s.uri.path, 'Página no encontrada')),
+        ),
+        Expanded(
+          child: Center(
+            child: TextButton(onPressed: () => c.go('/'), child: const Text('Ir al inicio')),
+          ),
+        ),
+      ],
     ),
   ),
 );
@@ -99,21 +110,35 @@ class SinPermisoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Opción no disponible')),
-    body: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.lock_outline, size: 48),
-          const SizedBox(height: 12),
-          const Text(
-            'Su cuenta no tiene asignado el permiso para esta opción.\n'
-            'Comuníquese con el laboratorio si cree que es un error.',
-            textAlign: TextAlign.center,
+    body: Column(
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: MigasPan(items: [
+            ('Inicio', '/'),
+            ('Mi panel', '/paciente'),
+            ('Opción no disponible', null),
+          ]),
+        ),
+        Expanded(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_outline, size: 48),
+                const SizedBox(height: 12),
+                const Text(
+                  'Su cuenta no tiene asignado el permiso para esta opción.\n'
+                  'Comuníquese con el laboratorio si cree que es un error.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton(onPressed: () => context.go('/paciente'), child: const Text('Volver a mi panel')),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: () => context.go('/paciente'), child: const Text('Volver a mi panel')),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

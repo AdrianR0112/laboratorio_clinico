@@ -33,6 +33,10 @@ class InicioPage extends StatelessWidget {
         actions: compacto ? null : [accesos, const SizedBox(width: 24)],
       ),
       body: Column(children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: MigasPan(items: [('Inicio', null)]),
+        ),
         if (compacto) Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), child: accesos),
         Expanded(child: Cargador<Json>(
         future: Api.i.get<Map>('/api/publico/laboratorio').then((m) => m.cast<String, dynamic>()),

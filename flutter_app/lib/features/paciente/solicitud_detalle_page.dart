@@ -7,6 +7,7 @@ import '../../core/api.dart';
 import '../../core/sesion.dart';
 import '../../core/ui.dart';
 import '../../validador/validadores.dart';
+import 'dialogos.dart';
 
 /// Medios de pago disponibles para el paciente (el efectivo solo se registra en ventanilla).
 const _metodos = {
@@ -140,6 +141,37 @@ class _SolicitudDetallePageState extends State<SolicitudDetallePage> {
 
   void _recargar() => setState(() => _futuro = _cargar());
 
+  Future<void> _editar(Json sol) async {
+    final actualizada = await dialogoEditarSolicitud(context, sol);
+    if (actualizada == null || !mounted) return;
+    _qr = null;
+    _qrPago = null;
+    setState(() => _futuro = Future.value(actualizada));
+  }
+
+  Future<void> _eliminar() async {
+    final confirmarEliminacion = await confirmar(
+      context,
+      'Eliminar solicitud',
+      'Se eliminará esta solicitud de la lista y no podrá pagarla. ¿Desea continuar?',
+      accion: 'Eliminar solicitud',
+    );
+    if (!confirmarEliminacion || !mounted) return;
+
+    setState(() => _enviando = true);
+    final ok = await ejecutar(
+      context,
+      () => Api.i.post<Map>(
+        '/api/solicitudes/${widget.id}/anular',
+        cuerpo: {'motivo': 'Eliminada por el paciente.'},
+      ),
+      exito: 'Solicitud eliminada',
+    );
+    if (!mounted) return;
+    setState(() => _enviando = false);
+    if (ok) context.go('/paciente/solicitudes');
+  }
+
   Future<void> _iniciarPago() async {
     if (!_metodosDisponibles.any((m) => m['codigo'] == _metodo)) {
       mostrarMensaje(
@@ -251,15 +283,16 @@ class _SolicitudDetallePageState extends State<SolicitudDetallePage> {
     final verResultados = s.puede('resultados:ver_propios');
     return Estructura(
       titulo: 'Solicitud de exámenes',
-      acciones: [
-        IconButton(onPressed: _recargar, icon: const Icon(Icons.refresh)),
-      ],
       child: Cargador<Json>(
         future: _futuro,
         onReintentar: _recargar,
         builder: (c, sol) {
           final pagos = (sol['pagos'] as List).cast<Map>();
           final pendiente = sol['estado'] == 'PENDIENTE_PAGO';
+          final pagoAbierto = pagos.any(
+            (p) => ['PENDIENTE', 'PROCESANDO'].contains(p['estado']),
+          );
+          final puedeModificar = pendiente && !pagoAbierto;
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -278,11 +311,32 @@ class _SolicitudDetallePageState extends State<SolicitudDetallePage> {
                     Dato('Prioridad', '${sol['prioridad']}'),
                     Dato('Creada', fechaHora(sol['created_at'])),
                     Dato('Total', dinero(sol['total'])),
+                    if (sol['observaciones'] != null &&
+                        '${sol['observaciones']}'.trim().isNotEmpty)
+                      Dato('Observaciones', '${sol['observaciones']}'),
                   ],
                 ),
               ),
               Seccion(
                 titulo: 'Exámenes',
+                accion: puedeModificar
+                    ? Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: _enviando ? null : () => _editar(sol),
+                            icon: const Icon(Icons.edit_outlined),
+                            label: const Text('Modificar'),
+                          ),
+                          TextButton.icon(
+                            onPressed: _enviando ? null : _eliminar,
+                            icon: const Icon(Icons.delete_outline),
+                            label: const Text('Eliminar'),
+                          ),
+                        ],
+                      )
+                    : null,
                 child: Column(
                   children: [
                     for (final e in (sol['examenes'] as List).cast<Map>())
@@ -301,6 +355,20 @@ class _SolicitudDetallePageState extends State<SolicitudDetallePage> {
                                 child: const Text('Ver resultado'),
                               )
                             : EstadoChip(e['estado']),
+                      ),
+                    if (pendiente && pagoAbierto)
+                      const Padding(
+                            padding: EdgeInsets.only(top: 12),
+                            child: Text(
+                              'No se puede modificar mientras haya un pago pendiente de confirmación.',
+                            ),
+                      ),
+                    if (!pendiente && sol['estado'] != 'ANULADA')
+                      const Padding(
+                            padding: EdgeInsets.only(top: 12),
+                            child: Text(
+                              'Solicitud bloqueada: después del pago no se puede modificar ni eliminar.',
+                            ),
                       ),
                   ],
                 ),
