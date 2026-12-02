@@ -33,7 +33,6 @@ class _CitasPageState extends State<CitasPage> {
   Widget build(BuildContext context) {
     return Estructura(
       titulo: 'Mis citas',
-      acciones: [IconButton(onPressed: _recargar, icon: const Icon(Icons.refresh))],
       fab: Sesion.instancia.puede('citas:crear')
           ? FloatingActionButton.extended(
               onPressed: () => context.go('/paciente/reservar'), icon: const Icon(Icons.add), label: const Text('Nueva cita'))

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,17 +23,54 @@ class _ReservarPageState extends State<ReservarPage> {
   final _form = GlobalKey<FormState>();
   String? _dia;
   Json? _franja;
+  DateTime? _desde;
+  DateTime? _hasta;
   final _motivo = TextEditingController();
   bool _enviando = false;
+  Timer? _reloj;
+
+  @override
+  void initState() {
+    super.initState();
+    _reloj = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!mounted) return;
+      setState(() {
+        if (_franja != null &&
+            !_inicioFranja(_franja!).isAfter(DateTime.now())) {
+          _franja = null;
+        }
+      });
+    });
+  }
+
+  DateTime _inicioFranja(Json franja) {
+    final fechaFranja = DateTime.parse(franja['fecha'].toString());
+    final partesHora = hora(franja['hora_inicio']).split(':');
+    return DateTime(
+      fechaFranja.year,
+      fechaFranja.month,
+      fechaFranja.day,
+      int.parse(partesHora[0]),
+      int.parse(partesHora[1]),
+    );
+  }
 
   @override
   void dispose() {
+    _reloj?.cancel();
     _motivo.dispose();
     super.dispose();
   }
 
+  List<Json> _franjasFuturas(List<Json> franjas) {
+    final ahora = DateTime.now();
+    return franjas.where((f) => _inicioFranja(f).isAfter(ahora)).toList();
+  }
+
   Future<List<Json>> _cargar() async {
     final d = await Api.i.get<Map>('/api/citas/franjas');
+    _desde = DateUtils.dateOnly(DateTime.parse(d['desde'].toString()));
+    _hasta = DateUtils.dateOnly(DateTime.parse(d['hasta'].toString()));
     return ((d['franjas'] as List?) ?? const [])
         .cast<Map>()
         .map((m) => m.cast<String, dynamic>())
@@ -46,6 +85,15 @@ class _ReservarPageState extends State<ReservarPage> {
   Future<void> _reservar() async {
     if (_franja == null || _form.currentState?.validate() != true) return;
     final f = _franja!;
+    if (!_inicioFranja(f).isAfter(DateTime.now())) {
+      mostrarMensaje(
+        context,
+        'Ese horario ya pasó. Elija una hora disponible.',
+        error: true,
+      );
+      _recargar();
+      return;
+    }
     setState(() => _enviando = true);
     try {
       final cita = await Api.i.post<Map>(
@@ -85,6 +133,13 @@ class _ReservarPageState extends State<ReservarPage> {
           error: true,
         );
         _recargar();
+      } else if (e.codigo == 50013) {
+        mostrarMensaje(
+          context,
+          'Ese horario ya pasó. Elija una hora disponible.',
+          error: true,
+        );
+        _recargar();
       } else {
         mostrarError(context, e);
       }
@@ -98,81 +153,146 @@ class _ReservarPageState extends State<ReservarPage> {
     final cuerpo = Cargador<List<Json>>(
       future: _futuro,
       onReintentar: _recargar,
-      esVacio: (l) => l.isEmpty,
+      esVacio: (l) => _franjasFuturas(l).isEmpty,
       vacio: 'No hay horarios disponibles en los próximos días.',
       builder: (c, franjas) {
         final dias = <String, List<Json>>{};
-        for (final f in franjas) {
+        for (final f in _franjasFuturas(franjas)) {
           (dias[f['fecha'] as String] ??= []).add(f);
         }
         _dia = dias.containsKey(_dia) ? _dia : dias.keys.first;
         final tema = Theme.of(c);
-        return ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('1. Elija el día', style: tema.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 92,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
+        final fechaSeleccionada = DateTime.parse(_dia!);
+        final horarios = dias[_dia]!;
+        final manana = horarios
+            .where(
+              (f) => int.parse(hora(f['hora_inicio']).split(':').first) < 12,
+            )
+            .toList();
+        final tarde = horarios
+            .where(
+              (f) => int.parse(hora(f['hora_inicio']).split(':').first) >= 12,
+            )
+            .toList();
+
+        Widget grupoHorarios(String titulo, List<Json> franjasDelDia) {
+          if (franjasDelDia.isEmpty) return const SizedBox.shrink();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(titulo, style: tema.textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
                 children: [
-                  for (final d in dias.keys)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        selected: d == _dia,
-                        onSelected: (_) => setState(() {
-                          _dia = d;
-                          _franja = null;
-                        }),
-                        label: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                DateFormat(
-                                  'EEE',
-                                  'es',
-                                ).format(DateTime.parse(d)).toUpperCase(),
-                              ),
-                              Text(
-                                DateFormat(
-                                  'd MMM',
-                                  'es',
-                                ).format(DateTime.parse(d)),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                  for (final f in franjasDelDia)
+                    ChoiceChip(
+                      selected: _franja?['franja_id'] == f['franja_id'],
+                      onSelected: (_) {
+                        if (!_inicioFranja(f).isAfter(DateTime.now())) {
+                          setState(() => _franja = null);
+                          return;
+                        }
+                        setState(() => _franja = f);
+                      },
+                      avatar: const Icon(Icons.schedule, size: 18),
+                      label: Text(
+                        '${hora(f['hora_inicio'])}  ·  ${f['cupos_libres']} '
+                        'cupo${f['cupos_libres'] == 1 ? '' : 's'}',
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
                       ),
                     ),
                 ],
               ),
-            ),
-            const SizedBox(height: 32),
-            Text('2. Elija la hora', style: tema.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final f in dias[_dia]!)
-                  ChoiceChip(
-                    selected: _franja?['franja_id'] == f['franja_id'],
-                    onSelected: (_) => setState(() => _franja = f),
-                    avatar: const Icon(Icons.schedule, size: 16),
-                    label: Text(
-                      '${hora(f['hora_inicio'])}  (${f['cupos_libres']} cupo${f['cupos_libres'] == 1 ? '' : 's'})',
+            ],
+          );
+        }
+
+        return ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Text('1. Elija el día', style: tema.textTheme.titleLarge),
+            const SizedBox(height: 12),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Card(
+                  color: tema.colorScheme.surfaceContainerLow,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: Column(
+                      children: [
+                        CalendarDatePicker(
+                          initialDate: fechaSeleccionada,
+                          firstDate: _desde!,
+                          lastDate: _hasta!,
+                          currentDate: DateUtils.dateOnly(DateTime.now()),
+                          selectableDayPredicate: (dia) =>
+                              dias.containsKey(
+                                DateFormat('yyyy-MM-dd').format(dia),
+                              ),
+                          onDateChanged: (dia) => setState(() {
+                            _dia = DateFormat('yyyy-MM-dd').format(dia);
+                            _franja = null;
+                          }),
+                        ),
+                        const Divider(),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.circle,
+                              size: 12,
+                              color: tema.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            const Text('Día con horarios'),
+                            const SizedBox(width: 18),
+                            Icon(
+                              Icons.circle,
+                              size: 12,
+                              color: tema.colorScheme.onSurface.withValues(
+                                alpha: 0.25,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Text('No disponible'),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-              ],
+                ),
+              ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 28),
+            Text(
+              '2. Horarios del ${DateFormat('EEEE d MMMM', 'es').format(fechaSeleccionada)}',
+              style: tema.textTheme.titleLarge,
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    grupoHorarios('Mañana', manana),
+                    if (manana.isNotEmpty && tarde.isNotEmpty)
+                      const SizedBox(height: 20),
+                    grupoHorarios('Tarde', tarde),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 28),
             Text('3. Motivo (opcional)', style: tema.textTheme.titleMedium),
             const SizedBox(height: 8),
             Form(
@@ -211,13 +331,6 @@ class _ReservarPageState extends State<ReservarPage> {
 
     return Estructura(
       titulo: 'Reservar cita',
-      acciones: [
-        IconButton(
-          onPressed: _recargar,
-          icon: const Icon(Icons.refresh),
-          tooltip: 'Actualizar horarios',
-        ),
-      ],
       child: cuerpo,
     );
   }

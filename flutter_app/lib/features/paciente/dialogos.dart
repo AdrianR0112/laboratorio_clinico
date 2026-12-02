@@ -13,9 +13,17 @@ Future<Json?> dialogoNuevaSolicitud(BuildContext context, {int? citaId}) {
   );
 }
 
+Future<Json?> dialogoEditarSolicitud(BuildContext context, Json solicitud) {
+  return showDialog<Json>(
+    context: context,
+    builder: (_) => _NuevaSolicitud(null, solicitud: solicitud),
+  );
+}
+
 class _NuevaSolicitud extends StatefulWidget {
-  const _NuevaSolicitud(this.citaId);
+  const _NuevaSolicitud(this.citaId, {this.solicitud});
   final int? citaId;
+  final Json? solicitud;
 
   @override
   State<_NuevaSolicitud> createState() => _NuevaSolicitudState();
@@ -30,6 +38,20 @@ class _NuevaSolicitudState extends State<_NuevaSolicitud> {
   bool _enviando = false;
 
   @override
+  void initState() {
+    super.initState();
+    final solicitud = widget.solicitud;
+    if (solicitud != null) {
+      _sel.addAll(
+        (solicitud['examenes'] as List)
+            .cast<Map>()
+            .map((e) => e['tipo_examen_id'] as int),
+      );
+      _obs.text = solicitud['observaciones'] as String? ?? '';
+    }
+  }
+
+  @override
   void dispose() {
     _obs.dispose();
     super.dispose();
@@ -38,7 +60,11 @@ class _NuevaSolicitudState extends State<_NuevaSolicitud> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Nueva solicitud de exámenes'),
+      title: Text(
+        widget.solicitud == null
+            ? 'Nueva solicitud de exámenes'
+            : 'Modificar solicitud de exámenes',
+      ),
       content: SizedBox(
         width: 560,
         height: 520,
@@ -139,22 +165,34 @@ class _NuevaSolicitudState extends State<_NuevaSolicitud> {
                   if (_form.currentState?.validate() != true) return;
                   setState(() => _enviando = true);
                   Json? r;
+                  final solicitud = widget.solicitud;
+                  final editar = solicitud != null;
                   await ejecutar(context, () async {
-                    r = (await Api.i.post<Map>(
-                      '/api/solicitudes',
-                      cuerpo: {
-                        'examenes': _sel.toList(),
-                        'cita_id': ?widget.citaId,
-                        if (_obs.text.trim().isNotEmpty)
-                          'observaciones': _obs.text.trim(),
-                      },
-                    )).cast<String, dynamic>();
-                  }, exito: 'Solicitud creada');
+                    final cuerpo = {
+                      'examenes': _sel.toList(),
+                      'observaciones': _obs.text.trim().isEmpty
+                          ? null
+                          : _obs.text.trim(),
+                      if (!editar) 'cita_id': ?widget.citaId,
+                    };
+                    final respuesta = editar
+                        ? await Api.i.put<Map>(
+                            '/api/solicitudes/${solicitud['solicitud_id']}',
+                            cuerpo: cuerpo,
+                          )
+                        : await Api.i.post<Map>(
+                            '/api/solicitudes',
+                            cuerpo: cuerpo,
+                          );
+                    r = respuesta.cast<String, dynamic>();
+                  }, exito: editar ? 'Solicitud actualizada' : 'Solicitud creada');
                   if (!context.mounted) return;
                   setState(() => _enviando = false);
                   if (r != null) Navigator.pop(context, r);
                 },
-          child: const Text('Crear solicitud'),
+          child: Text(
+            widget.solicitud == null ? 'Crear solicitud' : 'Guardar cambios',
+          ),
         ),
       ],
     );

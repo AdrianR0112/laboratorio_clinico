@@ -26,10 +26,14 @@ void main() {
           expect(tester.takeException(), isNull);
         }
         await show(const LoginPage());
-        expect(find.widgetWithText(FilledButton, 'Ingresar'), findsOneWidget);
+        if (width >= 1000) {
+          expect(find.text('Conectamos cada etapa del cuidado.'), findsOneWidget);
+        }
+        expect(find.text('Inicia sesión'), findsOneWidget);
+        expect(find.byType(FilledButton), findsOneWidget);
         expect(find.textContaining('¿Es personal del laboratorio?'), findsOneWidget);
         await show(const RegistroPage());
-        await tester.ensureVisible(find.text('Crear cuenta'));
+        await tester.ensureVisible(find.widgetWithText(FilledButton, 'Crear cuenta'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         var taps = 0;

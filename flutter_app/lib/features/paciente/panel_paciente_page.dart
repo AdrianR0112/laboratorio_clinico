@@ -35,7 +35,6 @@ class _PanelPacientePageState extends State<PanelPacientePage> {
     final hoy = DateTime.now().subtract(const Duration(days: 1));
     return Estructura(
       titulo: 'Hola, ${Sesion.instancia.nombre.split(' ').first}',
-      acciones: [IconButton(onPressed: () => setState(() => _datos = _cargar()), icon: const Icon(Icons.refresh))],
       child: Cargador<List<List<Json>>>(
         future: _datos,
         onReintentar: () => setState(() => _datos = _cargar()),

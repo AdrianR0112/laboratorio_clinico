@@ -55,8 +55,16 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 1000;
+    final anchoVentana = MediaQuery.sizeOf(context).width;
+    final wide = anchoVentana >= 1000;
     final padding = wide ? 48.0 : 24.0;
+    final anchoTarjeta = (anchoVentana - (wide ? 64 : 32)).clamp(0.0, 1160.0);
+    final anchoContenidoBoton =
+        (wide ? anchoTarjeta / 2 : anchoTarjeta) - 2 * padding - 40;
+    final escalaTexto = MediaQuery.textScalerOf(context).scale(1);
+    final textoBoton = anchoContenidoBoton < 320 * escalaTexto
+        ? 'Ingresar'
+        : 'Ingresar al portal';
     final identity = Container(
       padding: EdgeInsets.all(padding),
       decoration: const BoxDecoration(gradient: AppColors.brandGradient),
@@ -82,64 +90,133 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(width: 16),
               const Expanded(
-                child: Text(
-                  nombreApp,
-                  style: TextStyle(
-                    color: AppColors.onPrimary,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    height: 1.3,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: wide ? 64 : 28),
-          Text(
-            'Portal del paciente',
-            style: TextStyle(
-              color: AppColors.onPrimary,
-              fontSize: wide ? 48 : 30,
-              fontWeight: FontWeight.w700,
-              height: 1.12,
-              letterSpacing: -1,
-            ),
-          ),
-          if (wide) ...[
-            const SizedBox(height: 40),
-            for (final item in const [
-              (Icons.event_available_outlined, 'Reservar cita'),
-              (Icons.science_outlined, 'Mis resultados'),
-              (Icons.medication_outlined, 'Mis tratamientos'),
-            ])
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                decoration: BoxDecoration(
-                  border: Border(
-                    top: BorderSide(
-                      color: AppColors.onBrand.withValues(alpha: 0.22),
-                    ),
-                  ),
-                ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(item.$1, color: AppColors.onBrand, size: 26),
-                    const SizedBox(width: 20),
-                    Expanded(
-                      child: Text(
-                        item.$2,
-                        style: const TextStyle(
-                          color: AppColors.onPrimary,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w500,
-                          height: 1.5,
-                        ),
+                    Text(
+                      nombreApp,
+                      style: TextStyle(
+                        color: AppColors.onPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        height: 1.3,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Portal del paciente',
+                      style: TextStyle(
+                        color: AppColors.onBrand,
+                        fontSize: 14,
+                        height: 1.4,
                       ),
                     ),
                   ],
                 ),
               ),
-          ],
+            ],
+          ),
+          SizedBox(height: wide ? 64 : 28),
+          if (wide) ...[
+            const Text(
+              'ESPACIO DEL PACIENTE',
+              style: TextStyle(
+                color: AppColors.focusRing,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.6,
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              'Conectamos cada etapa del cuidado.',
+              style: TextStyle(
+                color: AppColors.onPrimary,
+                fontSize: 40,
+                fontWeight: FontWeight.w700,
+                height: 1.2,
+                letterSpacing: -1,
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Reserva tus citas, consulta tus resultados y da seguimiento a tus tratamientos desde un mismo lugar.',
+              style: TextStyle(
+                color: AppColors.onBrand,
+                fontSize: 16,
+                height: 1.8,
+              ),
+            ),
+            const SizedBox(height: 30),
+            for (final item in const [
+              (
+                Icons.event_available_outlined,
+                'Atención organizada',
+                'Agenda y solicitudes de exámenes.',
+              ),
+              (
+                Icons.science_outlined,
+                'Información clínica',
+                'Resultados y seguimiento de tu salud.',
+              ),
+              (
+                Icons.medication_outlined,
+                'Tu información en un solo lugar',
+                'Citas, resultados y tratamientos.',
+              ),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: AppColors.onPrimary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Icon(item.$1, color: AppColors.focusRing, size: 23),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.$2,
+                            style: const TextStyle(
+                              color: AppColors.onPrimary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            item.$3,
+                            style: const TextStyle(
+                              color: AppColors.onBrand,
+                              fontSize: 13,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ] else
+            Text(
+              'Portal del paciente',
+              style: TextStyle(
+                color: AppColors.onPrimary,
+                fontSize: 30,
+                fontWeight: FontWeight.w700,
+                height: 1.12,
+                letterSpacing: -1,
+              ),
+            ),
         ],
       ),
     );
@@ -168,39 +245,70 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
             const SizedBox(height: 24),
+            const Text(
+              'BIENVENIDO DE NUEVO',
+              style: TextStyle(
+                color: AppColors.primary,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.7,
+              ),
+            ),
+            const SizedBox(height: 10),
             Text(
-              'Ingresar',
+              'Inicia sesión',
               style: Theme.of(context).textTheme.headlineLarge
                   ?.copyWith(fontSize: wide ? 36 : 30, letterSpacing: -0.7),
             ),
-            const SizedBox(height: 36),
+            const SizedBox(height: 8),
+            Text(
+              'Ingresa tus credenciales para acceder a tu espacio de salud.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.loginDescription,
+                    fontSize: 15,
+                  ),
+            ),
+            const SizedBox(height: 28),
+            Text(
+              'Correo electrónico',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: 8),
             TextFormField(
               controller: _email,
               inputFormatters: [sinEmojisInputFormatter],
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
               decoration: const InputDecoration(
-                labelText: 'Correo electrónico',
-                floatingLabelBehavior: FloatingLabelBehavior.always,
+                hintText: 'nombre@bioandes.test',
                 counterText: '',
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 22,
                 ),
-                prefixIcon: Icon(Icons.email_outlined),
+                prefixIcon: Icon(Icons.alternate_email),
               ),
               maxLength: 150,
               validator: validarEmail,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 8),
+            Text(
+              'Utiliza el correo registrado en tu cuenta.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Contraseña',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: 8),
             TextFormField(
               controller: _pwd,
               inputFormatters: [sinEmojisInputFormatter],
               obscureText: !_ver,
               autofillHints: const [AutofillHints.password],
               decoration: InputDecoration(
-                labelText: 'Contraseña',
-                floatingLabelBehavior: FloatingLabelBehavior.always,
+                hintText: 'Ingresa tu contraseña',
                 counterText: '',
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -220,6 +328,11 @@ class _LoginPageState extends State<LoginPage> {
               },
               onFieldSubmitted: (_) => _ingresar(),
             ),
+            const SizedBox(height: 8),
+            Text(
+              'Ingresa la contraseña asociada a tu cuenta.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const SizedBox(height: 32),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -237,12 +350,12 @@ class _LoginPageState extends State<LoginPage> {
                       width: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Row(
+                  : Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text('Ingresar'),
-                        SizedBox(width: 12),
-                        Icon(Icons.arrow_forward, size: 20),
+                        Text(textoBoton),
+                        const SizedBox(width: 12),
+                        const Icon(Icons.arrow_forward, size: 20),
                       ],
                     ),
             ),
@@ -293,25 +406,35 @@ class _LoginPageState extends State<LoginPage> {
           padding: EdgeInsets.all(wide ? 32 : 16),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1160),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(wide ? 28 : 16),
-              child: ColoredBox(
-                color: AppColors.surface,
-                child: wide
-                    ? IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(flex: 9, child: identity),
-                            Expanded(flex: 11, child: form),
-                          ],
-                        ),
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [identity, form],
-                      ),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 8, bottom: 12),
+                  child: MigasPan(items: migasDeRuta('/login', 'Iniciar sesión')),
+                ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(wide ? 28 : 16),
+                  child: ColoredBox(
+                    color: AppColors.surface,
+                    child: wide
+                        ? IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(child: identity),
+                                Expanded(child: form),
+                              ],
+                            ),
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [identity, form],
+                          ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
