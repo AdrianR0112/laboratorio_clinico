@@ -75,18 +75,20 @@ def main():
     paso("Paciente en endpoint de admin -> 403", True)
 
     print("3. Cita (control de concurrencia en BD)")
-    franjas = req("GET", "/api/citas/franjas", esperado=200).json()["franjas"]
+    medicos = req("GET", "/api/citas/medicos", esperado=200).json()
+    mid = medicos[0]["medico_id"]
+    franjas = req("GET", f"/api/citas/franjas?medico_id={mid}", esperado=200).json()["franjas"]
     franja = franjas[len(franjas) // 2]
-    r = req("POST", "/api/citas", tp, esperado=201, json={"franja_id": franja["franja_id"], "motivo": "Prueba de humo"})
+    r = req("POST", "/api/citas", tp, esperado=201, json={"medico_id": mid, "franja_id": franja["franja_id"], "motivo": "Prueba de humo"})
     cita = r.json()
     paso("Reserva de cita -> 201", r.headers.get("ETag") is not None, f"({cita['codigo']}, ETag {r.headers['ETag']})")
-    req("POST", "/api/citas", tp, esperado=409, json={"franja_id": franja["franja_id"]})
+    req("POST", "/api/citas", tp, esperado=409, json={"medico_id": mid, "franja_id": franja["franja_id"]})
     paso("Doble reserva misma franja -> 409", True)
 
     print("4. Solicitud de exámenes y pago")
     ids = [e["id"] for e in examenes if e["codigo"] in ("HEM-001", "BIO-001")]
     sol = req("POST", "/api/solicitudes", tp, esperado=201,
-              json={"examenes": ids, "cita_id": cita["cita_id"]}).json()
+              json={"examenes": ids}).json()
     paso("Solicitud creada", sol["estado"] == "PENDIENTE_PAGO", f"({sol['codigo']}, total ${sol['total']})")
     metodos = req("GET", "/api/pagos/metodos", tp, esperado=200).json()
     metodo_paypal = next((m["codigo"] for m in metodos if m["codigo"] == "PAYPAL_SANDBOX"), None)
@@ -193,7 +195,7 @@ def main():
     print("7. Control optimista en citas (ETag / If-Match)")
     # La segunda reserva debe ser de otro día. El control de versión no depende de registrar una llegada futura.
     f2 = next(f for f in franjas if f['fecha'] != cita['fecha'])
-    r = req("POST", "/api/citas", tp, esperado=201, json={"franja_id": f2["franja_id"]})
+    r = req("POST", "/api/citas", tp, esperado=201, json={"medico_id": mid, "franja_id": f2["franja_id"]})
     c2, etag_viejo = r.json(), r.headers["ETag"]
     r = req("POST", f"/api/citas/{c2['cita_id']}/cancelar", tp, esperado=200, headers={"If-Match": etag_viejo},
             json={"motivo": "Prueba de control optimista"})

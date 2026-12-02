@@ -460,6 +460,10 @@
       "Reserva": {
         "type": "object",
         "properties": {
+          "medico_id": {
+            "type": "integer",
+            "minimum": 1
+          },
           "franja_id": {
             "type": "integer",
             "minimum": 1
@@ -479,7 +483,8 @@
           }
         },
         "required": [
-          "franja_id"
+          "franja_id",
+          "medico_id"
         ],
         "additionalProperties": false
       },
@@ -502,12 +507,26 @@
             "type": "string",
             "enum": [
               "CONFIRMADA",
+              "ATENDIDA",
               "NO_ASISTIO"
             ]
           }
         },
         "required": [
           "estado"
+        ],
+        "additionalProperties": false
+      },
+      "AsignarMedico": {
+        "type": "object",
+        "properties": {
+          "medico_id": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "medico_id"
         ],
         "additionalProperties": false
       },
@@ -524,12 +543,6 @@
             }
           },
           "paciente_id": {
-            "type": "integer",
-            "default": null,
-            "minimum": 1,
-            "nullable": true
-          },
-          "cita_id": {
             "type": "integer",
             "default": null,
             "minimum": 1,
@@ -1015,26 +1028,6 @@
         },
         "required": [
           "nombre"
-        ],
-        "additionalProperties": false
-      },
-      "VinculoCita": {
-        "type": "object",
-        "properties": {
-          "cita_id": {
-            "type": "integer",
-            "minimum": 1,
-            "nullable": true
-          },
-          "cita_anterior_id": {
-            "type": "integer",
-            "minimum": 1,
-            "nullable": true
-          }
-        },
-        "required": [
-          "cita_anterior_id",
-          "cita_id"
         ],
         "additionalProperties": false
       }
@@ -1730,9 +1723,32 @@
         }
       ]
     },
+    "/api/citas/medicos": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Directorio público mínimo de médicos activos para elegir una consulta.",
+        "tags": [
+          "citas"
+        ],
+        "security": []
+      }
+    },
     "/api/citas/franjas": {
       "get": {
         "parameters": [
+          {
+            "in": "query",
+            "name": "medico_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": true
+          },
           {
             "in": "query",
             "name": "desde",
@@ -1764,7 +1780,7 @@
             "$ref": "#/components/responses/DEFAULT_ERROR"
           }
         },
-        "summary": "Franjas horarias con cupo disponible (público). Por defecto: hoy + 14 días.",
+        "summary": "Horarios disponibles del médico elegido. Una consulta simultánea por médico; cupo general del centro.",
         "tags": [
           "citas"
         ],
@@ -1791,7 +1807,7 @@
             }
           }
         },
-        "summary": "Genera franjas a partir de los horarios de atención (idempotente).",
+        "summary": "Genera los horarios generales del centro utilizados por los médicos activos.",
         "tags": [
           "citas"
         ]
@@ -1817,7 +1833,7 @@
             }
           }
         },
-        "summary": "Reserva una cita. Control de concurrencia en BD (UPDLOCK/HOLDLOCK + CHECK de cupo).\nSi dos pacientes reservan el último cupo a la vez, uno recibe 409 (50010).",
+        "summary": "Reserva gratuita con médico obligatorio; no crea solicitudes ni pagos de exámenes.",
         "tags": [
           "citas"
         ]
@@ -1842,6 +1858,17 @@
               "default": 20,
               "minimum": 1,
               "maximum": 100
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "medico_id",
+            "schema": {
+              "type": "integer",
+              "default": null,
+              "minimum": 1,
+              "nullable": true
             },
             "required": false
           },
@@ -1893,7 +1920,7 @@
             "$ref": "#/components/responses/DEFAULT_ERROR"
           }
         },
-        "summary": "Citas propias (paciente) o todas (personal), con filtros. Incluye la solicitud vigente vinculada a la cita\npara consultar su código desde recepción. El pago pertenece a la solicitud.",
+        "summary": "Paciente: sus consultas. Médico: solo su agenda. Administrador: todas, incluidas anteriores sin médico.",
         "tags": [
           "citas"
         ]
@@ -1906,7 +1933,7 @@
             "$ref": "#/components/responses/DEFAULT_ERROR"
           }
         },
-        "summary": "Detalle de una cita. Devuelve ETag para control optimista.",
+        "summary": "Detalle con médico asignado y ETag para control optimista.",
         "tags": [
           "citas"
         ]
@@ -1943,7 +1970,7 @@
             }
           }
         },
-        "summary": "Cancela una cita y libera el cupo. Enviar If-Match con el ETag para control optimista.",
+        "summary": "Cancela una consulta propia y libera el horario; no modifica solicitudes ni pagos.",
         "tags": [
           "citas"
         ]
@@ -1980,7 +2007,44 @@
             }
           }
         },
-        "summary": "Registra llegada (CONFIRMADA) o inasistencia. ATENDIDA es automática. Requiere If-Match.",
+        "summary": "Solo el médico asignado inicia/finaliza la consulta o registra inasistencia. Requiere If-Match.",
+        "tags": [
+          "citas"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "cita_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/citas/{cita_id}/medico": {
+      "put": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AsignarMedico"
+              }
+            }
+          }
+        },
+        "summary": "Asigna/reasigna consultas pendientes sin alterar fecha, paciente ni pagos. Requiere If-Match.",
         "tags": [
           "citas"
         ]
@@ -3642,71 +3706,6 @@
           "admin"
         ]
       }
-    },
-    "/api/citas/vinculables": {
-      "get": {
-        "parameters": [
-          {
-            "in": "query",
-            "name": "paciente_id",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "422": {
-            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
-          },
-          "default": {
-            "$ref": "#/components/responses/DEFAULT_ERROR"
-          }
-        },
-        "summary": "Citas activas de hoy o futuras, sin solicitud vigente, para elegir un vínculo explícito.",
-        "tags": [
-          "citas"
-        ]
-      }
-    },
-    "/api/solicitudes/{solicitud_id}/cita": {
-      "put": {
-        "responses": {
-          "422": {
-            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
-          },
-          "default": {
-            "$ref": "#/components/responses/DEFAULT_ERROR"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VinculoCita"
-              }
-            }
-          }
-        },
-        "summary": "Vincula, cambia o quita la cita antes de tomar muestras, sin modificar exámenes ni pagos.",
-        "description": "cita_anterior_id debe coincidir con el vínculo leído (null si no tenía cita).",
-        "tags": [
-          "examenes"
-        ]
-      },
-      "parameters": [
-        {
-          "in": "path",
-          "name": "solicitud_id",
-          "required": true,
-          "schema": {
-            "type": "integer",
-            "minimum": 0
-          }
-        }
-      ]
     }
   },
   "tags": [
@@ -3732,7 +3731,7 @@
     },
     {
       "name": "citas",
-      "description": "Servicio de citas"
+      "description": "Consultas médicas gratuitas"
     },
     {
       "name": "examenes",

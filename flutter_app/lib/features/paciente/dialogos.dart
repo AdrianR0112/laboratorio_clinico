@@ -5,24 +5,23 @@ import '../../core/ui.dart';
 import '../../validador/validadores.dart';
 
 // ------------------------------------------------------------------ nueva solicitud de exámenes
-/// Solicitud de exámenes del propio paciente (opcionalmente asociada a una cita). Devuelve la creada o null.
-Future<Json?> dialogoNuevaSolicitud(BuildContext context, {int? citaId}) {
+/// Solicitud de exámenes del propio paciente independiente de las citas. Devuelve la creada o null.
+Future<Json?> dialogoNuevaSolicitud(BuildContext context) {
   return showDialog<Json>(
     context: context,
-    builder: (_) => _NuevaSolicitud(citaId),
+    builder: (_) => const _NuevaSolicitud(),
   );
 }
 
 Future<Json?> dialogoEditarSolicitud(BuildContext context, Json solicitud) {
   return showDialog<Json>(
     context: context,
-    builder: (_) => _NuevaSolicitud(null, solicitud: solicitud),
+    builder: (_) => _NuevaSolicitud(solicitud: solicitud),
   );
 }
 
 class _NuevaSolicitud extends StatefulWidget {
-  const _NuevaSolicitud(this.citaId, {this.solicitud});
-  final int? citaId;
+  const _NuevaSolicitud({this.solicitud});
   final Json? solicitud;
 
   @override
@@ -43,9 +42,9 @@ class _NuevaSolicitudState extends State<_NuevaSolicitud> {
     final solicitud = widget.solicitud;
     if (solicitud != null) {
       _sel.addAll(
-        (solicitud['examenes'] as List)
-            .cast<Map>()
-            .map((e) => e['tipo_examen_id'] as int),
+        (solicitud['examenes'] as List).cast<Map>().map(
+          (e) => e['tipo_examen_id'] as int,
+        ),
       );
       _obs.text = solicitud['observaciones'] as String? ?? '';
     }
@@ -167,25 +166,30 @@ class _NuevaSolicitudState extends State<_NuevaSolicitud> {
                   Json? r;
                   final solicitud = widget.solicitud;
                   final editar = solicitud != null;
-                  await ejecutar(context, () async {
-                    final cuerpo = {
-                      'examenes': _sel.toList(),
-                      'observaciones': _obs.text.trim().isEmpty
-                          ? null
-                          : _obs.text.trim(),
-                      if (!editar) 'cita_id': ?widget.citaId,
-                    };
-                    final respuesta = editar
-                        ? await Api.i.put<Map>(
-                            '/api/solicitudes/${solicitud['solicitud_id']}',
-                            cuerpo: cuerpo,
-                          )
-                        : await Api.i.post<Map>(
-                            '/api/solicitudes',
-                            cuerpo: cuerpo,
-                          );
-                    r = respuesta.cast<String, dynamic>();
-                  }, exito: editar ? 'Solicitud actualizada' : 'Solicitud creada');
+                  await ejecutar(
+                    context,
+                    () async {
+                      final cuerpo = {
+                        'examenes': _sel.toList(),
+                        'observaciones': _obs.text.trim().isEmpty
+                            ? null
+                            : _obs.text.trim(),
+                      };
+                      final respuesta = editar
+                          ? await Api.i.put<Map>(
+                              '/api/solicitudes/${solicitud['solicitud_id']}',
+                              cuerpo: cuerpo,
+                            )
+                          : await Api.i.post<Map>(
+                              '/api/solicitudes',
+                              cuerpo: cuerpo,
+                            );
+                      r = respuesta.cast<String, dynamic>();
+                    },
+                    exito: editar
+                        ? 'Solicitud actualizada'
+                        : 'Solicitud creada',
+                  );
                   if (!context.mounted) return;
                   setState(() => _enviando = false);
                   if (r != null) Navigator.pop(context, r);
@@ -284,10 +288,7 @@ class _TextoDialogoState extends State<_TextoDialogo> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancelar'),
         ),
-        FilledButton(
-          onPressed: _guardar,
-          child: const Text('Guardar'),
-        ),
+        FilledButton(onPressed: _guardar, child: const Text('Guardar')),
       ],
     );
   }

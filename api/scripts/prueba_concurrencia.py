@@ -1,8 +1,8 @@
 """Prueba de concurrencia: N clientes reservan SIMULTÁNEAMENTE la misma franja horaria.
 
 Uso: python scripts/prueba_concurrencia.py [URL_BASE] [N]
-Resultado esperado: exactamente <cupos libres> reservas exitosas (201) y el resto 409,
-sin sobreventa (ocupados == capacidad al final).
+Resultado esperado: exactamente una reserva exitosa (201) para el médico elegido y el resto 409,
+sin doble reserva del mismo médico y horario.
 """
 import statistics
 import sys
@@ -17,12 +17,13 @@ N = int(sys.argv[2]) if len(sys.argv) > 2 else 20
 
 
 def main():
-    token = requests.post(f"{BASE}/api/auth/login", json={"email": "laboratorista2@bioandes.test", "password": "Lab2026*"},
+    token = requests.post(f"{BASE}/api/auth/login", json={"email": "admin@bioandes.test", "password": "Lab2026*"},
                           timeout=30).json()["access_token"]
-    franjas = requests.get(f"{BASE}/api/citas/franjas", timeout=30).json()["franjas"]
-    franja = next(f for f in reversed(franjas) if f["ocupados"] == 0)
+    mid = requests.get(f"{BASE}/api/citas/medicos", timeout=30).json()[0]["medico_id"]
+    franjas = requests.get(f"{BASE}/api/citas/franjas", params={"medico_id": mid}, timeout=30).json()["franjas"]
+    franja = franjas[-1]
     libres = franja["cupos_libres"]
-    print(f"Franja {franja['franja_id']} ({franja['fecha']} {franja['hora_inicio']}): capacidad {franja['capacidad']}, "
+    print(f"Franja {franja['franja_id']} ({franja['fecha']} {franja['hora_inicio']}): médico {mid}, "
           f"cupos libres {libres}. Lanzando {N} reservas simultáneas (pacientes distintos)...")
 
     barrera = threading.Barrier(N)
@@ -32,7 +33,7 @@ def main():
     def reservar(paciente_id):
         barrera.wait()                     # todas las peticiones salen a la vez
         t0 = time.perf_counter()
-        r = sesion.post(f"{BASE}/api/citas", json={"franja_id": franja["franja_id"], "paciente_id": paciente_id,
+        r = sesion.post(f"{BASE}/api/citas", json={"medico_id": mid, "franja_id": franja["franja_id"], "paciente_id": paciente_id,
                                                    "motivo": "Prueba de concurrencia"},
                         headers={"Authorization": f"Bearer {token}"}, timeout=60)
         return r.status_code, (time.perf_counter() - t0) * 1000, r.headers.get("X-Instance"), r.json().get("codigo")
@@ -50,11 +51,10 @@ def main():
     print(f"  Tiempo de respuesta ms: min {min(tiempos):.0f} | media {statistics.mean(tiempos):.0f} | "
           f"p95 {sorted(tiempos)[int(len(tiempos) * 0.95) - 1]:.0f} | max {max(tiempos):.0f}")
 
-    final = next((f for f in requests.get(f"{BASE}/api/citas/franjas", timeout=30).json()["franjas"]
+    final = next((f for f in requests.get(f"{BASE}/api/citas/franjas", params={"medico_id": mid}, timeout=30).json()["franjas"]
                   if f["franja_id"] == franja["franja_id"]), None)
-    ocupados = franja["capacidad"] if final is None else final["ocupados"]
-    print(f"  Ocupados al final: {ocupados}/{franja['capacidad']} (la franja {'ya no aparece: LLENA' if final is None else 'sigue disponible'})")
-    correcto = len(exitos) == libres and not otros and ocupados <= franja["capacidad"]
+    print(f"  Horario disponible para el médico al final: {final is not None}")
+    correcto = len(exitos) == libres == 1 and not otros and final is None
     print("RESULTADO:", "CORRECTO - sin sobreventa" if correcto else "INCONSISTENCIA DETECTADA")
     sys.exit(0 if correcto else 1)
 

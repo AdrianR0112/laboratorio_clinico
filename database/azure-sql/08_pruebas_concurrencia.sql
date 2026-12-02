@@ -19,8 +19,8 @@
 
    Alternativa automática desde PowerShell (lanza ambas sesiones en paralelo):
      $cs = '-S <servidor>.database.windows.net -d <base> -U <usuario> -P <clave> -I'
-     Start-Job { sqlcmd $using:cs.Split(' ') -Q "EXEC agenda.sp_reservar_cita_sin_control 20, <franjaA>, '00:00:05'" }
-     Start-Job { sqlcmd $using:cs.Split(' ') -Q "EXEC agenda.sp_reservar_cita_sin_control 21, <franjaA>, '00:00:05'" }
+     Start-Job { sqlcmd $using:cs.Split(' ') -Q "EXEC agenda.sp_reservar_cita_sin_control 20, <franjaA>, '00:00:05', @medico_id=1" }
+     Start-Job { sqlcmd $using:cs.Split(' ') -Q "EXEC agenda.sp_reservar_cita_sin_control 21, <franjaA>, '00:00:05', @medico_id=2" }
      Get-Job | Wait-Job | Receive-Job
    (La prueba de carga con N clientes concurrentes contra la API se hace en la Fase X.)
    ===================================================================== */
@@ -56,7 +56,7 @@ DECLARE @franjaA INT = (SELECT id FROM agenda.franjas_horarias
                         WHERE fecha = DATEADD(DAY, 7, CAST(dbo.fn_ahora_local() AS DATE)) AND hora_inicio = '21:00');
 DECLARE @t0 DATETIME2(3) = SYSUTCDATETIME();
 BEGIN TRY
-    EXEC agenda.sp_reservar_cita_sin_control @paciente_id = 20, @franja_id = @franjaA, @espera = '00:00:05';
+    EXEC agenda.sp_reservar_cita_sin_control @paciente_id = 20, @franja_id = @franjaA, @espera = '00:00:05', @medico_id = 1;
     SELECT 'SESION 1 - SIN CONTROL' AS sesion, 'RESERVA OK' AS resultado, DATEDIFF(MILLISECOND, @t0, SYSUTCDATETIME()) AS ms;
 END TRY
 BEGIN CATCH
@@ -69,7 +69,7 @@ DECLARE @franjaA INT = (SELECT id FROM agenda.franjas_horarias
                         WHERE fecha = DATEADD(DAY, 7, CAST(dbo.fn_ahora_local() AS DATE)) AND hora_inicio = '21:00');
 DECLARE @t0 DATETIME2(3) = SYSUTCDATETIME();
 BEGIN TRY
-    EXEC agenda.sp_reservar_cita_sin_control @paciente_id = 21, @franja_id = @franjaA, @espera = '00:00:05';
+    EXEC agenda.sp_reservar_cita_sin_control @paciente_id = 21, @franja_id = @franjaA, @espera = '00:00:05', @medico_id = 2;
     SELECT 'SESION 2 - SIN CONTROL' AS sesion, 'RESERVA OK' AS resultado, DATEDIFF(MILLISECOND, @t0, SYSUTCDATETIME()) AS ms;
 END TRY
 BEGIN CATCH
@@ -87,7 +87,7 @@ DECLARE @franjaB INT = (SELECT id FROM agenda.franjas_horarias
                         WHERE fecha = DATEADD(DAY, 7, CAST(dbo.fn_ahora_local() AS DATE)) AND hora_inicio = '21:30');
 DECLARE @t0 DATETIME2(3) = SYSUTCDATETIME();
 BEGIN TRY
-    EXEC agenda.sp_reservar_cita @paciente_id = 22, @franja_id = @franjaB, @canal = 'ANGULAR', @espera_prueba = '00:00:05';
+    EXEC agenda.sp_reservar_cita @paciente_id = 22, @franja_id = @franjaB, @canal = 'ANGULAR', @medico_id = 1, @espera_prueba = '00:00:05';
     SELECT 'SESION 1 - CON CONTROL' AS sesion, 'RESERVA OK' AS resultado, DATEDIFF(MILLISECOND, @t0, SYSUTCDATETIME()) AS ms;
 END TRY
 BEGIN CATCH
@@ -101,7 +101,7 @@ DECLARE @franjaB INT = (SELECT id FROM agenda.franjas_horarias
                         WHERE fecha = DATEADD(DAY, 7, CAST(dbo.fn_ahora_local() AS DATE)) AND hora_inicio = '21:30');
 DECLARE @t0 DATETIME2(3) = SYSUTCDATETIME();
 BEGIN TRY
-    EXEC agenda.sp_reservar_cita @paciente_id = 23, @franja_id = @franjaB, @canal = 'ANGULAR', @espera_prueba = '00:00:05';
+    EXEC agenda.sp_reservar_cita @paciente_id = 23, @franja_id = @franjaB, @canal = 'ANGULAR', @medico_id = 1, @espera_prueba = '00:00:05';
     SELECT 'SESION 2 - CON CONTROL' AS sesion, 'RESERVA OK' AS resultado, DATEDIFF(MILLISECOND, @t0, SYSUTCDATETIME()) AS ms;
 END TRY
 BEGIN CATCH
@@ -151,7 +151,7 @@ GO
 DECLARE @cita INT = (SELECT TOP (1) id FROM agenda.citas WHERE estado = 'RESERVADA' ORDER BY id DESC);
 DECLARE @rv BINARY(8) = (SELECT row_ver FROM agenda.citas WHERE id = @cita);   -- ambos leen la misma versión
 
-EXEC agenda.sp_actualizar_estado_cita @cita_id = @cita, @estado_nuevo = 'CONFIRMADA', @row_ver = @rv;   -- operador 1: OK
+EXEC agenda.sp_cancelar_cita @cita_id = @cita, @motivo = N'Operador 1', @row_ver = @rv;   -- operador 1: OK
 BEGIN TRY
     EXEC agenda.sp_cancelar_cita @cita_id = @cita, @motivo = N'Operador 2 con datos desactualizados', @row_ver = @rv;
 END TRY

@@ -13,7 +13,6 @@ import { MatInputModule } from '@angular/material/input';
 import { ApiError, ApiService, Json } from '../core/api.service';
 import { dinero } from './formato';
 import { TipoCampo } from './reglas-entrada';
-import { SelectorCita } from './selector-cita';
 
 // ------------------------------------------------------------------ texto simple
 export interface DatosTexto { titulo: string; etiqueta: string; minimo?: number; maximo?: number; tipo?: TipoCampo; lineas?: number; }
@@ -61,11 +60,10 @@ export class DialogoConfirmar {
 // ------------------------------------------------------------------ nueva solicitud de exámenes
 @Component({
   imports: [CampoDirective, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatCheckboxModule,
-            FormsModule, SelectorCita],
+            FormsModule],
   template: `
     <h2 mat-dialog-title>Nueva solicitud · {{ d.pacienteNombre }}</h2>
     <mat-dialog-content class="cont">
-      <app-selector-cita [pacienteId]="d.pacienteId" [(citaId)]="citaId" [bloqueado]="enviando()" />
       <mat-form-field class="full"><mat-label>Filtrar exámenes</mat-label><input appCampo="texto" [campoMax]="80" matInput [(ngModel)]="filtro"></mat-form-field>
       <div class="lista">
         @for (e of filtrados(); track e.id) {
@@ -89,7 +87,6 @@ export class DialogoConfirmar {
 export class DialogoSolicitud {
   @ViewChildren(CampoDirective) protected campos?: QueryList<CampoDirective>;
   protected d = inject<{ pacienteId: number; pacienteNombre: string }>(MAT_DIALOG_DATA);
-  protected citaId: number | null = null;
   private api = inject(ApiService);
   private ref = inject(MatDialogRef<DialogoSolicitud>);
   protected examenes = signal<Json[]>([]);
@@ -119,7 +116,7 @@ export class DialogoSolicitud {
     await this.api.ejecutar(async () => {
       r = await this.api.post('/api/solicitudes', {
         examenes: [...this.sel], paciente_id: this.d.pacienteId,
-        ...(this.citaId ? { cita_id: this.citaId } : {}), ...(this.obs.trim() ? { observaciones: this.obs.trim() } : {}),
+        ...(this.obs.trim() ? { observaciones: this.obs.trim() } : {}),
       });
     }, 'Solicitud creada');
     this.enviando.set(false);

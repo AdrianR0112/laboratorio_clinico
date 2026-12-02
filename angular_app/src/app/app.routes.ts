@@ -51,11 +51,11 @@ export const routes: Routes = [
         title: 'Por validar',
       },
       {
-        path: 'laboratorio/agenda',
-        canActivate: [rolGuard('LABORATORISTA')],
+        path: 'medico/agenda',
+        canActivate: [rolGuard('MEDICO', 'ADMIN')],
         loadComponent: () =>
-          import('./paginas/laboratorio').then((m) => m.Agenda),
-        title: 'Agenda',
+          import('./paginas/medico-agenda').then((m) => m.AgendaMedica),
+        title: 'Agenda médica',
       },
       {
         path: 'laboratorio/pagos',
@@ -91,14 +91,14 @@ export const routes: Routes = [
       // Compartidas
       {
         path: 'pacientes',
-        canActivate: [rolGuard('MEDICO', 'LABORATORISTA')],
+        canActivate: [rolGuard('MEDICO', 'LABORATORISTA', 'ADMIN')],
         loadComponent: () =>
           import('./paginas/pacientes').then((m) => m.Pacientes),
         title: 'Pacientes',
       },
       {
         path: 'pacientes/:id',
-        canActivate: [rolGuard('MEDICO', 'LABORATORISTA')],
+        canActivate: [rolGuard('MEDICO', 'LABORATORISTA', 'ADMIN')],
         loadComponent: () =>
           import('./paginas/pacientes').then((m) => m.PacienteFicha),
         title: 'Ficha del paciente',

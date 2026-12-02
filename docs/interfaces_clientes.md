@@ -41,9 +41,9 @@ definidas y documentadas:
 | Login / sesión | `POST /api/auth/login`, `/refresh`, `/logout` | Público | Rechaza cuentas sin rol PACIENTE |
 | Mi perfil | `GET /api/auth/me`, `PUT /api/auth/password` | Autenticado | |
 | Panel | `GET /api/citas`, `GET /api/solicitudes?estado=PENDIENTE_PAGO`, `GET /api/resultados`, `GET /api/tratamientos?estado=ACTIVO` | PACIENTE; cada bloque según `citas:ver_propias`, `pagos:ver_propios`, `resultados:ver_propios`, `tratamientos:ver_propios` | La API devuelve solo datos del propio paciente |
-| Reservar cita | `GET /api/citas/franjas`, `POST /api/citas` | `citas:crear` | 409 `50010` si otro paciente tomó el último cupo |
+| Reservar consulta médica gratuita | `GET /api/citas/medicos`, `GET /api/citas/franjas?medico_id=…`, `POST /api/citas` con `medico_id` | `citas:crear` | 409 `50010` si el médico ya tiene una consulta en ese horario o se agotó el cupo del centro |
 | Mis citas | `GET /api/citas`; cancelar: `GET /api/citas/{id}` + `POST /api/citas/{id}/cancelar` | `citas:ver_propias`; cancelar `citas:cancelar` | `If-Match` con el ETag de la cita |
-| Solicitar exámenes | `POST /api/solicitudes` (opcional `cita_id`) | `pagos:ver_propios` | |
+| Solicitar exámenes | `POST /api/solicitudes` | `pagos:ver_propios` | Independiente de las citas; no acepta `cita_id` |
 | Solicitudes y pagos | `GET /api/solicitudes`, `GET /api/solicitudes/{id}` | `pagos:ver_propios` | |
 | Pagar con PayPal | `POST /api/pagos` (`PAYPAL_SANDBOX`) → `checkout.url` en sandbox.paypal.com → la API recibe el retorno (`/api/pagos/paypal/retorno` o `/cancelado`) y vuelve a `#/paciente/solicitudes/{id}?pago=…`; "Verificar pago": `GET /api/pagos/{id}/estado` | `pagos:crear` | `Idempotency-Key`; la captura la hace la API |
 | Pagar por transferencia / QR | `POST /api/pagos`, `GET /api/pagos/{id}` (instrucciones), `GET /api/pagos/{id}/qr`, `POST /api/pagos/{id}/comprobante` | `pagos:crear` | `Idempotency-Key`; queda en verificación del laboratorio |
@@ -61,19 +61,19 @@ definidas y documentadas:
 | Registrar resultado | `GET /api/publico/examenes/{tipo}` (parámetros), `POST /api/resultados`, `GET /api/resultados/{id}` | Formulario generado por parámetros; marca fuera de rango |
 | Validar y publicar / corregir | `GET /api/resultados/{id}`, `POST /api/resultados/{id}/validar` | `If-Match` obligatorio |
 | Por validar | `GET /api/resultados?estado=BORRADOR` | |
-| Agenda del día | `GET /api/citas`, `GET /api/citas/{id}`, `PATCH /api/citas/{id}/estado` | `If-Match` obligatorio |
 | Verificación de pagos y cobro en ventanilla | `GET /api/pagos?metodo&estado`, `POST /api/pagos`, `POST /api/pagos/{id}/confirmar-manual` | Transferencias/QR con comprobante reportado; efectivo con `Idempotency-Key` |
 
 ### Médico tratante
 
 | Pantalla | Método y endpoint | Notas |
 |---|---|---|
+| Agenda médica propia | `GET /api/citas`, `GET /api/citas/{id}`, `PATCH /api/citas/{id}/estado` | Solo el médico asignado inicia y finaliza su consulta. `If-Match` obligatorio; sin cobro ni muestras |
 | Resultados | `GET /api/resultados` (filtro fuera de rango) | |
 | Observación médica | `POST /api/resultados/{id}/observaciones` | Notifica al paciente |
 | Solicitud de exámenes | `POST /api/solicitudes` (con `paciente_id`, prioridad) | |
 | Tratamientos | `GET /api/tratamientos`, `POST /api/tratamientos`, `POST /api/tratamientos/{id}/seguimientos` | Indicaciones y seguimiento (ALTA finaliza) |
 
-### Compartidas (laboratorista y médico)
+### Compartidas (laboratorista, médico y administrador)
 
 | Pantalla | Método y endpoint |
 |---|---|
@@ -86,6 +86,7 @@ definidas y documentadas:
 | Pantalla | Método y endpoint | Notas |
 |---|---|---|
 | Tablero | `GET /api/admin/dashboard` | Indicadores |
+| Agenda médica y asignación | `GET /api/citas`, `GET /api/citas/{id}`, `PUT /api/citas/{id}/medico` | Asignar médico con `If-Match`; el administrador no registra la atención clínica |
 | Usuarios y roles | `GET /api/usuarios`, `GET /api/usuarios/catalogos`, `POST /api/usuarios/personal`, `PUT /api/usuarios/{id}/roles`, `PATCH /api/usuarios/{id}/estado` | Desactivar revoca sesiones |
 | **Catálogo de exámenes** | `GET /api/catalogo/categorias`, `POST /api/catalogo/categorias`, `PUT /api/catalogo/categorias/{id}` | Permiso `examenes:catalogo` |
 | | `GET /api/catalogo/examenes?buscar&categoria_id&activo`, `GET /api/catalogo/examenes/{id}` | Incluye inactivos; el detalle devuelve `ETag` |

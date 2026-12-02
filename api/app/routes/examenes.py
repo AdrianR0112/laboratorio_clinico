@@ -4,7 +4,7 @@ from flask_smorest import Blueprint
 
 from ..db import azure
 from ..errors import ApiError
-from ..schemas import MotivoSchema, SolicitudesQuery, SolicitudSchema, TrabajoQuery, VinculoCitaSchema
+from ..schemas import MotivoSchema, SolicitudesQuery, SolicitudSchema, TrabajoQuery
 from ..security import (es_solo_paciente, laboratorista_id, medico_id, paciente_id, requiere, tiene_rol,
                         verificar_pertenencia)
 from ..util import a_json, creado, filtros, pagina
@@ -17,10 +17,6 @@ def solicitud_detalle(solicitud_id: int) -> dict:
     if not s:
         raise ApiError(404, "Solicitud no encontrada.", "NO_ENCONTRADO")
     verificar_pertenencia(s["paciente_id"])
-    s["cita"] = azure.uno(
-        "SELECT c.id AS cita_id, c.codigo, c.estado, c.motivo, f.fecha, f.hora_inicio "
-        "FROM laboratorio.solicitudes_examen s JOIN agenda.citas c ON c.id = s.cita_id "
-        "JOIN agenda.franjas_horarias f ON f.id = c.franja_id WHERE s.id = ?", solicitud_id)
     s["examenes"] = azure.consulta(
         "SELECT d.id AS detalle_id, t.id AS tipo_examen_id, t.codigo, t.nombre, d.precio_unitario, d.estado, "
         "d.codigo_muestra, d.fecha_toma_muestra, r.id AS resultado_id, r.estado AS estado_resultado "
@@ -54,11 +50,9 @@ def crear(d):
             medico = medico_id()
         if d["descuento"] and not tiene_rol("ADMIN", "LABORATORISTA"):
             raise ApiError(403, "Solo el laboratorio puede aplicar descuentos.", "PROHIBIDO")
-    # El procedimiento valida y vincula en la misma transacción que crea la solicitud.
-    # Nunca se deduce una cita a partir del paciente o de la fecha.
     r = azure.sp("laboratorio.sp_crear_solicitud", paciente_id=pid,
                  examenes_json=a_json([{"tipo_examen_id": x} for x in d["examenes"]]),
-                 medico_solicitante_id=medico, cita_id=d["cita_id"],
+                 medico_solicitante_id=medico,
                  descuento=d["descuento"], observaciones=d["observaciones"])[0]
     return creado(solicitud_detalle(r["solicitud_id"]), f"/api/solicitudes/{r['solicitud_id']}")
 
@@ -78,20 +72,6 @@ def listar(q):
 @requiere()
 def obtener(solicitud_id):
     """Detalle de la solicitud: exámenes, estado de cada uno y pagos."""
-    return jsonify(solicitud_detalle(solicitud_id))
-
-
-@blp.route("/<int:solicitud_id>/cita", methods=["PUT"])
-@blp.arguments(VinculoCitaSchema)
-@requiere("MEDICO", "LABORATORISTA", "ADMIN")
-def vincular_cita(d, solicitud_id):
-    """Vincula, cambia o quita la cita antes de tomar muestras, sin modificar exámenes ni pagos.
-
-    cita_anterior_id debe coincidir con el vínculo leído (null si no tenía cita).
-    """
-    solicitud_detalle(solicitud_id)
-    azure.sp("laboratorio.sp_vincular_cita", solicitud_id=solicitud_id,
-             cita_id=d["cita_id"], cita_anterior_id=d["cita_anterior_id"])
     return jsonify(solicitud_detalle(solicitud_id))
 
 

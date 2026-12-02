@@ -81,7 +81,8 @@ def resultado(resultado_id: int) -> dict | None:
 
 
 def citas_paciente(paciente_id: int) -> list[dict]:
-    return _consulta("SELECT id_origen AS cita_id, codigo, fecha, hora_inicio, hora_fin, estado, motivo, canal "
+    return _consulta("SELECT id_origen AS cita_id, codigo, fecha, hora_inicio, hora_fin, estado, motivo, canal, "
+                     "medico_id, medico_nombre AS medico, especialidad "
                      "FROM contingencia.citas_r WHERE paciente_id = %s ORDER BY fecha DESC, hora_inicio DESC",
                      (paciente_id,))
 

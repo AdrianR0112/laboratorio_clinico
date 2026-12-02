@@ -66,9 +66,7 @@ class _CitasPageState extends State<CitasPage> {
       }
     } finally {
       _actualizando = false;
-      if (mounted &&
-          _actualizacionPendiente &&
-          !_dialogoCancelacionAbierto) {
+      if (mounted && _actualizacionPendiente && !_dialogoCancelacionAbierto) {
         _actualizacionPendiente = false;
         unawaited(_actualizarAutomaticamente());
       }
@@ -102,7 +100,7 @@ class _CitasPageState extends State<CitasPage> {
   @override
   Widget build(BuildContext context) {
     return Estructura(
-      titulo: 'Mis citas',
+      titulo: 'Mis consultas médicas',
       fab: Sesion.instancia.puede('citas:crear')
           ? FloatingActionButton.extended(
               onPressed: () => context.go('/paciente/reservar'),
@@ -123,9 +121,7 @@ class _CitasPageState extends State<CitasPage> {
             separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (c, i) {
               final x = citas[i];
-              final activa = ['RESERVADA', 'CONFIRMADA'].contains(
-                x['estado'],
-              );
+              final activa = ['RESERVADA', 'CONFIRMADA'].contains(x['estado']);
               return Card(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -145,6 +141,10 @@ class _CitasPageState extends State<CitasPage> {
                                   style: Theme.of(c).textTheme.titleMedium,
                                 ),
                                 Text(
+                                  x['medico']?.toString() ??
+                                      'Médico pendiente de asignación',
+                                ),
+                                Text(
                                   '${x['codigo']}${x['motivo'] != null ? ' · ${x['motivo']}' : ''}',
                                 ),
                               ],
@@ -158,23 +158,12 @@ class _CitasPageState extends State<CitasPage> {
                         runSpacing: 8,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          EstadoChip(x['estado'], texto: etiquetaCita(x['estado'])),
+                          EstadoChip(
+                            x['estado'],
+                            texto: etiquetaCita(x['estado']),
+                          ),
                           if (activa) ...[
                             const SizedBox(width: 8),
-                            TextButton(
-                              onPressed: () async {
-                                final s = await dialogoNuevaSolicitud(
-                                  context,
-                                  citaId: x['cita_id'] as int,
-                                );
-                                if (s != null && context.mounted) {
-                                  context.go(
-                                    '/paciente/solicitudes/${s['solicitud_id']}',
-                                  );
-                                }
-                              },
-                              child: const Text('Solicitar exámenes'),
-                            ),
                             if (Sesion.instancia.puede('citas:cancelar'))
                               IconButton(
                                 tooltip: 'Cancelar cita',

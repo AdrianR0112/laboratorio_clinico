@@ -19,18 +19,19 @@ const MENUS: Record<string, Item[]> = {
   LABORATORISTA: [
     { etiqueta: 'Lista de trabajo', icono: 'biotech', ruta: '/laboratorio' },
     { etiqueta: 'Por validar', icono: 'fact_check', ruta: '/laboratorio/validar' },
-    { etiqueta: 'Agenda del día', icono: 'calendar_month', ruta: '/laboratorio/agenda' },
     { etiqueta: 'Verificación de pagos', icono: 'point_of_sale', ruta: '/laboratorio/pagos' },
     { etiqueta: 'Pacientes', icono: 'groups', ruta: '/pacientes' },
     { etiqueta: 'Reportes', icono: 'summarize', ruta: '/reportes' },
   ],
   MEDICO: [
+    { etiqueta: 'Agenda médica', icono: 'calendar_month', ruta: '/medico/agenda' },
     { etiqueta: 'Resultados', icono: 'science', ruta: '/medico' },
     { etiqueta: 'Pacientes', icono: 'groups', ruta: '/pacientes' },
     { etiqueta: 'Tratamientos', icono: 'medication', ruta: '/medico/tratamientos' },
     { etiqueta: 'Reportes', icono: 'summarize', ruta: '/reportes' },
   ],
   ADMIN: [
+    { etiqueta: 'Agenda médica', icono: 'calendar_month', ruta: '/medico/agenda' },
     { etiqueta: 'Tablero', icono: 'dashboard', ruta: '/admin' },
     { etiqueta: 'Usuarios y roles', icono: 'manage_accounts', ruta: '/admin/usuarios' },
     { etiqueta: 'Catálogo de exámenes', icono: 'science', ruta: '/admin/catalogo' },

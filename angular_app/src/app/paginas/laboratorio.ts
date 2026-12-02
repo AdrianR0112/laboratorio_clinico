@@ -5,7 +5,6 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
 import { Subject, debounceTime, firstValueFrom, forkJoin, map } from 'rxjs';
 import { ApiService, Json, Pagina } from '../core/api.service';
 import { API_BASE } from '../core/config';
@@ -14,8 +13,8 @@ import { ConsultaAuto, paginaVacia, parametros, todas } from '../shared/consulta
 import { LabAvisos, LabVacio, LabPaginacion } from '../shared/lab-ui';
 import { EstadoComponent } from '../shared/componentes';
 import { DialogoConfirmar, DialogoTexto } from '../shared/dialogos';
-import { claseEstado, dinero, fechaHora, hora } from '../shared/formato';
-import { fechaValida, hoyEcuador, validarValor } from '../shared/reglas-entrada';
+import { claseEstado, dinero, fechaHora } from '../shared/formato';
+import { validarValor } from '../shared/reglas-entrada';
 
 const UI = [RouterLink, MatIconModule, LabAvisos, LabVacio, LabPaginacion];
 const FILTROS = [FormsModule, CampoDirective];
@@ -28,12 +27,6 @@ function normalizar(v: unknown): string {
 /** Misma regla que el campo appCampo="busqueda": letras, números, espacios y ' . -, hasta 60. */
 function busquedaValida(v: unknown): boolean {
   return !validarValor(v, { tipo: 'busqueda', max: 60 });
-}
-
-/** Hora actual en Ecuador como HH:MM (las citas se agendan en hora local del laboratorio). */
-function horaEcuador(): string {
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Guayaquil', hour: '2-digit', minute: '2-digit', hour12: false })
-    .format(new Date());
 }
 
 /** Valor de un select solo si pertenece a la lista permitida; si no, se ignora. */
@@ -159,110 +152,6 @@ export class PorValidar extends BandejaPaginada {
     return v ? { fuera_rango: v === 'fuera' } : {};
   }
   protected override reiniciarExtra(): void { this.valores = ''; }
-}
-
-@Component({
-  imports: [...UI, CampoDirective, FormsModule, MatMenuModule],
-  templateUrl: './lab-agenda.html',
-  styleUrl: './laboratorio.scss',
-})
-export class Agenda {
-  @ViewChildren(CampoDirective) protected campos?: QueryList<CampoDirective>;
-  private http = inject(HttpClient);
-  private api = inject(ApiService);
-  protected dia = hoyEcuador();
-  private seguirHoy = true;
-  protected pagina = signal(1);
-  protected ocupado = signal(false);
-  protected auto = new ConsultaAuto<Json[], string>([], this.dia,
-    dia => {
-      const fecha = this.seguirHoy ? hoyEcuador() : dia;
-      this.dia = fecha;
-      return todas(this.http, '/api/citas', { fecha }, 'cita_id').pipe(
-        map(xs => xs.sort((a, b) => String(a['hora_inicio']).localeCompare(String(b['hora_inicio'])) ||
-          Number(a['cita_id']) - Number(b['cita_id']))),
-      );
-    }, () => this.ajustarPagina());
-
-  // Filtros locales: las citas del día ya están cargadas completas.
-  protected readonly estadosCita = [
-    { valor: '', texto: 'Todas' },
-    { valor: 'POR_ATENDER', texto: 'Por atender' },
-    { valor: 'ATENDIDA', texto: 'Atendidas' },
-    { valor: 'NO_ASISTIO', texto: 'No asistió' },
-    { valor: 'CANCELADA', texto: 'Canceladas' },
-  ] as const;
-  protected busqueda = signal('');
-  protected estadoCita = signal('');
-  protected filtradas = computed(() => {
-    const texto = normalizar(this.busqueda());
-    const estado = this.estadoCita();
-    return this.auto.datos().filter(c =>
-      (!estado || (estado === 'POR_ATENDER' ? ['RESERVADA', 'CONFIRMADA'].includes(c['estado']) : c['estado'] === estado)) &&
-      (!texto || [c['paciente'], c['cedula'], c['codigo'], c['motivo'], c['solicitud_codigo']].some(v => normalizar(v).includes(texto))));
-  });
-  protected visibles = computed(() => this.filtradas().slice((this.pagina() - 1) * 25, this.pagina() * 25));
-  protected porAtender = computed(() => this.auto.datos().filter(c => ['RESERVADA', 'CONFIRMADA'].includes(c['estado'])).length);
-  protected atendidas = computed(() => this.auto.datos().filter(c => c['estado'] === 'ATENDIDA').length);
-  protected filtrando = computed(() => !!this.busqueda().trim() || !!this.estadoCita());
-  protected h = hora;
-  protected claseEstado = claseEstado;
-  private liberarMenu?: () => void;
-
-  // ---- flujo de recepción: RESERVADA → Llegó (CONFIRMADA) → ATENDIDA automática al tomar la muestra
-  protected etiquetaCita(estado: string): string {
-    return ({ RESERVADA: 'Reservada', CONFIRMADA: 'Llegó', ATENDIDA: 'Atendida', NO_ASISTIO: 'No asistió', CANCELADA: 'Cancelada' } as Record<string, string>)[estado] ?? estado;
-  }
-  private fechaCita(c: Json): string { return String(c['fecha'] ?? '').slice(0, 10); }
-  /** Registrar llegada: solo el día de la cita y si aún está reservada. */
-  protected puedeLlegar(c: Json): boolean { return c['estado'] === 'RESERVADA' && this.fechaCita(c) === hoyEcuador(); }
-  /** No asistió: solo cuando ya pasó la hora de inicio. */
-  protected puedeNoAsistio(c: Json): boolean {
-    if (c['estado'] !== 'RESERVADA') return false;
-    const f = this.fechaCita(c), hoy = hoyEcuador();
-    return f < hoy || (f === hoy && String(c['hora_inicio'] ?? '').slice(0, 5) < horaEcuador());
-  }
-  protected cuantas(valor: string): number {
-    const xs = this.auto.datos();
-    if (!valor) return xs.length;
-    return valor === 'POR_ATENDER' ? this.porAtender() : xs.filter(c => c['estado'] === valor).length;
-  }
-  protected buscarCita(v: string): void {
-    if (!busquedaValida(v)) return;
-    this.busqueda.set(v);
-    this.pagina.set(1);
-  }
-  protected elegirEstado(valor: string): void {
-    if (!this.estadosCita.some(e => e.valor === valor)) return;
-    this.estadoCita.set(valor);
-    this.pagina.set(1);
-  }
-  protected limpiarFiltros(): void { this.busqueda.set(''); this.estadoCita.set(''); this.pagina.set(1); }
-  private ajustarPagina(): void {
-    this.pagina.set(Math.min(this.pagina(), Math.max(1, Math.ceil(this.filtradas().length / 25))));
-  }
-
-  protected cambiarDia(): void {
-    this.seguirHoy = this.dia === hoyEcuador();
-    this.pagina.set(1);
-    this.auto.cambiar(fechaValida(this.dia) && validarCampos(this.campos, false) ? this.dia : null);
-  }
-  protected abrirMenu(): void { this.liberarMenu?.(); this.liberarMenu = this.auto.pausar(); }
-  protected cerrarMenu(): void { this.liberarMenu?.(); this.liberarMenu = undefined; }
-
-  async estado(c: Json, estado: 'CONFIRMADA' | 'NO_ASISTIO'): Promise<void> {
-    if (this.ocupado()) return;
-    if (estado === 'CONFIRMADA' && !this.puedeLlegar(c)) return;
-    if (estado === 'NO_ASISTIO' && !this.puedeNoAsistio(c)) return;
-    const liberar = this.auto.pausar();
-    this.ocupado.set(true);
-    try {
-      await this.api.ejecutar(async () => {
-        const r = await this.api.getEtag('/api/citas/' + c['cita_id']);
-        await this.api.patch('/api/citas/' + c['cita_id'] + '/estado', { estado }, { ifMatch: r.etag });
-      }, estado === 'CONFIRMADA' ? 'Llegada registrada' : 'Cita marcada como no asistió');
-    } finally { this.ocupado.set(false); liberar(); }
-  }
 }
 
 @Component({

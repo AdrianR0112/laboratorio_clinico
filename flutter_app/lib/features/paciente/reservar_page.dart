@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api.dart';
 import '../../core/ui.dart';
 import '../../validador/validadores.dart';
-import 'dialogos.dart';
 
 /// Reserva de cita. Si otro paciente toma el último cupo al mismo tiempo, la API responde 409
 /// (control de concurrencia en la base de datos) y se recargan los horarios.
@@ -19,7 +18,9 @@ class ReservarPage extends StatefulWidget {
 }
 
 class _ReservarPageState extends State<ReservarPage> {
-  late Future<List<Json>> _futuro = _cargar();
+  late Future<List<Json>> _futuro = Future.value([]);
+  late Future<List<Json>> _medicosFuturo = Api.i.lista('/api/citas/medicos');
+  Json? _medico;
   List<Json>? _franjasActualizadas;
   final _form = GlobalKey<FormState>();
   String? _dia;
@@ -48,14 +49,8 @@ class _ReservarPageState extends State<ReservarPage> {
   }
 
   DateTime _inicioFranja(Json franja) {
-    final fechaFranja = DateTime.parse(franja['fecha'].toString());
-    final partesHora = hora(franja['hora_inicio']).split(':');
-    return DateTime(
-      fechaFranja.year,
-      fechaFranja.month,
-      fechaFranja.day,
-      int.parse(partesHora[0]),
-      int.parse(partesHora[1]),
+    return DateTime.parse(
+      '${franja['fecha']}T${hora(franja['hora_inicio'])}:00-05:00',
     );
   }
 
@@ -77,14 +72,24 @@ class _ReservarPageState extends State<ReservarPage> {
   }
 
   Future<List<Json>> _cargar() async {
-    final d = await Api.i.get<Map>('/api/citas/franjas');
-    _desde = DateUtils.dateOnly(DateTime.parse(d['desde'].toString()));
-    _hasta = DateUtils.dateOnly(DateTime.parse(d['hasta'].toString()));
+    final mid = _medico?['medico_id'];
+    if (mid == null) return [];
+    final d = await Api.i.get<Map>(
+      '/api/citas/franjas',
+      query: {'medico_id': mid},
+    );
     final franjas = ((d['franjas'] as List?) ?? const [])
         .cast<Map>()
         .map((m) => m.cast<String, dynamic>())
         .toList();
-    final citas = await Api.i.items('/api/citas');
+    final citas = await Api.i.items('/api/citas', query: {'size': 100});
+    if (!mounted || mid != _medico?['medico_id']) return [];
+    _desde = DateUtils.dateOnly(DateTime.parse(d['desde'].toString()));
+    _hasta = DateUtils.dateOnly(DateTime.parse(d['hasta'].toString()));
+    final diasReservados = citas
+        .where((c) => ['RESERVADA', 'CONFIRMADA'].contains(c['estado']))
+        .map((c) => c['fecha'].toString())
+        .toSet();
     final franjasReservadas = <int>{};
     final clavesReservadas = <String>{};
     for (final cita in citas) {
@@ -99,6 +104,7 @@ class _ReservarPageState extends State<ReservarPage> {
     return franjas
         .where(
           (franja) =>
+              !diasReservados.contains(franja['fecha'].toString()) &&
               !franjasReservadas.contains(franja['franja_id']) &&
               !clavesReservadas.contains(_claveFranja(franja)),
         )
@@ -106,11 +112,12 @@ class _ReservarPageState extends State<ReservarPage> {
   }
 
   Future<void> _actualizarDisponibilidad() async {
-    if (_actualizando) return;
+    if (_actualizando || _medico == null || _enviando) return;
+    final mid = _medico!['medico_id'];
     _actualizando = true;
     try {
       final franjas = await _cargar();
-      if (!mounted) return;
+      if (!mounted || mid != _medico?['medico_id']) return;
       setState(() {
         _franjasActualizadas = franjas;
         if (_franja != null &&
@@ -120,7 +127,9 @@ class _ReservarPageState extends State<ReservarPage> {
       });
       _errorActualizacionMostrado = false;
     } on ApiException catch (e) {
-      if (mounted && !_errorActualizacionMostrado) {
+      if (mounted &&
+          mid == _medico?['medico_id'] &&
+          !_errorActualizacionMostrado) {
         mostrarError(context, e);
         _errorActualizacionMostrado = true;
       }
@@ -136,8 +145,14 @@ class _ReservarPageState extends State<ReservarPage> {
   });
 
   Future<void> _reservar() async {
-    if (_franja == null || _form.currentState?.validate() != true) return;
+    if (_enviando ||
+        _medico == null ||
+        _franja == null ||
+        _form.currentState?.validate() != true) {
+      return;
+    }
     final f = _franja!;
+    final medico = _medico!;
     if (!_inicioFranja(f).isAfter(DateTime.now())) {
       mostrarMensaje(
         context,
@@ -150,7 +165,7 @@ class _ReservarPageState extends State<ReservarPage> {
     final confirmado = await confirmar(
       context,
       'Confirmar reserva',
-      '¿Desea reservar la cita para el ${fecha(f['fecha'])} a las ${hora(f['hora_inicio'])}?',
+      '¿Desea reservar una consulta gratuita con ${medico['medico']} para el ${fecha(f['fecha'])} a las ${hora(f['hora_inicio'])}?',
       accion: 'Reservar cita',
     );
     if (!confirmado || !mounted) return;
@@ -160,43 +175,15 @@ class _ReservarPageState extends State<ReservarPage> {
         '/api/citas',
         cuerpo: {
           'franja_id': f['franja_id'],
+          'medico_id': medico['medico_id'],
           if (_motivo.text.trim().isNotEmpty) 'motivo': _motivo.text.trim(),
         },
       );
       if (!mounted) return;
-      final pedir = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text('Cita reservada ${cita['codigo']}'),
-          content: Text(
-            'Su cita es el ${fecha(cita['fecha'])} a las ${hora(cita['hora_inicio'])}. '
-            'Recibirá la confirmación por correo.\n\n'
-            '¿Desea elegir ahora los exámenes a realizarse?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Ir a mis citas'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Elegir exámenes'),
-            ),
-          ],
-        ),
+      mostrarMensaje(
+        context,
+        'Consulta gratuita ${cita['codigo']} reservada con ${medico['medico']}.',
       );
-      if (!mounted) return;
-      if (pedir == true) {
-        final s = await dialogoNuevaSolicitud(
-          context,
-          citaId: cita['cita_id'] as int,
-        );
-        if (!mounted) return;
-        if (s != null) {
-          context.go('/paciente/solicitudes/${s['solicitud_id']}');
-          return;
-        }
-      }
       context.go('/paciente/citas');
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -210,7 +197,7 @@ class _ReservarPageState extends State<ReservarPage> {
       } else if (e.codigo == 50012) {
         mostrarMensaje(
           context,
-          'Esta cuenta ya tiene una cita en ese horario. Se actualizará la disponibilidad.',
+          'Esta cuenta ya tiene una cita activa ese día o una reserva en ese horario. Se actualizará la disponibilidad.',
           error: true,
         );
         _recargar();
@@ -234,13 +221,11 @@ class _ReservarPageState extends State<ReservarPage> {
     final cuerpo = Cargador<List<Json>>(
       future: _futuro,
       onReintentar: _recargar,
-      esVacio: (l) =>
-          _franjasFuturas(_franjasActualizadas ?? l).isEmpty,
+      esVacio: (l) => _franjasFuturas(_franjasActualizadas ?? l).isEmpty,
       vacio: 'No hay horarios disponibles en los próximos días.',
       builder: (c, franjas) {
         final dias = <String, List<Json>>{};
-        for (final f in
-            _franjasFuturas(_franjasActualizadas ?? franjas)) {
+        for (final f in _franjasFuturas(_franjasActualizadas ?? franjas)) {
           (dias[f['fecha'] as String] ??= []).add(f);
         }
         _dia = dias.containsKey(_dia) ? _dia : dias.keys.first;
@@ -298,7 +283,7 @@ class _ReservarPageState extends State<ReservarPage> {
         return ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Text('1. Elija el día', style: tema.textTheme.titleLarge),
+            Text('2. Elija el día', style: tema.textTheme.titleLarge),
             const SizedBox(height: 12),
             Center(
               child: ConstrainedBox(
@@ -317,10 +302,9 @@ class _ReservarPageState extends State<ReservarPage> {
                           firstDate: _desde!,
                           lastDate: _hasta!,
                           currentDate: DateUtils.dateOnly(DateTime.now()),
-                          selectableDayPredicate: (dia) =>
-                              dias.containsKey(
-                                DateFormat('yyyy-MM-dd').format(dia),
-                              ),
+                          selectableDayPredicate: (dia) => dias.containsKey(
+                            DateFormat('yyyy-MM-dd').format(dia),
+                          ),
                           onDateChanged: (dia) => setState(() {
                             _dia = DateFormat('yyyy-MM-dd').format(dia);
                             _franja = null;
@@ -357,7 +341,7 @@ class _ReservarPageState extends State<ReservarPage> {
             ),
             const SizedBox(height: 28),
             Text(
-              '2. Horarios del ${DateFormat('EEEE d MMMM', 'es').format(fechaSeleccionada)}',
+              '3. Horarios del ${DateFormat('EEEE d MMMM', 'es').format(fechaSeleccionada)}',
               style: tema.textTheme.titleLarge,
             ),
             const SizedBox(height: 16),
@@ -376,7 +360,10 @@ class _ReservarPageState extends State<ReservarPage> {
               ),
             ),
             const SizedBox(height: 28),
-            Text('3. Motivo (opcional)', style: tema.textTheme.titleMedium),
+            Text(
+              '4. Motivo de consulta (opcional)',
+              style: tema.textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             Form(
               key: _form,
@@ -413,8 +400,71 @@ class _ReservarPageState extends State<ReservarPage> {
     );
 
     return Estructura(
-      titulo: 'Reservar cita',
-      child: cuerpo,
+      titulo: 'Reservar consulta médica',
+      child: Cargador<List<Json>>(
+        future: _medicosFuturo,
+        onReintentar: () => setState(() {
+          _medicosFuturo = Api.i.lista('/api/citas/medicos');
+        }),
+        esVacio: (m) => m.isEmpty,
+        vacio: 'No hay médicos disponibles para reservar consultas.',
+        builder: (context, medicos) => Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'La consulta médica es gratuita. Los exámenes se solicitan y pagan por separado.',
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int>(
+                    initialValue: _medico?['medico_id'] as int?,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: '1. Médico tratante',
+                    ),
+                    items: [
+                      for (final m in medicos)
+                        DropdownMenuItem<int>(
+                          value: m['medico_id'] as int,
+                          child: Text(
+                            '${m['medico']} · ${m['especialidad'] ?? ''}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: _enviando
+                        ? null
+                        : (id) {
+                            if (id == _medico?['medico_id']) return;
+                            setState(() {
+                              _medico = medicos.firstWhere(
+                                (m) => m['medico_id'] == id,
+                              );
+                              _dia = null;
+                              _franja = null;
+                              _franjasActualizadas = null;
+                              _futuro = _cargar();
+                            });
+                          },
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _medico == null
+                  ? const Center(
+                      child: Text(
+                        'Seleccione un médico para consultar sus horarios.',
+                      ),
+                    )
+                  : cuerpo,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

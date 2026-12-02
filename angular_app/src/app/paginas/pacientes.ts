@@ -16,7 +16,6 @@ import { ApiService, Json, Pagina } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { EstadoComponent } from '../shared/componentes';
 import { DialogoSolicitud, DialogoTratamiento } from '../shared/dialogos';
-import { DialogoVinculoCita } from '../shared/dialogo-vinculo-cita';
 import { dinero, fecha, fechaHora } from '../shared/formato';
 
 @Component({
@@ -156,7 +155,7 @@ export class Pacientes {
         @switch (pestana()) {
           @case ('sol') {
             @if (sols().length) {
-              <div class="tabla-scroll" role="tabpanel"><table class="tabla-lab"><thead><tr><th scope="col">Solicitud</th><th scope="col">Exámenes</th><th scope="col" class="numero">Total</th><th scope="col">Fecha</th><th scope="col">Estado</th><th scope="col">Cita</th></tr></thead><tbody>
+              <div class="tabla-scroll" role="tabpanel"><table class="tabla-lab"><thead><tr><th scope="col">Solicitud</th><th scope="col">Exámenes</th><th scope="col" class="numero">Total</th><th scope="col">Fecha</th><th scope="col">Estado</th><th scope="col"><span class="oculto">Abrir</span></th></tr></thead><tbody>
                 @for (s of sols(); track s.solicitud_id) {
                   <tr class="clic" (click)="abrir(['/solicitudes', s.solicitud_id])">
                     <td><a class="codigo" [routerLink]="['/solicitudes', s.solicitud_id]" (click)="$event.stopPropagation()">{{ s.codigo }}</a>
@@ -164,11 +163,7 @@ export class Pacientes {
                     <td><div class="progreso-celda"><span class="barra-mini"><span [style.width.%]="s.total_examenes ? s.examenes_completados * 100 / s.total_examenes : 0"></span></span>
                       <small>{{ s.examenes_completados ?? 0 }} de {{ s.total_examenes }} completados</small></div></td>
                     <td class="numero monto">{{ d(s.total) }}</td><td class="fecha">{{ fh(s.created_at) }}</td>
-                    <td><app-estado [valor]="s.estado" /></td><td>
-                      @if (['PENDIENTE_PAGO', 'PAGADA'].includes(s.estado)) {
-                        <button type="button" class="boton secundario compacto" [disabled]="abriendoVinculo()" (click)="$event.stopPropagation(); vincularCita(s)"><mat-icon aria-hidden="true">event</mat-icon>Gestionar cita</button>
-                      }
-                    </td></tr>
+                    <td><app-estado [valor]="s.estado" /></td><td class="flecha"><mat-icon aria-hidden="true">chevron_right</mat-icon></td></tr>
                 }
               </tbody></table></div>
             } @else { <div class="vacio-ficha"><mat-icon aria-hidden="true">assignment</mat-icon><strong>Sin solicitudes</strong><span>Crea una con «Nueva solicitud».</span></div> }
@@ -217,7 +212,6 @@ export class PacienteFicha {
   private router = inject(Router);
   protected p = signal<Json | null>(null);
   protected sols = signal<Json[]>([]);
-  protected abriendoVinculo = signal(false);
   protected res = signal<Json[]>([]);
   protected trs = signal<Json[]>([]);
   protected f = fecha; protected fh = fechaHora; protected d = dinero;
@@ -259,19 +253,6 @@ export class PacienteFicha {
     const s = await firstValueFrom(this.dialog.open(DialogoSolicitud, {
       data: { pacienteId: Number(this.id()), pacienteNombre: this.p()!['nombre_completo'] }, maxWidth: '95vw' }).afterClosed());
     if (s) await this.router.navigate(['/solicitudes', s['solicitud_id']]);
-  }
-
-  async vincularCita(s: Json) {
-    if (this.abriendoVinculo()) return;
-    this.abriendoVinculo.set(true);
-    try {
-      const actual = await this.api.get(`/api/solicitudes/${s['solicitud_id']}`);
-      await firstValueFrom(this.dialog.open(DialogoVinculoCita, {
-        data: actual, width: '620px', maxWidth: '95vw',
-      }).afterClosed());
-      await this.cargar();
-    } catch (e) { this.api.fallo(e); }
-    finally { this.abriendoVinculo.set(false); }
   }
 
   async nuevoTratamiento() {

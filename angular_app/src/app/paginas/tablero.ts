@@ -383,7 +383,7 @@ export class Tablero {
   private nombreEstado(estado: string): string {
     const nombres: Record<string, string> = {
       RESERVADA: 'Reservadas',
-      CONFIRMADA: 'Confirmadas',
+      CONFIRMADA: 'En consulta',
       ATENDIDA: 'Atendidas',
       CANCELADA: 'Canceladas',
       NO_ASISTIO: 'No asistió',

@@ -144,6 +144,7 @@ class UsuariosQuery(PaginacionQuery):
 
 # --------------------------------------------------------------------------- citas
 class FranjasQuery(Schema):
+    medico_id = fields.Integer(required=True, validate=validate.Range(min=1))
     desde = fields.Date(load_default=None)
     hasta = fields.Date(load_default=None)
 
@@ -167,6 +168,7 @@ class GenerarFranjasSchema(Schema):
 
 
 class ReservaSchema(Schema):
+    medico_id = fields.Integer(required=True, validate=validate.Range(min=1))
     franja_id = fields.Integer(required=True, validate=validate.Range(min=1))
     motivo = fields.String(load_default=None, validate=validate.Length(max=300))
     paciente_id = fields.Integer(load_default=None, validate=validate.Range(min=1),
@@ -174,6 +176,7 @@ class ReservaSchema(Schema):
 
 
 class CitasQuery(PaginacionQuery):
+    medico_id = fields.Integer(load_default=None, validate=validate.Range(min=1))
     estado = fields.String(load_default=None, validate=validate.OneOf(["RESERVADA", "CONFIRMADA", "ATENDIDA", "CANCELADA", "NO_ASISTIO"]))
     fecha = fields.Date(load_default=None)
     paciente_id = fields.Integer(load_default=None)
@@ -184,16 +187,11 @@ class CancelarCitaSchema(Schema):
 
 
 class EstadoCitaSchema(Schema):
-    estado = fields.String(required=True, validate=validate.OneOf(["CONFIRMADA", "NO_ASISTIO"]))
+    estado = fields.String(required=True, validate=validate.OneOf(["CONFIRMADA", "ATENDIDA", "NO_ASISTIO"]))
 
 
-class CitasVinculablesQuery(Schema):
-    paciente_id = fields.Integer(required=True, validate=validate.Range(min=1))
-
-
-class VinculoCitaSchema(Schema):
-    cita_id = fields.Integer(required=True, allow_none=True, validate=validate.Range(min=1))
-    cita_anterior_id = fields.Integer(required=True, allow_none=True, validate=validate.Range(min=1))
+class AsignarMedicoSchema(Schema):
+    medico_id = fields.Integer(required=True, validate=validate.Range(min=1))
 
 
 # --------------------------------------------------------------------------- solicitudes / resultados
@@ -201,7 +199,6 @@ class SolicitudSchema(Schema):
     examenes = fields.List(fields.Integer(validate=validate.Range(min=1)), required=True,
                            validate=validate.Length(min=1, max=20))
     paciente_id = fields.Integer(load_default=None, validate=validate.Range(min=1))
-    cita_id = fields.Integer(load_default=None, validate=validate.Range(min=1))
     descuento = fields.Decimal(load_default=0, places=2, as_string=False, validate=validate.Range(min=0))
     observaciones = fields.String(load_default=None, validate=validate.Length(max=500))
 

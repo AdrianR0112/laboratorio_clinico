@@ -99,6 +99,10 @@ CREATE TABLE IF NOT EXISTS contingencia.citas_r (
     outbox_id          BIGINT       NOT NULL,
     sincronizado_en    TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
+ALTER TABLE contingencia.citas_r ADD COLUMN IF NOT EXISTS medico_id INTEGER;
+ALTER TABLE contingencia.citas_r ADD COLUMN IF NOT EXISTS medico_nombre TEXT;
+ALTER TABLE contingencia.citas_r ADD COLUMN IF NOT EXISTS especialidad TEXT;
+
 
 CREATE TABLE IF NOT EXISTS contingencia.resultados_r (
     id_origen           INTEGER PRIMARY KEY,
@@ -242,13 +246,14 @@ BEGIN
     ELSIF p_entidad = 'CITA' THEN
         INSERT INTO citas_r AS t (id_origen, version_origen, codigo, paciente_id, paciente_cedula, paciente_nombre, fecha,
                                   hora_inicio, hora_fin, estado, motivo, canal, cancelada_en, motivo_cancelacion,
-                                  created_at, updated_at, outbox_id, sincronizado_en)
+                                  created_at, updated_at, outbox_id, sincronizado_en, medico_id, medico_nombre, especialidad)
         VALUES (v_id, v_version, p_payload->>'codigo', (p_payload->>'paciente_id')::INTEGER, p_payload->>'paciente_cedula',
                 p_payload->>'paciente_nombre', (p_payload->>'fecha')::DATE, (p_payload->>'hora_inicio')::TIME,
                 (p_payload->>'hora_fin')::TIME, p_payload->>'estado', p_payload->>'motivo', p_payload->>'canal',
                 ts_utc(p_payload->>'cancelada_en'), p_payload->>'motivo_cancelacion',
-                ts_utc(p_payload->>'created_at'), ts_utc(p_payload->>'updated_at'), p_outbox_id, now())
+                ts_utc(p_payload->>'created_at'), ts_utc(p_payload->>'updated_at'), p_outbox_id, now(), (p_payload->>'medico_id')::INTEGER, p_payload->>'medico_nombre', p_payload->>'especialidad')
         ON CONFLICT (id_origen) DO UPDATE SET
+            medico_id=EXCLUDED.medico_id, medico_nombre=EXCLUDED.medico_nombre, especialidad=EXCLUDED.especialidad,
             version_origen = EXCLUDED.version_origen, fecha = EXCLUDED.fecha, hora_inicio = EXCLUDED.hora_inicio,
             hora_fin = EXCLUDED.hora_fin, estado = EXCLUDED.estado, motivo = EXCLUDED.motivo, canal = EXCLUDED.canal,
             cancelada_en = EXCLUDED.cancelada_en, motivo_cancelacion = EXCLUDED.motivo_cancelacion,

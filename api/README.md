@@ -18,29 +18,38 @@ docker compose up -d --build
 
 ## Pruebas incluidas
 
-Recepción y vínculos opcionales (sin conexiones externas): `python -m unittest discover -s tests -v`.
-Las pruebas SQL con datos ficticios están en `database/tests/probar_recepcion.ps1`; crean una base local aislada.
+Consultas médicas y permisos (sin conexiones externas): `python -m unittest discover -s tests -v`.
+Las pruebas SQL están en `database/tests/probar_consultas.ps1`; crean una base local aislada con datos ficticios.
 
-### Agenda de recepción
+### Consultas médicas gratuitas
 
-Las citas son gratuitas. La agenda registra llegadas e inasistencias; los cobros pertenecen a las solicitudes.
-La toma de muestras se realiza desde Lista de trabajo. `ATENDIDA` es automática cuando se registra una
-muestra de la solicitud vinculada el día de la cita; no significa que los resultados estén terminados.
-No se permite marcar inasistencia después de registrar llegada, ni marcar atención manualmente.
+Las citas son consultas con un médico tratante. El paciente elige médico y horario en Flutter.
+Angular muestra **Agenda médica** al médico (solo sus citas) y al administrador (todas, para asignación).
+El laboratorista no tiene permisos sobre citas; sigue trabajando con solicitudes, muestras y resultados.
 
-En la ficha del paciente, **Nueva solicitud** permite elegir una cita de forma opcional. En una solicitud
-pendiente de pago o pagada, **Gestionar cita** permite vincular, cambiar o quitar la cita antes de tomar muestras.
-No se vincula por coincidencia de paciente y fecha. Cancelar una cita no cambia la solicitud ni sus pagos.
-Confirmar el pago tampoco registra la llegada: esa acción pertenece exclusivamente a recepción.
+El médico inicia la consulta (`CONFIRMADA`, presentada como **En consulta**) y la finaliza (`ATENDIDA`)
+el día programado, sin exigir solicitud, muestra ni pago. Solo una reserva sin iniciar puede pasar a
+`NO_ASISTIO` después de la hora. Los exámenes se solicitan y pagan independientemente; registrar muestras
+o aprobar pagos nunca atiende una consulta. Los vínculos anteriores se conservan solo como historial.
 
-- `GET /api/citas/vinculables?paciente_id=…`: citas activas de hoy o futuras sin solicitud vigente (personal).
-- `PUT /api/solicitudes/{id}/cita`: `{ "cita_id": 123, "cita_anterior_id": null }`.
-  Enviar `cita_id: null` para desvincular y el vínculo anterior leído para evitar sobrescribir cambios ajenos.
-- `PATCH /api/citas/{id}/estado`: solo `CONFIRMADA` (Llegó) y `NO_ASISTIO`, con `If-Match`.
+- `GET /api/citas/medicos`: nombres y especialidades de médicos activos.
+- `GET /api/citas/franjas?medico_id=…`: disponibilidad del médico elegido.
+- `POST /api/citas`: `franja_id` y `medico_id` obligatorios; sin precio ni pago.
+- `GET /api/citas`: paciente ve las suyas, médico solo las que tiene asignadas, administrador ve todas.
+- `PATCH /api/citas/{id}/estado`: médico asignado, con `If-Match`; `CONFIRMADA`, `ATENDIDA` o `NO_ASISTIO`.
+- `PUT /api/citas/{id}/medico`: administrador, con `If-Match` y `{ "medico_id": 123 }`.
+- Se retiraron `/api/citas/vinculables` y `/api/solicitudes/{id}/cita`; crear solicitudes ya no acepta `cita_id`.
 
-Para actualizar una instalación existente, ejecutar `13_flujo_citas.sql` si todavía no se aplicó, después
-`14_recepcion_solicitudes.sql`, y actualizar/reiniciar la API junto con Angular. El script 14 es reejecutable
-y no corrige automáticamente registros históricos.
+Se usan los horarios generales configurados del centro para los médicos activos. Se permite una consulta
+simultánea por médico, se respeta el cupo total del centro y se mantiene una cita activa por paciente/día.
+La reserva y la reasignación se serializan por fecha y comprueban también franjas parcialmente superpuestas.
+Todavía no se modelan turnos ni vacaciones individuales de los médicos.
+
+**Actualizar una instalación existente:** aplicar primero `database/supabase/04_citas_medicas.sql`, después
+`database/azure-sql/15_consultas_medicas.sql` (requiere el 14), y reconstruir/reiniciar API y worker junto con
+los clientes Angular/Flutter. No volver a ejecutar 13 o 14 después del 15, porque reinstalarían el flujo anterior.
+Las citas anteriores permanecen sin médico hasta que el administrador asigne explícitamente las pendientes
+desde Agenda médica. Las históricas no se reasignan ni cambian de estado automáticamente.
 
 ```bash
 docker exec laboratorio-api python scripts/smoke_test.py            # flujo completo (34 verificaciones)

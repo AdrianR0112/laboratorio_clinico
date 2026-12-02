@@ -28,11 +28,19 @@ database/
 
 ## Orden de ejecución
 
-Para la agenda de recepción y el vínculo opcional entre citas y solicitudes, aplicar
-`azure-sql/13_flujo_citas.sql` y después `azure-sql/14_recepcion_solicitudes.sql`.
-El script 14 reemplaza las transiciones del 13, valida los vínculos dentro de la transacción y conserva
-los pagos y registros históricos. Está incluido en `desplegar_azure.sh`.
-Las pruebas de regresión están en `tests/probar_recepcion.ps1` (SQL Server local, base aislada con datos ficticios).
+Las citas actuales son **consultas médicas gratuitas**. Ejecutar las migraciones Azure en orden hasta
+`15_consultas_medicas.sql`; esta última reemplaza el flujo de recepción de los scripts 13/14 y elimina
+el trigger que atendía citas al tomar muestras. Cada reserva nueva exige un médico y evita solapamientos.
+Los pagos y las solicitudes permanecen independientes. Las citas antiguas conservan su historial;
+administración asigna explícitamente las pendientes desde Agenda médica.
+
+En instalaciones existentes, aplicar **antes** `supabase/04_citas_medicas.sql` para recibir el médico
+en la réplica de contingencia. Reiniciar API/worker y actualizar ambos clientes después de las migraciones.
+No reejecutar migraciones anteriores por separado después del 15. `desplegar_azure.sh` incluye el 15.
+Pruebas actuales: `tests/probar_consultas.ps1` (base SQL Server local aislada, datos ficticios).
+Incluyen dos conexiones que reservan simultáneamente horarios solapados del mismo médico:
+una reserva se acepta y la otra se rechaza, sin consumir un segundo cupo.
+`tests/probar_recepcion.ps1` conserva la regresión del antiguo flujo 14, no valida el modelo actual.
 
 ### Azure SQL
 Conectarse a la base del proyecto (Azure Data Studio, SSMS o `sqlcmd`) y ejecutar en orden `00` → `07`, luego `09`.
@@ -75,7 +83,7 @@ EXEC sp_set_session_context @key = N'instancia',  @value = N'api1';
 | Servicio lógico | Procedimientos |
 |---|---|
 | Seguridad | `seguridad.sp_registrar_paciente`, `sp_crear_personal`, `sp_obtener_usuario_login`, `sp_registrar_acceso`, `sp_guardar/validar/revocar_refresh_token`, `sp_cambiar_password`, `sp_asignar_rol` |
-| Citas | `agenda.sp_generar_franjas`, `sp_reservar_cita`, `sp_cancelar_cita`, `sp_actualizar_estado_cita`; vista `vw_franjas_disponibles` |
+| Citas médicas | `agenda.sp_generar_franjas`, `sp_reservar_cita`, `sp_cancelar_cita`, `sp_actualizar_estado_cita`, `sp_asignar_medico_cita`; vista `vw_franjas_disponibles` |
 | Exámenes y resultados | `laboratorio.sp_crear_solicitud`, `sp_anular_solicitud`, `sp_registrar_muestra`, `sp_registrar_resultado`, `sp_validar_publicar_resultado`, `sp_registrar_reporte_pdf` |
 | Pagos | `pagos.sp_iniciar_pago`, `sp_asignar_referencia_pago`, `sp_confirmar_pago` (webhook), `sp_expirar_pagos_pendientes` (job) |
 | Tratamientos | `clinica.sp_registrar_observacion`, `sp_registrar_tratamiento`, `sp_registrar_seguimiento` |

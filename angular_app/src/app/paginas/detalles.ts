@@ -531,7 +531,6 @@ interface Etapa { titulo: string; detalle: string; estado: 'hecho' | 'actual' | 
             <h2>Resumen</h2>
             <dl class="datos">
               <div><dt>Médico solicitante</dt><dd>{{ s.medico_solicitante?.trim() || 'Pedida por el paciente' }}</dd></div>
-              <div><dt>Cita gratuita</dt><dd>@if (s.cita) { {{ s.cita.codigo }} · {{ s.cita.fecha }} {{ s.cita.hora_inicio?.slice(0, 5) }} } @else { Sin vínculo }<br><a class="enlace" [routerLink]="['/pacientes', s.paciente_id]">Gestionar desde la ficha</a></dd></div>
               <div><dt>Exámenes</dt><dd>{{ s.total_examenes }}</dd></div>
               <div><dt>Con resultado</dt><dd>{{ s.examenes_completados ?? 0 }} / {{ s.total_examenes }}</dd></div>
               <div><dt>Último pago</dt><dd>{{ s.ultimo_estado_pago ? texto(s.ultimo_estado_pago) : 'Sin pagos' }}</dd></div>
