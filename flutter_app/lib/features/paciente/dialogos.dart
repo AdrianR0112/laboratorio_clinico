@@ -207,44 +207,88 @@ Future<String?> dialogoTexto(
   int minimo = 3,
   int lineas = 3,
 }) {
-  final c = TextEditingController();
-  final form = GlobalKey<FormState>();
   return showDialog<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(titulo),
+    builder: (_) => _TextoDialogo(
+      titulo: titulo,
+      etiqueta: etiqueta,
+      minimo: minimo,
+      lineas: lineas,
+    ),
+  );
+}
+
+class _TextoDialogo extends StatefulWidget {
+  const _TextoDialogo({
+    required this.titulo,
+    required this.etiqueta,
+    required this.minimo,
+    required this.lineas,
+  });
+
+  final String titulo;
+  final String etiqueta;
+  final int minimo;
+  final int lineas;
+
+  @override
+  State<_TextoDialogo> createState() => _TextoDialogoState();
+}
+
+class _TextoDialogoState extends State<_TextoDialogo> {
+  final _controlador = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _controlador.dispose();
+    super.dispose();
+  }
+
+  void _guardar() {
+    final texto = _controlador.text.trim();
+    final error = texto.length < widget.minimo
+        ? 'Mínimo ${widget.minimo} caracteres'
+        : validarTextoOpcional(texto, maximo: 300);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.pop(context, texto);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.titulo),
       content: SizedBox(
         width: 480,
-        child: Form(
-          key: form,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          child: TextFormField(
-            controller: c,
-            inputFormatters: [sinEmojisInputFormatter],
-            autofocus: true,
-            maxLines: lineas,
-            maxLength: 300,
-            decoration: InputDecoration(labelText: etiqueta, counterText: ''),
-            validator: (v) {
-              final texto = (v ?? '').trim();
-              if (texto.length < minimo) return 'Mínimo $minimo caracteres';
-              return validarTextoOpcional(texto, maximo: 300);
-            },
+        child: TextField(
+          controller: _controlador,
+          inputFormatters: [sinEmojisInputFormatter],
+          autofocus: true,
+          maxLines: widget.lineas,
+          maxLength: 300,
+          decoration: InputDecoration(
+            labelText: widget.etiqueta,
+            counterText: '',
+            errorText: _error,
           ),
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(ctx),
+          onPressed: () => Navigator.pop(context),
           child: const Text('Cancelar'),
         ),
         FilledButton(
-          onPressed: () => form.currentState!.validate()
-              ? Navigator.pop(ctx, c.text.trim())
-              : null,
+          onPressed: _guardar,
           child: const Text('Guardar'),
         ),
       ],
-    ),
-  ).whenComplete(c.dispose);
+    );
+  }
 }

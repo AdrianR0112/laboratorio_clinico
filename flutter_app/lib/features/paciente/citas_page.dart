@@ -21,6 +21,8 @@ class _CitasPageState extends State<CitasPage> {
   Timer? _reloj;
   bool _actualizando = false;
   bool _errorActualizacionMostrado = false;
+  bool _dialogoCancelacionAbierto = false;
+  bool _actualizacionPendiente = false;
 
   @override
   void initState() {
@@ -43,11 +45,18 @@ class _CitasPageState extends State<CitasPage> {
   });
 
   Future<void> _actualizarAutomaticamente() async {
-    if (_actualizando) return;
+    if (_actualizando || _dialogoCancelacionAbierto) {
+      _actualizacionPendiente = true;
+      return;
+    }
     _actualizando = true;
+    _actualizacionPendiente = false;
     try {
       final citas = await Api.i.items('/api/citas');
-      if (!mounted) return;
+      if (!mounted || _dialogoCancelacionAbierto) {
+        _actualizacionPendiente = true;
+        return;
+      }
       setState(() => _citasActualizadas = citas);
       _errorActualizacionMostrado = false;
     } on ApiException catch (e) {
@@ -57,18 +66,37 @@ class _CitasPageState extends State<CitasPage> {
       }
     } finally {
       _actualizando = false;
+      if (mounted &&
+          _actualizacionPendiente &&
+          !_dialogoCancelacionAbierto) {
+        _actualizacionPendiente = false;
+        unawaited(_actualizarAutomaticamente());
+      }
     }
   }
 
   /// Cancelación con control optimista: se obtiene el ETag vigente y se envía en If-Match.
   Future<void> _cancelar(Json c) async {
-    final motivo = await dialogoTexto(context, 'Cancelar cita ${c['codigo']}', 'Motivo de la cancelación');
-    if (motivo == null || !mounted) return;
-    await ejecutar(context, () async {
-      final r = await Api.i.getR<Map>('/api/citas/${c['cita_id']}');
-      await Api.i.post('/api/citas/${c['cita_id']}/cancelar', cuerpo: {'motivo': motivo}, ifMatch: r.etag);
-    }, exito: 'Cita cancelada; el horario quedó libre.');
-    _recargar();
+    _dialogoCancelacionAbierto = true;
+    try {
+      final motivo = await dialogoTexto(
+        context,
+        'Cancelar cita ${c['codigo']}',
+        'Motivo de la cancelación',
+      );
+      if (motivo == null || !mounted) return;
+      await ejecutar(context, () async {
+        final r = await Api.i.getR<Map>('/api/citas/${c['cita_id']}');
+        await Api.i.post(
+          '/api/citas/${c['cita_id']}/cancelar',
+          cuerpo: {'motivo': motivo},
+          ifMatch: r.etag,
+        );
+      }, exito: 'Cita cancelada; el horario quedó libre.');
+    } finally {
+      _dialogoCancelacionAbierto = false;
+      if (mounted) unawaited(_actualizarAutomaticamente());
+    }
   }
 
   @override
