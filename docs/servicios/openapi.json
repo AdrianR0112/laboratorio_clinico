@@ -190,7 +190,7 @@
         ],
         "additionalProperties": false
       },
-      "Personal": {
+      "AltaPersonal": {
         "type": "object",
         "properties": {
           "rol": {
@@ -211,15 +211,18 @@
             "writeOnly": true
           },
           "cedula": {
-            "type": "string"
+            "type": "string",
+            "default": ""
           },
           "nombres": {
             "type": "string",
+            "default": "",
             "minLength": 1,
             "maxLength": 100
           },
           "apellidos": {
             "type": "string",
+            "default": "",
             "minLength": 1,
             "maxLength": 100
           },
@@ -250,10 +253,7 @@
           }
         },
         "required": [
-          "apellidos",
-          "cedula",
           "email",
-          "nombres",
           "password",
           "rol"
         ],
@@ -298,6 +298,109 @@
         },
         "required": [
           "activo"
+        ],
+        "additionalProperties": false
+      },
+      "PerfilUsuario": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "PACIENTE",
+              "MEDICO",
+              "LABORATORISTA"
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cedula": {
+            "type": "string"
+          },
+          "nombres": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "apellidos": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "telefono": {
+            "type": "string",
+            "default": null,
+            "pattern": "^0[0-9]{8,9}$",
+            "nullable": true
+          },
+          "especialidad_id": {
+            "type": "integer",
+            "default": null,
+            "minimum": 1,
+            "nullable": true
+          },
+          "registro_profesional": {
+            "type": "string",
+            "default": null,
+            "pattern": "^[A-Za-z0-9._/-]{3,30}$",
+            "nullable": true
+          },
+          "area": {
+            "type": "string",
+            "default": null,
+            "maxLength": 80,
+            "nullable": true
+          }
+        },
+        "required": [
+          "apellidos",
+          "cedula",
+          "id",
+          "nombres",
+          "tipo"
+        ],
+        "additionalProperties": false
+      },
+      "EditarUsuario": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 150
+          },
+          "activo": {
+            "type": "boolean"
+          },
+          "roles": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "enum": [
+                "ADMIN",
+                "MEDICO",
+                "LABORATORISTA",
+                "PACIENTE"
+              ]
+            }
+          },
+          "perfiles": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/PerfilUsuario"
+            }
+          }
+        },
+        "required": [
+          "activo",
+          "email",
+          "perfiles",
+          "roles"
         ],
         "additionalProperties": false
       },
@@ -1042,7 +1145,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Personal"
+                "$ref": "#/components/schemas/AltaPersonal"
               }
             }
           }
@@ -1141,7 +1244,41 @@
             "minimum": 0
           }
         }
-      ]
+      ],
+      "delete": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Baja lógica reversible. No elimina fichas, pagos, citas ni resultados.",
+        "tags": [
+          "usuarios"
+        ]
+      },
+      "put": {
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/UNPROCESSABLE_ENTITY"
+          },
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditarUsuario"
+              }
+            }
+          }
+        },
+        "tags": [
+          "usuarios"
+        ]
+      }
     },
     "/api/usuarios/{usuario_id}/roles": {
       "put": {
@@ -1163,7 +1300,6 @@
             }
           }
         },
-        "summary": "Agrega o quita roles a un usuario.",
         "tags": [
           "usuarios"
         ]
@@ -1200,7 +1336,29 @@
             }
           }
         },
-        "summary": "Activa o desactiva una cuenta (desactivar revoca sus sesiones).",
+        "tags": [
+          "usuarios"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "usuario_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "/api/usuarios/{usuario_id}/ficha": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
         "tags": [
           "usuarios"
         ]
@@ -2177,6 +2335,19 @@
         ]
       }
     },
+    "/api/pagos/metodos": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "summary": "Medios de pago habilitados en la base de datos para el usuario autenticado.",
+        "tags": [
+          "pagos"
+        ]
+      }
+    },
     "/api/pagos/{pago_id}": {
       "get": {
         "responses": {
@@ -2643,6 +2814,27 @@
       }
     },
     "/api/catalogo/categorias/{categoria_id}": {
+      "get": {
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/DEFAULT_ERROR"
+          }
+        },
+        "tags": [
+          "catalogo"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "categoria_id",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ],
       "put": {
         "responses": {
           "422": {
@@ -2665,18 +2857,7 @@
         "tags": [
           "catalogo"
         ]
-      },
-      "parameters": [
-        {
-          "in": "path",
-          "name": "categoria_id",
-          "required": true,
-          "schema": {
-            "type": "integer",
-            "minimum": 0
-          }
-        }
-      ]
+      }
     },
     "/api/catalogo/examenes": {
       "get": {
